@@ -11,6 +11,7 @@ use Exponential\MultiKernel\Console\KernelDoctorCommand;
 use Exponential\MultiKernel\Console\KernelListCommand;
 use Exponential\MultiKernel\Console\PlanWriter;
 use Exponential\MultiKernel\Console\RouteAddCommand;
+use Exponential\MultiKernel\Console\RouteExportCommand;
 use Exponential\MultiKernel\Console\RouteListCommand;
 use Exponential\MultiKernel\Console\RouteMatchCommand;
 use Exponential\MultiKernel\Console\RouteRemoveCommand;
@@ -105,6 +106,7 @@ final class ExponentialMultiKernelExtension extends Extension
             RouteMatchCommand::class => [new Reference(ConfigFile::class)],
             RouteAddCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class)],
             RouteRemoveCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class)],
+            RouteExportCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class)],
             KernelListCommand::class => [new Reference(ConfigFile::class)],
             KernelAddCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class), new Reference(CompatibilityChecker::class), '%exponential_multi_kernel.line%'],
             KernelDoctorCommand::class => [new Reference(ConfigFile::class), new Reference(CompatibilityChecker::class), '%exponential_multi_kernel.line%', '%kernel.project_dir%'],
