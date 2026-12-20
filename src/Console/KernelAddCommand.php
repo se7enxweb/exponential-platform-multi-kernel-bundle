@@ -15,6 +15,7 @@ use Exponential\MultiKernel\Compatibility\ModeRefusedException;
 use Exponential\MultiKernel\Compatibility\UnsupportedKernelException;
 use Exponential\MultiKernel\Kernel\KernelMode;
 use Exponential\MultiKernel\System\FpmPoolGenerator;
+use Exponential\MultiKernel\System\PhpVersions;
 use Exponential\MultiKernel\System\SystemApplier;
 use Exponential\MultiKernel\Routing\InvalidRouteTableException;
 use Exponential\MultiKernel\Routing\Route;
@@ -188,6 +189,17 @@ final class KernelAddCommand extends Command
 
         // 2. Plan: the bundle's configuration step plus the bridge's steps.
         $projectDir = $this->projectDir ?? \dirname($this->config->path(), 3);
+        $bridgeOptions = self::bridgeOptions($input->getOptions());
+        if (KernelMode::Proxy === $decision->mode && empty($bridgeOptions['pool-php'])) {
+            // The pool runs the foreign kernel's PHP, which may be newer than the platform's.
+            $floor = null;
+            try {
+                $floor = CompatibilityMatrix::kernelVersion($kernel, $version)['php'];
+            } catch (UnsupportedKernelException $e) {
+            }
+            $bridgeOptions['pool-php'] = PhpVersions::choose($floor);
+            $output->writeln(sprintf('Pool PHP: %s (the lowest installed PHP that %s %s supports; --pool-php to choose)', $bridgeOptions['pool-php'], $kernel, $version));
+        }
         $context = new AddContext(
             $name,
             $kernel,
@@ -198,7 +210,7 @@ final class KernelAddCommand extends Command
             (string) ($input->getOption('site') ?? basename($projectDir)),
             (string) ($input->getOption('db') ?? $this->databaseEngine),
             $instance,
-            self::bridgeOptions($input->getOptions()),
+            $bridgeOptions,
         );
         $bridgeSteps = [];
         $provided = false;
@@ -237,7 +249,7 @@ final class KernelAddCommand extends Command
                         (string) $proxyPlan['pool'],
                         FpmPoolGenerator::poolName($context->site, $name),
                         (string) $proxyPlan['socket'],
-                        (string) ($input->getOption('pool-php') ?? PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION),
+                        (string) ($bridgeOptions['pool-php'] ?? PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION),
                     ));
                 } catch (\RuntimeException $e) {
                     $output->writeln('<error>--apply-system: ' . $e->getMessage() . '</error>');
