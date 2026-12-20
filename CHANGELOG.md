@@ -65,3 +65,6 @@ the Symfony 3.4 changes listed in `docs/no-flex.md`.
   `var/multi-kernel/backup/<time>-<name>/`, drops the tables and, with `--apply-system`, takes the
   pool out; the name has to be typed back, every step is undone if a later one fails,
   `--refuse-if-data` exits 2.
+- Added: `exponential:kernel:advisories:refresh`: rebuilds the fork-evidence reference from the
+  nexus projects' composer.json (file or https URL) into the project's config, documented entries
+  only; the doctor recognises all four evidence forms.
