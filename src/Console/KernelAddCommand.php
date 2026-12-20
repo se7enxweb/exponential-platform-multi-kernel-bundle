@@ -65,6 +65,7 @@ final class KernelAddCommand extends Command
             ->addOption('identity', null, InputOption::VALUE_REQUIRED, 'assertion, oauth or none', 'assertion')
             ->addOption('routing', null, InputOption::VALUE_REQUIRED, 'bundle or edge', 'bundle')
             ->addOption('db-mode', null, InputOption::VALUE_REQUIRED, 'same, separate or config', 'same')
+            ->addOption('db-dsn', null, InputOption::VALUE_REQUIRED, 'Database URL for the preflight checks, or env:<VAR> (default env:DATABASE_URL)', 'env:DATABASE_URL')
             ->addOption('table-prefix', null, InputOption::VALUE_REQUIRED, 'Table prefix (default <short kernel>_<name>_)')
             ->addOption('site', null, InputOption::VALUE_REQUIRED, 'Site name used in pool and socket names (default: the project directory name)')
             ->addOption('pool-user', null, InputOption::VALUE_REQUIRED, 'System user of the proxy pool (default: the project owner)')
