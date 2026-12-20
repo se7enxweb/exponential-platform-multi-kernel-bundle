@@ -71,7 +71,7 @@ final class SymbolSet
             'label' => $this->label,
             'files' => $this->files,
             'symbols' => array_map(static fn (Symbol $s): array => $s->toArray(), array_values($this->symbols)),
-        ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        ], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
     }
 
     public static function fromJson(string $json): self

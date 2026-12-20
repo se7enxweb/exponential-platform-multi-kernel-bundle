@@ -42,7 +42,7 @@ if ('compare' === $command && count($args) === 3) {
     $newer = SymbolSet::fromJson((string) file_get_contents($args[2]));
     $report = (new CollisionScanner())->compare($older, $newer);
     if ($json) {
-        echo json_encode($report->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), "\n";
+        echo json_encode($report->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE), "\n";
     } else {
         $c = $report->counts();
         printf("%s (older) vs %s (newer): %d fatal, %d shadow, %d benign\n", $older->label, $newer->label, $c['fatal'], $c['shadow'], $c['benign']);
