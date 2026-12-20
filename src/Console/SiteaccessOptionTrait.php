@@ -15,7 +15,7 @@ use Symfony\Component\Console\Input\InputOption;
  */
 trait SiteaccessOptionTrait
 {
-    public function setApplication(?Application $application = null): void
+    public function setApplication(?Application $application = null)
     {
         parent::setApplication($application);
         if (null !== $application && !$application->getDefinition()->hasOption('siteaccess') && !$this->getNativeDefinition()->hasOption('siteaccess')) {
@@ -27,7 +27,7 @@ trait SiteaccessOptionTrait
      * The platform adds its global --siteaccess when a command starts, after setApplication(); drop
      * ours then, before the definitions are merged.
      */
-    public function mergeApplicationDefinition(bool $mergeArgs = true): void
+    public function mergeApplicationDefinition($mergeArgs = true)
     {
         $application = $this->getApplication();
         $definition = $this->getNativeDefinition();

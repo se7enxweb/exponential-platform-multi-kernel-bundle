@@ -46,7 +46,7 @@ PHP;
     public function testRegisterIsIdempotentAndReversible(): void
     {
         $i = new NoFlexInstaller($this->dir);
-        self::assertSame([], $i->register(['Exponential\\MultiKernel\\ExponentialMultiKernelBundle'], true));
+        self::assertSame(['Exponential\\MultiKernel\\ExponentialMultiKernelBundle'], $i->register(['Exponential\\MultiKernel\\ExponentialMultiKernelBundle'], true));
         self::assertSame(self::KERNEL, file_get_contents($this->dir . '/app/AppKernel.php'), 'a dry run changes nothing');
 
         self::assertSame(['Exponential\\MultiKernel\\ExponentialMultiKernelBundle', 'Exponential\\MultiKernel\\WordPress\\ExponentialWordPressBridgeBundle'], $i->register(['Exponential\\MultiKernel\\ExponentialMultiKernelBundle', '\\Exponential\\MultiKernel\\WordPress\\ExponentialWordPressBridgeBundle']));

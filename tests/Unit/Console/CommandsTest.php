@@ -123,6 +123,9 @@ final class CommandsTest extends TestCase
 
     public function testGlobalSiteaccessOptionAddedAfterTheCommand(): void
     {
+        if (\Symfony\Component\HttpKernel\Kernel::VERSION_ID < 40000) {
+            self::markTestSkipped('Symfony 3.4 merges the definitions once; the 2.5 console defines --siteaccess up front.');
+        }
         $app = new Application();
         $app->setAutoExit(false);
         $command = new RouteMatchCommand($this->config);
