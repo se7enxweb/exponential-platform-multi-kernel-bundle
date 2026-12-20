@@ -237,6 +237,13 @@ With the rule, DXP 6.x + CodeIgniter goes from 8 "fatal" to 8 bundled (CodeIgnit
 Scanner fixes from these runs: `use function` / `use const` imports are no longer read as
 declarations, and fully qualified guards (`\function_exists(...)`, `\defined(...)`) are recognised.
 
+**Bundle on the 5.x line.** Branch `5.x` of the bundle (Symfony ^7.4, PHP 8.3+) passes the full
+suite (210 tests) on PHP 8.3 with Symfony 7.4, unchanged from 6.x apart from its constraints and the
+default line, and installs into the DXP 5.x project next to Synergy 7.4.29 (no second Symfony). Its
+console commands run in the DXP 5.x console; `kernel:add` there reports Laravel 13, Drupal 11 and
+Joomla 6 as "proxy until the gate is set", since the passed gates are not yet in the default
+configuration (owner decision).
+
 ## 5. Matrix changes proposed by WP0
 
 | Cell | Plan | WP0 |
