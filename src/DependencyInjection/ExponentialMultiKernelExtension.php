@@ -159,6 +159,7 @@ final class ExponentialMultiKernelExtension extends Extension
                 new Reference(\Exponential\MultiKernel\System\PdoTableStore::class),
                 new Reference(\Exponential\MultiKernel\System\SystemApplier::class),
             ],
+            \Exponential\MultiKernel\Console\AdvisoriesRefreshCommand::class => ['%kernel.project_dir%'],
             KernelDoctorCommand::class => [new Reference(ConfigFile::class), new Reference(CompatibilityChecker::class), '%exponential_multi_kernel.line%', '%kernel.project_dir%'],
         ];
         foreach ($commands as $class => $arguments) {
