@@ -69,6 +69,7 @@
                         }
                     }
                 },
+                "missing_path": {"type": "string", "pattern": "^/", "description": "Path that must stay the upstream's 404 (default /__mkb_conformance_missing__). A kernel that redirects to add a trailing slash (WordPress) names the slashed form."},
                 "p95_ms": {"type": "integer", "minimum": 1}
             }
         },

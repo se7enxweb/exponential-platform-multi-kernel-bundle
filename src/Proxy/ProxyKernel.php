@@ -133,6 +133,12 @@ final class ProxyKernel implements ForeignKernelInterface
     {
     }
 
+    /** The resolved public base URL this instance is served under. */
+    public function publicBaseUrl(): string
+    {
+        return $this->mapper->publicBase();
+    }
+
     public function breaker(): CircuitBreaker
     {
         return $this->breaker;
