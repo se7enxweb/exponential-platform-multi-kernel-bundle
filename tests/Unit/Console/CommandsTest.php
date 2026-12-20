@@ -109,13 +109,26 @@ final class CommandsTest extends TestCase
         self::assertDirectoryDoesNotExist($this->dir . '/var/multi-kernel/plans');
     }
 
+    public function testLoadsNextToAGlobalSiteaccessOption(): void
+    {
+        $app = new Application();
+        $app->setAutoExit(false);
+        $app->getDefinition()->addOption(new \Symfony\Component\Console\Input\InputOption('siteaccess', null, \Symfony\Component\Console\Input\InputOption::VALUE_REQUIRED));
+        $app->addCommand(new RouteMatchCommand($this->config));
+        $this->seed();
+        $tester = new CommandTester($app->find('exponential:kernel:route:match'));
+        $tester->execute(['url' => '/blog/x', '--siteaccess' => 'eng', '--format' => 'json']);
+        self::assertSame('eng', json_decode($tester->getDisplay(), true)['request']['siteaccess']);
+    }
+
     public function testRouteMatchJson(): void
     {
         $this->seed();
-        $t = $this->run_('exponential:kernel:route:match', ['url' => 'https://www.example.com/blog/2026/12/hello', '--format' => 'json']);
+        $t = $this->run_('exponential:kernel:route:match', ['url' => 'https://www.example.com/blog/2026/12/hello', '--format' => 'json', '--siteaccess' => 'site']);
         $data = json_decode($t->getDisplay(), true);
         self::assertSame('blog', $data['winner']);
         self::assertSame('blog', $data['upstream']);
+        self::assertSame('site', $data['request']['siteaccess']);
     }
 
     public function testKernelAddDryRunPrintsModeAndReason(): void

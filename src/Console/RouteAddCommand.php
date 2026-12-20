@@ -18,6 +18,13 @@ use Symfony\Component\Console\Question\Question;
 #[AsCommand(name: 'exponential:kernel:route:add', description: 'Adds a route to the multi-kernel route table')]
 final class RouteAddCommand extends Command
 {
+    use SiteaccessOptionTrait;
+
+    protected function siteaccessIsArray(): bool
+    {
+        return true;
+    }
+
     public function __construct(
         private readonly ConfigFile $config,
         private readonly PlanWriter $plans,
@@ -33,7 +40,6 @@ final class RouteAddCommand extends Command
             ->addOption('path-pattern', null, InputOption::VALUE_REQUIRED, 'Path regular expression, for example #^/shop/\d+#')
             ->addOption('host', null, InputOption::VALUE_REQUIRED, 'Host, or *.example.com')
             ->addOption('method', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'HTTP method (repeatable)')
-            ->addOption('siteaccess', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Siteaccess (repeatable)')
             ->addOption('priority', null, InputOption::VALUE_REQUIRED, 'Higher wins', '0')
             ->addOption('upstream', null, InputOption::VALUE_REQUIRED, 'Kernel instance that serves the route')
             ->addOption('routing', null, InputOption::VALUE_REQUIRED, 'bundle or edge', 'bundle')
@@ -68,7 +74,7 @@ final class RouteAddCommand extends Command
             $input->getOption('path-pattern') ?: null,
             $input->getOption('host') ? strtolower((string) $input->getOption('host')) : null,
             array_values(array_map('strtoupper', (array) $input->getOption('method'))),
-            array_values((array) $input->getOption('siteaccess')),
+            $this->siteaccessValues($input),
             (int) $input->getOption('priority'),
             (string) $input->getOption('routing'),
             (bool) $input->getOption('strip-prefix'),

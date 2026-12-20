@@ -18,6 +18,8 @@ use Symfony\Component\Yaml\Yaml;
 #[AsCommand(name: 'exponential:kernel:route:match', description: 'Shows which route and upstream would serve a URL (no side effects)')]
 final class RouteMatchCommand extends Command
 {
+    use SiteaccessOptionTrait;
+
     public function __construct(private readonly ConfigFile $config)
     {
         parent::__construct();
@@ -29,7 +31,6 @@ final class RouteMatchCommand extends Command
             ->addArgument('url', InputArgument::REQUIRED, 'A URL or a path')
             ->addOption('method', null, InputOption::VALUE_REQUIRED, 'HTTP method', 'GET')
             ->addOption('host', null, InputOption::VALUE_REQUIRED, 'Host (defaults to the URL host)')
-            ->addOption('siteaccess', null, InputOption::VALUE_REQUIRED, 'Siteaccess')
             ->addOption('format', null, InputOption::VALUE_REQUIRED, 'text, json or yaml', 'text');
     }
 
@@ -40,7 +41,7 @@ final class RouteMatchCommand extends Command
             (string) $input->getArgument('url'),
             (string) $input->getOption('method'),
             $input->getOption('host'),
-            $input->getOption('siteaccess'),
+            $this->siteaccessValues($input)[0] ?? null,
         );
         $result = (new RouteMatcher($table))->match($context);
 
