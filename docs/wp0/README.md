@@ -262,6 +262,21 @@ configuration (owner decision).
   8.1 and 8.3. Installed into a DXP 4.6 skeleton next to Synergy 5.4: `kernel:add wordpress` plans
   in-process, Laravel 13 proxy (Synergy 5.4), `kernel:doctor` clean.
 
+## 4g. Session 5: the 4.6, 3.3 and 2.5 lines
+
+- **WordPress in-process on 4.6**: the WordPress bridge's `4.x` branch (PHP 7.4 syntax, Symfony 5.4)
+  served `/blog/` at 200 inside the DXP 4.6 install, and `kernel:run blog -- option get blogname`
+  worked there. WordPress in-process is now proven on 4.6, 5.x and 6.x.
+- **Bundle `3.x`** (DXP 3.3, Synergy 5.4, PHP 8.0+) inside an Exponential Platform Legacy 3.3 project
+  (DXP 3.3.44.2, Synergy 5.4.61): `kernel:add` dry runs (WordPress in-process, Drupal 10 proxy-only)
+  and `kernel:doctor` clean.
+- **Bundle `2.x`** (DXP 2.5, Synergy 3.4, no Flex) inside an Exponential Platform Legacy 2.5 project
+  (ezpublish-kernel 7.5.44, Synergy 3.4.62): registered with `bin/mkb-install`, then the same
+  commands ran in the 2.5 console (WordPress in-process; Laravel 13 and CodeIgniter proxy).
+- Legacy projects installed with Composer scripts and plugins off need the legacy kernel reinstalled
+  with plugins on (it then lands in `ezpublish_legacy/`) and `parameters.yml` on 2.5; that is the
+  test installs, not the bundle.
+
 ## 5. Matrix changes proposed by WP0
 
 | Cell | Plan | WP0 |
