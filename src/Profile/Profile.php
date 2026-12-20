@@ -59,7 +59,12 @@ final class Profile
             }
         }
 
-        return isset($versions[$version]) ? (string) $versions[$version] : 'unknown';
+        if (isset($versions[$version])) {
+            return (string) $versions[$version];
+        }
+
+        // A profile for upstreams of any version (generic, non-PHP) lists "*".
+        return isset($versions['*']) ? (string) $versions['*'] : 'unknown';
     }
 
     /** @return list<array{name: string, method: string, path: string, expect: array<string, mixed>}> */
