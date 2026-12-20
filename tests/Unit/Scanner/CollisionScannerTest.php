@@ -185,4 +185,20 @@ final class CollisionScannerTest extends TestCase
         self::assertTrue(SymbolSet::fromJson($ci->toJson())->get('class:psr\\log\\loggerinterface')->bundled);
         (new \Symfony\Component\Filesystem\Filesystem())->remove($root);
     }
+
+    public function testBundledComposerTreeKnowsItsEagerFiles(): void
+    {
+        $root = sys_get_temp_dir() . '/mkb-joomla-' . bin2hex(random_bytes(4));
+        $vendor = $root . '/libraries/vendor';
+        mkdir($vendor . '/composer', 0777, true);
+        mkdir($vendor . '/symfony/var-dumper/Dumper', 0777, true);
+        mkdir($vendor . '/symfony/string/Resources', 0777, true);
+        file_put_contents($vendor . '/composer/autoload_files.php', "<?php\n\$vendorDir = dirname(__DIR__);\nreturn ['x' => \$vendorDir . '/symfony/string/Resources/functions.php'];\n");
+        file_put_contents($vendor . '/symfony/var-dumper/Dumper/HtmlDumper.php', "<?php\nnamespace Symfony\\Component\\VarDumper\\Dumper;\nclass HtmlDumper {}\nfunction esc() {}\n");
+        file_put_contents($vendor . '/symfony/string/Resources/functions.php', "<?php\nnamespace Symfony\\Component\\String;\nfunction u() {}\n");
+        $set = (new TreeScanner(TreeScanner::DEFAULT_EXCLUDES, [], \Exponential\MultiKernel\Scanner\BundledLibraries::patterns('joomla')))->scan('joomla', [$root]);
+        self::assertTrue($set->get('function:symfony\\component\\vardumper\\dumper\\esc')->bundled, 'loads only with its class');
+        self::assertFalse($set->get('function:symfony\\component\\string\\u')->bundled, 'an eager Composer file');
+        (new \Symfony\Component\Filesystem\Filesystem())->remove($root);
+    }
 }

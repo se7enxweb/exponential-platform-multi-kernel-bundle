@@ -57,6 +57,7 @@ final class TreeScanner
                     },
                 ),
             );
+            $this->readEagerFiles($root);
             $files = [];
             foreach ($iterator as $file) {
                 $files[] = $file->getPathname();
@@ -68,6 +69,54 @@ final class TreeScanner
         }
 
         return $set;
+    }
+
+    /** @var array<string, true> relative paths a bundled Composer tree loads eagerly ("files") */
+    private array $eager = [];
+
+    /** @var array<string, true> bundled Composer trees that declare their eager files */
+    private array $knowsEager = [];
+
+    /**
+     * A bundled library tree with its own Composer autoloader declares the files it loads eagerly in
+     * composer/autoload_files.php. Every other file of that tree only loads through the class
+     * autoloader, so its functions and constants are as "bundled" as its classes.
+     */
+    private function readEagerFiles(string $root): void
+    {
+        foreach ($this->bundledPatterns as $pattern) {
+            if (!str_ends_with($pattern, '/*')) {
+                continue;
+            }
+            $dir = substr($pattern, 0, -2);
+            $file = rtrim($root, '/') . '/' . $dir . '/composer/autoload_files.php';
+            if (!is_file($file)) {
+                continue;
+            }
+            $this->knowsEager[$dir] = true;
+            if (preg_match_all('#\$vendorDir\s*\.\s*\'([^\']+)\'#', (string) file_get_contents($file), $m)) {
+                foreach ($m[1] as $relative) {
+                    $this->eager[$dir . $relative] = true;
+                }
+            }
+        }
+    }
+
+    private function bundledKind(string $relative, string $kind): bool
+    {
+        if (!NonWebFiles::matches($this->bundledPatterns, $relative)) {
+            return false;
+        }
+        if (Symbol::CLASS_LIKE === $kind) {
+            return true;
+        }
+        foreach (array_keys($this->knowsEager) as $dir) {
+            if (str_starts_with($relative, $dir . '/')) {
+                return !isset($this->eager[$relative]);
+            }
+        }
+
+        return false;
     }
 
     private function scanFile(SymbolSet $set, string $path, string $root): void
@@ -83,9 +132,8 @@ final class TreeScanner
             return;
         }
         $set->countFile();
-        $bundled = [] !== $this->bundledPatterns && NonWebFiles::matches($this->bundledPatterns, $relative);
         foreach ($this->extractor->extract($code, $relative) as $symbol) {
-            $set->add($bundled && Symbol::CLASS_LIKE === $symbol->kind ? $symbol->withBundled(true) : $symbol);
+            $set->add([] !== $this->bundledPatterns && $this->bundledKind($relative, $symbol->kind) ? $symbol->withBundled(true) : $symbol);
         }
     }
 }

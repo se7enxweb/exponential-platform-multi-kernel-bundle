@@ -12,8 +12,9 @@ namespace Exponential\MultiKernel\Scanner;
  * platform's version of that library. Such class collisions are reported as "bundled", not as a
  * clash; `kernel:doctor` lists them so the versions can be compared.
  *
- * Functions and constants are not covered: Composer "files" autoloads and plain includes declare
- * them eagerly, so they keep their normal severity.
+ * Functions and constants count as bundled only where the library tree has its own Composer
+ * autoloader and the file is not one of its eager "files" (composer/autoload_files.php): such a
+ * file only loads with its class. Eagerly loaded files keep their normal severity.
  *
  * Not listed on purpose: WordPress's bundled libraries (Requests, PHPMailer, SimplePie, ...).
  * WordPress loads them with require_once, not through an autoloader, so a class the platform

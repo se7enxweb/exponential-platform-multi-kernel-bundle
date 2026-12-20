@@ -47,7 +47,7 @@ final class CollisionScanner
 
     public static function severity(Symbol $a, Symbol $b): string
     {
-        if (Symbol::CLASS_LIKE === $a->kind && ($a->bundled || $b->bundled)) {
+        if ($a->bundled || $b->bundled) {
             return Collision::BUNDLED;
         }
         if ($a->guarded && $b->guarded) {
