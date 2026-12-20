@@ -277,6 +277,26 @@ configuration (owner decision).
   with plugins on (it then lands in `ezpublish_legacy/`) and `parameters.yml` on 2.5; that is the
   test installs, not the bundle.
 
+## 4h. Session 6: WordPress on every line, legacy in the chain, older-line dry runs
+
+- **WordPress in-process on every line.** The WordPress bridge's `3.x` and `2.x` branches served
+  `/blog/` at 200 inside the 3.3 legacy project (Synergy 5.4.61) and the 2.5 legacy project
+  (AppKernel, Synergy 3.4.62, registered with `bin/mkb-install`); `kernel:run blog -- option get
+  blogname` worked on both. With 4.6, 5.x and 6.x from earlier sessions, the WordPress row of the
+  matrix is proven on 2.5, 3.3, 4.6, 5.x and 6.x.
+- **Legacy in the chain (decision 15).** In both legacy projects the adapter found the legacy
+  bridge's `ezpublish_legacy.kernel`: `kernel:list` shows the instance `legacy` (in-process, legacy
+  bridge, last), `route:list` shows the legacy fallback (`_ezpublishLegacyRoute`, priority -255)
+  after every multi-kernel route. The legacy bridge is unchanged.
+- **Default pool PHP.** `kernel:add` gives a proxied instance the lowest installed PHP its kernel
+  supports (8.3 for Laravel 13, Drupal 11 and Joomla 6 on the build host) unless `--pool-php` is given.
+- **Laravel 13 and Drupal 11 `kernel:add` dry runs on 4.6, 3.3 and 2.5**: proxy (Synergy 5.4 / 3.4 do
+  not fit), own Composer project, pool with PHP 8.3, companion, keys and settings files; on 2.5 the
+  configuration lands in `app/config/exponential_multi_kernel.yml`.
+- Composer's advisory block stays on everywhere. The `2.x` branches carry the 2.5 projects'
+  documented fork-evidence list (`config.policy.advisories.ignore-id` / `config.audit.ignore`, 171
+  entries, each naming the 7x fork release with the fix) and resolve Synergy 3.4.62 with the block on.
+
 ## 5. Matrix changes proposed by WP0
 
 | Cell | Plan | WP0 |
