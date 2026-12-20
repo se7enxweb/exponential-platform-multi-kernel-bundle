@@ -1,0 +1,90 @@
+{
+    "older": "dxp6",
+    "newer": "wordpress",
+    "clash": false,
+    "proxy": null,
+    "counts": {
+        "fatal": 0,
+        "shadow": 0,
+        "benign": 11
+    },
+    "collisions": [
+        {
+            "severity": "benign",
+            "kind": "function",
+            "name": "array_all",
+            "dxp6": "symfony/polyfill-php84/bootstrap.php:45 (guarded)",
+            "wordpress": "wp-includes/compat.php:554 (guarded)"
+        },
+        {
+            "severity": "benign",
+            "kind": "function",
+            "name": "array_any",
+            "dxp6": "symfony/polyfill-php84/bootstrap.php:41 (guarded)",
+            "wordpress": "wp-includes/compat.php:531 (guarded)"
+        },
+        {
+            "severity": "benign",
+            "kind": "function",
+            "name": "array_find",
+            "dxp6": "symfony/polyfill-php84/bootstrap.php:33 (guarded)",
+            "wordpress": "wp-includes/compat.php:485 (guarded)"
+        },
+        {
+            "severity": "benign",
+            "kind": "function",
+            "name": "array_find_key",
+            "dxp6": "symfony/polyfill-php84/bootstrap.php:37 (guarded)",
+            "wordpress": "wp-includes/compat.php:508 (guarded)"
+        },
+        {
+            "severity": "benign",
+            "kind": "function",
+            "name": "array_first",
+            "dxp6": "symfony/polyfill-php85/bootstrap.php:27 (guarded)",
+            "wordpress": "wp-includes/compat.php:576 (guarded)"
+        },
+        {
+            "severity": "benign",
+            "kind": "function",
+            "name": "array_last",
+            "dxp6": "symfony/polyfill-php85/bootstrap.php:31 (guarded)",
+            "wordpress": "wp-includes/compat.php:598 (guarded)"
+        },
+        {
+            "severity": "benign",
+            "kind": "function",
+            "name": "mb_strlen",
+            "dxp6": "symfony/polyfill-mbstring/bootstrap72.php:57 (guarded)",
+            "wordpress": "wp-includes/compat.php:204 (guarded)"
+        },
+        {
+            "severity": "benign",
+            "kind": "function",
+            "name": "mb_substr",
+            "dxp6": "symfony/polyfill-mbstring/bootstrap72.php:72 (guarded)",
+            "wordpress": "wp-includes/compat.php:129 (guarded)"
+        },
+        {
+            "severity": "benign",
+            "kind": "function",
+            "name": "str_contains",
+            "dxp6": "symfony/polyfill-php80/bootstrap.php:29 (guarded)",
+            "wordpress": "wp-includes/compat.php:418 (guarded)"
+        },
+        {
+            "severity": "benign",
+            "kind": "function",
+            "name": "str_ends_with",
+            "dxp6": "symfony/polyfill-php80/bootstrap.php:35 (guarded)",
+            "wordpress": "wp-includes/compat.php:462 (guarded)"
+        },
+        {
+            "severity": "benign",
+            "kind": "function",
+            "name": "str_starts_with",
+            "dxp6": "symfony/polyfill-php80/bootstrap.php:32 (guarded)",
+            "wordpress": "wp-includes/compat.php:440 (guarded)"
+        }
+    ]
+}

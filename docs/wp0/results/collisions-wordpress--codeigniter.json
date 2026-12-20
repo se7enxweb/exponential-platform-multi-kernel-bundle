@@ -1,0 +1,20 @@
+{
+    "older": "wordpress",
+    "newer": "codeigniter",
+    "clash": true,
+    "proxy": "codeigniter",
+    "counts": {
+        "fatal": 0,
+        "shadow": 1,
+        "benign": 0
+    },
+    "collisions": [
+        {
+            "severity": "shadow",
+            "kind": "function",
+            "name": "site_url",
+            "wordpress": "wp-admin/includes/noop.php:82",
+            "codeigniter": "Helpers/url_helper.php:34 (guarded)"
+        }
+    ]
+}

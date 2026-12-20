@@ -1,0 +1,20 @@
+{
+    "older": "drupal-core",
+    "newer": "laravel-framework",
+    "clash": true,
+    "proxy": "laravel-framework",
+    "counts": {
+        "fatal": 0,
+        "shadow": 1,
+        "benign": 0
+    },
+    "collisions": [
+        {
+            "severity": "shadow",
+            "kind": "function",
+            "name": "base_path",
+            "drupal-core": "includes/common.inc:135",
+            "laravel-framework": "Illuminate/Foundation/helpers.php:204 (guarded)"
+        }
+    ]
+}
