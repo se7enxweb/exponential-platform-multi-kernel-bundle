@@ -50,14 +50,17 @@ final class ConformanceRunner
         if (null !== $profile->p95() && [] !== $profile->probes()) {
             $first = $profile->probes()[0];
             $times = [];
+            $failures = 0;
             for ($i = 0; $i < $samples; ++$i) {
                 $t = microtime(true);
-                $this->send($kernel, $first['method'], $publicBase . $first['path'], $error);
+                if (null === $this->send($kernel, $first['method'], $publicBase . $first['path'], $error)) {
+                    ++$failures;
+                }
                 $times[] = (microtime(true) - $t) * 1000;
             }
             sort($times);
             $p95 = round($times[(int) min(\count($times) - 1, floor(0.95 * \count($times)))], 1);
-            $add(sprintf('p95 of %d requests at most %d ms', $samples, $profile->p95()), $p95 <= $profile->p95(), sprintf('%.1f ms', $p95));
+            $add(sprintf('p95 of %d requests at most %d ms', $samples, $profile->p95()), 0 === $failures && $p95 <= $profile->p95(), 0 === $failures ? sprintf('%.1f ms', $p95) : sprintf('%d of %d requests failed', $failures, $samples));
         }
 
         $failed = array_filter($checks, static function (array $c): bool {
