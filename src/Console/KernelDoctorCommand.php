@@ -70,6 +70,13 @@ final class KernelDoctorCommand extends Command
             $report('error', $e->getMessage());
         }
 
+        try {
+            $profiles = (new \Exponential\MultiKernel\Profile\ProfileLoader())->installed($this->projectDir);
+        } catch (\Exponential\MultiKernel\Profile\InvalidProfileException $e) {
+            $report('error', $e->getMessage());
+            $profiles = [];
+        }
+
         foreach ($instances as $name => $i) {
             if (null !== $only && $only !== $name) {
                 continue;
@@ -98,6 +105,19 @@ final class KernelDoctorCommand extends Command
                     } elseif ($output->isVerbose()) {
                         $output->writeln(sprintf('INFO  Instance "%s": bundled %s %s, platform %s (%s).', $name, $row['package'], $row['bundled'], $row['platform'], $row['status']));
                     }
+                }
+            }
+            $profile = $profiles[(string) ($i['kernel'] ?? '')] ?? null;
+            if (null !== $profile) {
+                $state = $profile->lifecycle((string) ($i['version'] ?? ''));
+                if ('deprecated' === $state) {
+                    $report('warning', sprintf('Instance "%s": %s %s is deprecated in profile %s; plan the upgrade.', $name, $i['kernel'], $i['version'] ?? '?', $profile->name()));
+                } elseif ('removed' === $state || 'unknown' === $state) {
+                    $report('error', sprintf('Instance "%s": %s %s is %s in profile %s.', $name, $i['kernel'], $i['version'] ?? '?', 'removed' === $state ? 'removed' : 'not listed', $profile->name()));
+                }
+                $last = $profile->lastConformance();
+                if ('fail' === ($last['result'] ?? null)) {
+                    $report('warning', sprintf('Profile %s: the last weekly conformance run failed (%s, upstream %s).', $profile->name(), $last['date'] ?? '?', $last['upstream_version'] ?? '?'));
                 }
             }
             if ('proxy' === ($i['mode'] ?? null) && 'fastcgi' === ($i['transport']['type'] ?? 'fastcgi')) {
