@@ -26,6 +26,9 @@ try {
     if (preg_match('#<title>([^<]*)#', (string) $response->getContent(), $m)) {
         echo 'title: ', $m[1], "\n";
     }
+    if (str_contains((string) $response->headers->get('content-type'), 'json')) {
+        echo 'body: ', substr((string) $response->getContent(), 0, 300), "\n";
+    }
     foreach (['location', 'x-request-id', 'content-type'] as $h) {
         if ($response->headers->has($h)) {
             echo $h, ': ', $response->headers->get($h), "\n";
