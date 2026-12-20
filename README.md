@@ -10,13 +10,14 @@ installs and any HTTP application next to it:
   with the platform still the front door: routing, trusted headers, the signed identity, cookie
   isolation, cache tags and contained failures.
 
-> **Status: private, in development.** Not on Packagist and not released. Branch `6.x` targets
-> Exponential Platform DXP 6.x (Synergy 8.2, PHP 8.4+). The 2.x to 5.x branches follow.
+> **Status: private, in development.** Not on Packagist and not released. This is branch `5.x`:
+> Exponential Platform DXP 5.x (Synergy 7.4, PHP 8.3+). Branch `6.x` targets DXP 6.x (Synergy 8.2,
+> PHP 8.4+); the 2.x to 4.x branches follow.
 
 No platform release requires this bundle or any foreign kernel. A site opts in on the console:
 
 ```bash
-composer require se7enxweb/exponential-platform-multi-kernel-bundle:^6.0
+composer require se7enxweb/exponential-platform-multi-kernel-bundle:^5.0
 bin/console exponential:kernel:add wordpress --path=/blog --dry-run
 ```
 
