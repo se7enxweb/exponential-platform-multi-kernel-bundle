@@ -1,5 +1,5 @@
 {
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "https://github.com/se7enxweb/exponential-platform-multi-kernel-bundle/profile.schema.json",
     "title": "Exponential Platform Multi-Kernel Bridge profile (schema 1)",
     "description": "What the MKB needs to know about one kind of upstream: supported versions, how to reach it, and how to check it (decision 54, MKB-R29 to R32).",
