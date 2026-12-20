@@ -1,0 +1,60 @@
+{
+    "result": "pass",
+    "profile": "drupal",
+    "instance": "site11",
+    "checks": [
+        {
+            "check": "front page",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "front page: correlation id",
+            "ok": true,
+            "detail": "3c80da95ce8327f94056f34a383c1316"
+        },
+        {
+            "check": "front page: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "login form",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "login form: correlation id",
+            "ok": true,
+            "detail": "b8da99ad7ef79229c864d00f088109d6"
+        },
+        {
+            "check": "login form: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "missing page stays a 404",
+            "ok": true,
+            "detail": "status 404"
+        },
+        {
+            "check": "missing page stays a 404: correlation id",
+            "ok": true,
+            "detail": "5dc5722d3ad232f876b35dc981278396"
+        },
+        {
+            "check": "missing page stays a 404: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "p95 of 50 requests at most 800 ms",
+            "ok": true,
+            "detail": "55.0 ms"
+        }
+    ],
+    "p95_ms": 55,
+    "upstream_version": "11",
+    "date": "2026-12-20T23:06:56Z"
+}

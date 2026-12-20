@@ -1,0 +1,75 @@
+{
+    "result": "pass",
+    "profile": "joomla",
+    "instance": "portal",
+    "checks": [
+        {
+            "check": "front page",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "front page: correlation id",
+            "ok": true,
+            "detail": "67313cf5e686c870b9f92d206987bcd8"
+        },
+        {
+            "check": "front page: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "front page: cookie 870e24469cdc7b6ca159558e6a466037 scoped to /",
+            "ok": true,
+            "detail": "path /"
+        },
+        {
+            "check": "administrator login",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "administrator login: correlation id",
+            "ok": true,
+            "detail": "a6c00a7dfdd32896171344584c3c1a21"
+        },
+        {
+            "check": "administrator login: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "administrator login: cookie 3baff551007dd52d2163b5f1d2f17ee5 scoped to /",
+            "ok": true,
+            "detail": "path /"
+        },
+        {
+            "check": "missing page stays a 404",
+            "ok": true,
+            "detail": "status 404"
+        },
+        {
+            "check": "missing page stays a 404: correlation id",
+            "ok": true,
+            "detail": "879e98db67b6a9ccec3e04b825ff65dd"
+        },
+        {
+            "check": "missing page stays a 404: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "missing page stays a 404: cookie 870e24469cdc7b6ca159558e6a466037 scoped to /",
+            "ok": true,
+            "detail": "path /"
+        },
+        {
+            "check": "p95 of 50 requests at most 800 ms",
+            "ok": true,
+            "detail": "175.7 ms"
+        }
+    ],
+    "p95_ms": 175.7,
+    "upstream_version": "6",
+    "date": "2026-12-20T23:06:53Z"
+}
