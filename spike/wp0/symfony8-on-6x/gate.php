@@ -11,7 +11,11 @@ use Exponential\MultiKernel\Runtime\StateGuard;
 use Symfony\Component\Dotenv\Dotenv;
 use Symfony\Component\HttpFoundation\Request;
 
-require getcwd() . '/vendor/autoload.php';
+$loader = require getcwd() . '/vendor/autoload.php';
+if (getenv('MKB_BUNDLE')) {
+    // A line where the bundle is not installed (5.x): load its runtime classes from a checkout.
+    $loader->addPsr4('Exponential\\MultiKernel\\', rtrim((string) getenv('MKB_BUNDLE'), '/') . '/src/', true);
+}
 (new Dotenv())->bootEnv(getcwd() . '/.env');
 $appDir = realpath($argv[1]);
 require $appDir . '/src/GateKernel.php';
@@ -25,7 +29,7 @@ $check = static function (string $name, bool $ok, string $detail = '') use (&$re
 $dxp = new Kernel($_SERVER['APP_ENV'] ?? 'prod', false);
 $dxp->boot();
 $dxpContainer = $dxp->getContainer()::class;
-$check('DXP 6.x kernel boots', true, $dxpContainer);
+$check('DXP kernel boots (Synergy ' . Symfony\Component\HttpKernel\Kernel::VERSION . ')', true, $dxpContainer);
 $beforeState = GlobalState::capture();
 $before = $beforeState->fingerprint();
 
@@ -41,7 +45,7 @@ $handle = static function (string $uri) use ($app): array {
 };
 
 [$s1, $j1, $ms1] = $guard->run(static fn () => $handle('/sf/hello'));
-$check('Symfony 8 app request in-process', 200 === $s1 && 'symfony-8' === ($j1['app'] ?? null), sprintf('%d, %.1f ms, Symfony %s', $s1, $ms1, $j1['symfony'] ?? '?'));
+$check('Symfony app request in-process', 200 === $s1 && 'symfony-8' === ($j1['app'] ?? null), sprintf('%d, %.1f ms, Symfony %s', $s1, $ms1, $j1['symfony'] ?? '?'));
 $check('separate container classes', isset($j1['container']) && $j1['container'] !== $dxpContainer, ($j1['container'] ?? '?') . ' vs ' . $dxpContainer);
 $check('same Symfony as the platform (Synergy)', ($j1['symfony'] ?? '') === Symfony\Component\HttpKernel\Kernel::VERSION && str_contains((string) (new ReflectionClass(Symfony\Component\HttpKernel\Kernel::class))->getFileName(), 'synergy'));
 $check('platform state restored', $before === GlobalState::capture()->fingerprint());

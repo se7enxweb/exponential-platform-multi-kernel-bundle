@@ -11,7 +11,11 @@ use Exponential\MultiKernel\Runtime\GlobalState;
 use Exponential\MultiKernel\Runtime\StateGuard;
 use Symfony\Component\Dotenv\Dotenv;
 
-require getcwd() . '/vendor/autoload.php';
+$loader = require getcwd() . '/vendor/autoload.php';
+if (getenv('MKB_BUNDLE')) {
+    // A line where the bundle is not installed (5.x): load its runtime classes from a checkout.
+    $loader->addPsr4('Exponential\\MultiKernel\\', rtrim((string) getenv('MKB_BUNDLE'), '/') . '/src/', true);
+}
 (new Dotenv())->bootEnv(getcwd() . '/.env');
 $appDir = realpath($argv[1]);
 foreach (['storage/framework/views', 'storage/framework/cache/data', 'storage/framework/sessions', 'storage/logs', 'bootstrap/cache'] as $d) {
@@ -26,7 +30,7 @@ $check = static function (string $name, bool $ok, string $detail = '') use (&$re
 
 $dxp = new Kernel($_SERVER['APP_ENV'] ?? 'prod', false);
 $dxp->boot();
-$check('DXP 6.x kernel boots', null !== $dxp->getContainer()->get('event_dispatcher'));
+$check('DXP kernel boots (Synergy ' . Symfony\Component\HttpKernel\Kernel::VERSION . ')', null !== $dxp->getContainer()->get('event_dispatcher'));
 $before = GlobalState::capture()->fingerprint();
 
 $guard = new StateGuard($appDir, static function () use ($appDir): void {
@@ -50,7 +54,7 @@ $run = static function (string $uri) use (&$app, $appDir): array {
 };
 
 [$s1, $b1, $ms1, $h1] = $guard->run(static fn () => $run('/lv/hello'));
-$check('Laravel 13 request in-process', 200 === $s1 && str_contains($b1, 'Hello from Laravel 13'), sprintf('%d, %.1f ms, "%s"', $s1, $ms1, substr($b1, 0, 60)));
+$check('Laravel request in-process', 200 === $s1 && str_contains($b1, 'Hello from Laravel '), sprintf('%d, %.1f ms, "%s"', $s1, $ms1, substr($b1, 0, 60)));
 $check('Laravel cookies are its own', isset($h1['set-cookie']) && str_contains(implode(' ', $h1['set-cookie']), 'laravel_session'), implode(' | ', array_map(static fn ($c) => explode(';', $c)[0] !== '' ? explode('=', $c)[0] : $c, $h1['set-cookie'] ?? [])));
 $check('platform state restored after Laravel', $before === GlobalState::capture()->fingerprint());
 

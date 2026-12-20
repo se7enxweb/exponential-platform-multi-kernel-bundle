@@ -48,7 +48,7 @@ final class GateKernel extends BaseKernel
         $counter['n'] = ($counter['n'] ?? 0) + 1;
 
         return new JsonResponse([
-            'app' => 'symfony-8',
+            'app' => 'symfony-8', // the gate app; on 5.x it runs on Synergy 7.4
             'symfony' => self::VERSION,
             'container' => $this->getContainer()::class,
             'count' => $counter['n'],
