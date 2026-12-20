@@ -26,7 +26,8 @@ $dxp = new Kernel($_SERVER['APP_ENV'] ?? 'prod', false);
 $dxp->boot();
 $dxpContainer = $dxp->getContainer()::class;
 $check('DXP 6.x kernel boots', true, $dxpContainer);
-$before = GlobalState::capture()->fingerprint();
+$beforeState = GlobalState::capture();
+$before = $beforeState->fingerprint();
 
 $guard = new StateGuard($appDir);
 $app = new MkbGateApp\GateKernel('prod', false);
@@ -56,6 +57,6 @@ $app->shutdown();
 [$s4, $j4] = $guard->run(static fn () => $handle('/sf/hello'));
 $check('app kernel shutdown and reboot gives a fresh container', 200 === $s4 && 1 === ($j4['count'] ?? 0));
 $check('DXP kernel still usable', null !== $dxp->getContainer()->get('event_dispatcher'));
-$check('platform state restored at the end', $before === GlobalState::capture()->fingerprint());
+$check('platform state restored at the end', $before === GlobalState::capture()->fingerprint(), implode(' ', $beforeState->diff(GlobalState::capture())));
 
 printf("%s: %d of %d checks passed\n", in_array(false, $results, true) ? 'GATE FAILED' : 'GATE PASSED', count(array_filter($results)), count($results));

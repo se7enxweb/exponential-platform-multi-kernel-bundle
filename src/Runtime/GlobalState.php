@@ -182,6 +182,41 @@ final class GlobalState
     }
 
     /**
+     * Names the parts that differ from another snapshot ("_SERVER", "cwd", "error_handler", ...),
+     * for diagnostics when a fingerprint does not match.
+     *
+     * @return list<string>
+     */
+    public function diff(self $other): array
+    {
+        $out = [];
+        foreach ($this->superglobals as $name => $value) {
+            if ($value !== ($other->superglobals[$name] ?? null)) {
+                $keys = array_keys(array_diff_key($value, $other->superglobals[$name] ?? []) + array_diff_key($other->superglobals[$name] ?? [], $value));
+                foreach ($value as $k => $v) {
+                    if (\array_key_exists($k, $other->superglobals[$name] ?? []) && $other->superglobals[$name][$k] !== $v) {
+                        $keys[] = $k;
+                    }
+                }
+                $out[] = $name . '[' . implode(',', \array_slice($keys, 0, 10)) . ']';
+            }
+        }
+        foreach (['cwd', 'locale', 'timezone', 'obLevel', 'ini', 'sessionSet', 'session'] as $p) {
+            if ($this->{$p} !== $other->{$p}) {
+                $out[] = $p;
+            }
+        }
+        if ($this->errorHandler !== $other->errorHandler) {
+            $out[] = 'error_handler';
+        }
+        if ($this->exceptionHandler !== $other->exceptionHandler) {
+            $out[] = 'exception_handler';
+        }
+
+        return $out;
+    }
+
+    /**
      * A comparable fingerprint of the state, used by tests and by `kernel:doctor` to prove that
      * nothing leaked across a foreign call.
      */
