@@ -94,9 +94,43 @@ Scanner: `exponential_multi_kernel.scanner.skip_non_web_files` (default `true`) 
 never load in a web request; the list per kernel is `Scanner\NonWebFiles::PATTERNS` and
 `mkb-scan --all-files` includes them.
 
+Removing an instance:
+
+```bash
+bin/console exponential:kernel:remove news --dry-run                  # what would go
+bin/console exponential:kernel:remove news --yes                      # registration only (--keep-data)
+bin/console exponential:kernel:remove news --purge                    # asks for the name
+bin/console exponential:kernel:remove news --purge --yes --confirm-name=news --apply-system
+```
+
+The default takes out the instance, its routes and its place in the fallback chain; files, tables,
+the pool and Composer packages stay. `--purge` backs up first, into
+`var/multi-kernel/backup/<time>-<name>/`: the configuration file, a dump of the tables with the
+instance's prefix (`tables.sql`) and a `manifest.json`; then the instance's directories inside the
+project are moved there, the tables dropped and, with `--apply-system`, its installed pool file
+moved there too. Directories outside the project or shared with another instance, and a database
+of the instance's own, are never touched. A failing step undoes the ones before it.
+`--refuse-if-data` changes nothing and exits 2 while any of the instance's directories or tables
+exist.
+
 `--kernel-version` stands for the planned `--version`, which the Symfony console reserves for itself.
 Exit codes: 0 OK, 1 error, 2 refused (nothing changed), 3 rolled back, 4 rollback incomplete,
 5 warnings.
+
+## Profiles and conformance
+
+Profile packages (`se7enxweb/exponential-platform-multi-kernel-profile-<name>`, Composer type
+`exponential-mkb-profile`, schema `src/Resources/profile/profile.schema.json`) describe an upstream:
+version lifecycle, transport, conformance probes. `kernel:doctor` reads the installed ones (deprecated
+or removed versions, the last weekly conformance result); `exponential:kernel:conformance <name>`
+runs the probes through the platform's own proxy path, plus the bridge's rules (correlation id, no
+hop-by-hop headers, cookie scope, no internal redirects, a missing page stays a 404, p95 budget).
+Profiles so far: wordpress, laravel, drupal, joomla, generic (branch `1.x`). Each bridge requires its
+profile; `kernel:add` refuses a version the installed profile marks removed or does not list, and
+warns about a deprecated one. Reports of the first runs: `docs/e2e/conformance-runs.md` (branch 6.x).
+
+`kernel:doctor` also checks the pool PHP of proxied instances and compares Composer advisory
+ignores with the documented fork-evidence list (`src/Resources/advisories/fork-evidence.json`).
 
 ## Gates (default off)
 
