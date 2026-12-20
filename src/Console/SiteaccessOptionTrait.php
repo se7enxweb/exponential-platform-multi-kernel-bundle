@@ -18,7 +18,7 @@ trait SiteaccessOptionTrait
     public function setApplication(?Application $application = null): void
     {
         parent::setApplication($application);
-        if (null !== $application && !$application->getDefinition()->hasOption('siteaccess') && !$this->getDefinition()->hasOption('siteaccess')) {
+        if (null !== $application && !$application->getDefinition()->hasOption('siteaccess') && !$this->getNativeDefinition()->hasOption('siteaccess')) {
             $this->addOption('siteaccess', null, $this->siteaccessIsArray() ? InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY : InputOption::VALUE_REQUIRED, 'Siteaccess');
         }
     }
@@ -30,9 +30,8 @@ trait SiteaccessOptionTrait
     public function mergeApplicationDefinition(bool $mergeArgs = true): void
     {
         $application = $this->getApplication();
-        $definition = $this->getDefinition();
-        if (null !== $application && $application->getDefinition()->hasOption('siteaccess') && $definition->hasOption('siteaccess')
-            && $definition->getOption('siteaccess') !== $application->getDefinition()->getOption('siteaccess')) {
+        $definition = $this->getNativeDefinition();
+        if (null !== $application && $application->getDefinition()->hasOption('siteaccess') && $definition->hasOption('siteaccess')) {
             $definition->setOptions(array_values(array_filter(
                 $definition->getOptions(),
                 static fn (InputOption $o): bool => 'siteaccess' !== $o->getName(),

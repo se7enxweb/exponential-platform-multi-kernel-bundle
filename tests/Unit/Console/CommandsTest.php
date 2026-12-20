@@ -125,10 +125,14 @@ final class CommandsTest extends TestCase
     {
         $app = new Application();
         $app->setAutoExit(false);
-        $app->addCommand(new RouteMatchCommand($this->config));
-        $app->getDefinition()->addOption(new \Symfony\Component\Console\Input\InputOption('siteaccess', null, \Symfony\Component\Console\Input\InputOption::VALUE_REQUIRED));
+        $command = new RouteMatchCommand($this->config);
+        $app->addCommand($command);
+        $command->mergeApplicationDefinition();
+        // What the platform's console listener does when a command starts.
+        $app->getDefinition()->addOption(new \Symfony\Component\Console\Input\InputOption('siteaccess', null, \Symfony\Component\Console\Input\InputOption::VALUE_OPTIONAL));
+        $command->mergeApplicationDefinition();
         $this->seed();
-        $tester = new CommandTester($app->find('exponential:kernel:route:match'));
+        $tester = new CommandTester($command);
         $tester->execute(['url' => '/blog/x', '--siteaccess' => 'admin', '--format' => 'json']);
         self::assertSame('admin', json_decode($tester->getDisplay(), true)['request']['siteaccess']);
     }
