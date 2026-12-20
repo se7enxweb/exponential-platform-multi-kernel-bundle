@@ -14,12 +14,14 @@ use Exponential\MultiKernel\Compatibility\CompatibilityMatrix;
 use Exponential\MultiKernel\Compatibility\ModeRefusedException;
 use Exponential\MultiKernel\Compatibility\UnsupportedKernelException;
 use Exponential\MultiKernel\Kernel\KernelMode;
-use Exponential\MultiKernel\System\FpmPoolGenerator;
-use Exponential\MultiKernel\System\PhpVersions;
-use Exponential\MultiKernel\System\SystemApplier;
+use Exponential\MultiKernel\Profile\InvalidProfileException;
+use Exponential\MultiKernel\Profile\ProfileLoader;
 use Exponential\MultiKernel\Routing\InvalidRouteTableException;
 use Exponential\MultiKernel\Routing\Route;
 use Exponential\MultiKernel\Routing\RouteTable;
+use Exponential\MultiKernel\System\FpmPoolGenerator;
+use Exponential\MultiKernel\System\PhpVersions;
+use Exponential\MultiKernel\System\SystemApplier;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -121,6 +123,27 @@ final class KernelAddCommand extends Command
             $output->writeln('<error>' . $e->getMessage() . '</error>');
 
             return ExitCode::REFUSED;
+        }
+
+        // Version pinning by the installed profile package (decision 54): a version the profile
+        // marks removed, or does not list, is refused; a deprecated one is added with a warning.
+        try {
+            $profile = (new ProfileLoader())->installed($this->projectDir ?? \dirname($this->config->path(), 3))[$kernel] ?? null;
+        } catch (InvalidProfileException $e) {
+            $output->writeln('<error>' . $e->getMessage() . '</error>');
+
+            return ExitCode::REFUSED;
+        }
+        if (null !== $profile) {
+            $state = $profile->lifecycle($version);
+            if ('removed' === $state || 'unknown' === $state) {
+                $output->writeln(sprintf('<error>%s %s is %s in profile %s (%s).</error>', $kernel, $version, 'removed' === $state ? 'removed' : 'not listed', $profile->name(), $profile->source()));
+
+                return ExitCode::REFUSED;
+            }
+            $output->writeln('deprecated' === $state
+                ? sprintf('<comment>Warning: %s %s is deprecated in profile %s; plan the upgrade.</comment>', $kernel, $version, $profile->name())
+                : sprintf('Profile %s: %s %s is %s.', $profile->name(), $kernel, $version, $state));
         }
 
         $instance = [
