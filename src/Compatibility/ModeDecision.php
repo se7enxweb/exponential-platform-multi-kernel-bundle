@@ -18,6 +18,7 @@ final class ModeDecision
     public const string REASON_GATE = 'gate';
     public const string REASON_PROXY_ONLY = 'proxy-only';
     public const string REASON_FORCED = 'forced';
+    public const string REASON_RESOLUTION = 'resolution';
 
     /**
      * @param bool|null $gateState true passed, false failed, null not proven yet

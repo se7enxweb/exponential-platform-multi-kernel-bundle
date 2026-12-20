@@ -62,8 +62,23 @@ final class CompatibilityCheckerTest extends TestCase
 
     public function testCodeIgniterOnNewerPhpFits(): void
     {
-        $d = (new CompatibilityChecker())->decide('2.5', 'codeigniter', '4', sitePhp: '8.1.30');
+        $d = (new CompatibilityChecker())->decide('4.6', 'codeigniter', '4', sitePhp: '8.1.30');
         self::assertSame('IP', $d->cell());
+    }
+
+    public function testCodeIgniterOn25IsProxyEvenOnNewerPhp(): void
+    {
+        $d = (new CompatibilityChecker())->decide('2.5', 'codeigniter', '4', sitePhp: '8.1.30');
+        self::assertSame('PX', $d->cell());
+        self::assertSame(ModeDecision::REASON_RESOLUTION, $d->reason);
+    }
+
+    public function testDrupal10IsProxyOnly(): void
+    {
+        $d = (new CompatibilityChecker())->decide('5.x', 'drupal', '10');
+        self::assertSame(ModeDecision::REASON_PROXY_ONLY, $d->reason);
+        $this->expectException(ModeRefusedException::class);
+        (new CompatibilityChecker())->decide('5.x', 'drupal', '10', 'in-process');
     }
 
     public function testPassedGateGoesInProcess(): void

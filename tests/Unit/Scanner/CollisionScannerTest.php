@@ -127,4 +127,25 @@ final class CollisionScannerTest extends TestCase
         $copy = SymbolSet::fromJson($set->toJson());
         self::assertEquals($set->all(), $copy->all());
     }
+
+    public function testNonWebFilesAreSkippedByDefaultList(): void
+    {
+        $root = __DIR__ . '/../../Fixtures/scanner';
+        $all = (new TreeScanner())->scan('legacy', [$root]);
+        self::assertNotNull($all->get('function:abort'));
+        $web = (new TreeScanner(TreeScanner::DEFAULT_EXCLUDES, \Exponential\MultiKernel\Scanner\NonWebFiles::patterns('legacy')))->scan('legacy', [$root]);
+        self::assertNull($web->get('function:abort'), 'bin/* never loads in a web request');
+        self::assertSame(1, $web->skipped());
+        self::assertNotNull($web->get('function:fixture_helper'));
+        self::assertSame(1, SymbolSet::fromJson($web->toJson())->skipped());
+    }
+
+    public function testNonWebPatterns(): void
+    {
+        $p = \Exponential\MultiKernel\Scanner\NonWebFiles::patterns('wordpress');
+        self::assertTrue(\Exponential\MultiKernel\Scanner\NonWebFiles::matches($p, 'wp-admin/includes/noop.php'));
+        self::assertFalse(\Exponential\MultiKernel\Scanner\NonWebFiles::matches($p, 'wp-includes/l10n.php'));
+        self::assertTrue(\Exponential\MultiKernel\Scanner\NonWebFiles::matches(\Exponential\MultiKernel\Scanner\NonWebFiles::patterns('legacy'), 'kernel/private/classes/commands/dfscleanup.php'));
+        self::assertSame([], \Exponential\MultiKernel\Scanner\NonWebFiles::patterns(null));
+    }
 }

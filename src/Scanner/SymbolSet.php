@@ -15,6 +15,8 @@ final class SymbolSet
 
     private int $files = 0;
 
+    private int $skipped = 0;
+
     public function __construct(public readonly string $label)
     {
     }
@@ -36,6 +38,17 @@ final class SymbolSet
     public function countFile(): void
     {
         ++$this->files;
+    }
+
+    public function countSkipped(): void
+    {
+        ++$this->skipped;
+    }
+
+    /** Files left out because they never load in a web request. */
+    public function skipped(): int
+    {
+        return $this->skipped;
     }
 
     public function files(): int
@@ -70,6 +83,7 @@ final class SymbolSet
         return json_encode([
             'label' => $this->label,
             'files' => $this->files,
+            'skipped' => $this->skipped,
             'symbols' => array_map(static fn (Symbol $s): array => $s->toArray(), array_values($this->symbols)),
         ], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
     }
@@ -79,6 +93,7 @@ final class SymbolSet
         $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
         $set = new self((string) $data['label']);
         $set->files = (int) $data['files'];
+        $set->skipped = (int) ($data['skipped'] ?? 0);
         foreach ($data['symbols'] as $row) {
             $set->add(Symbol::fromArray($row));
         }

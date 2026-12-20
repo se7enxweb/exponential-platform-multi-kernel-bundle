@@ -4,7 +4,10 @@
 /**
  * Collision scanner, standalone (no container needed).
  *
- *   mkb-scan symbols <label> <out.json> <root>...        scan a tree, write its symbol set
+ *   mkb-scan symbols <label> <out.json> <root>... [--kernel=<type>] [--all-files]
+ *                                                        scan a tree, write its symbol set; files that never
+ *                                                        load in a web request are skipped (NonWebFiles) unless
+ *                                                        --all-files is given
  *   mkb-scan compare <older.json> <newer.json> [--json]  compare two symbol sets
  *
  * Exit codes: 0 no clash, 6 clash found (the newer kernel moves to proxy), 1 usage error.
@@ -13,6 +16,7 @@
 declare(strict_types=1);
 
 use Exponential\MultiKernel\Scanner\CollisionScanner;
+use Exponential\MultiKernel\Scanner\NonWebFiles;
 use Exponential\MultiKernel\Scanner\SymbolSet;
 use Exponential\MultiKernel\Scanner\TreeScanner;
 
@@ -25,15 +29,23 @@ foreach ([__DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../autoload.php
 
 $args = array_slice($argv, 1);
 $json = in_array('--json', $args, true);
-$args = array_values(array_filter($args, static fn (string $a): bool => '--json' !== $a));
+$allFiles = in_array('--all-files', $args, true);
+$kernel = null;
+foreach ($args as $a) {
+    if (str_starts_with($a, '--kernel=')) {
+        $kernel = substr($a, 9);
+    }
+}
+$args = array_values(array_filter($args, static fn (string $a): bool => !str_starts_with($a, '--')));
 $command = $args[0] ?? '';
 
 if ('symbols' === $command && count($args) >= 4) {
     $start = microtime(true);
-    $set = (new TreeScanner())->scan($args[1], array_slice($args, 3));
+    $kernel ??= explode('-', $args[1])[0];
+    $set = (new TreeScanner(TreeScanner::DEFAULT_EXCLUDES, $allFiles ? [] : NonWebFiles::patterns($kernel)))->scan($args[1], array_slice($args, 3));
     file_put_contents($args[2], $set->toJson());
     $c = $set->counts();
-    fprintf(STDOUT, "%s: %d files, %d functions, %d classes, %d constants (%.1fs)\n", $set->label, $set->files(), $c['function'], $c['class'], $c['constant'], microtime(true) - $start);
+    fprintf(STDOUT, "%s: %d files (%d non-web skipped), %d functions, %d classes, %d constants (%.1fs)\n", $set->label, $set->files(), $set->skipped(), $c['function'], $c['class'], $c['constant'], microtime(true) - $start);
     exit(0);
 }
 

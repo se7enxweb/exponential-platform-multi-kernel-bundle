@@ -17,9 +17,14 @@ final class TreeScanner
 
     private readonly SymbolExtractor $extractor;
 
-    /** @param list<string> $excludes directory names skipped anywhere in the tree */
-    public function __construct(private readonly array $excludes = self::DEFAULT_EXCLUDES)
-    {
+    /**
+     * @param list<string> $excludes       directory names skipped anywhere in the tree
+     * @param list<string> $skipPatterns   files skipped by relative path, see {@see NonWebFiles}
+     */
+    public function __construct(
+        private readonly array $excludes = self::DEFAULT_EXCLUDES,
+        private readonly array $skipPatterns = [],
+    ) {
         $this->extractor = new SymbolExtractor();
     }
 
@@ -70,6 +75,11 @@ final class TreeScanner
             return;
         }
         $relative = ltrim(substr($path, \strlen(rtrim($root, '/'))), '/');
+        if ([] !== $this->skipPatterns && NonWebFiles::matches($this->skipPatterns, $relative)) {
+            $set->countSkipped();
+
+            return;
+        }
         $set->countFile();
         foreach ($this->extractor->extract($code, $relative) as $symbol) {
             $set->add($symbol);

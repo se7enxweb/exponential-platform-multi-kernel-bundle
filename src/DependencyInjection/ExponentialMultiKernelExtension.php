@@ -50,6 +50,7 @@ final class ExponentialMultiKernelExtension extends Extension
         $container->setParameter('exponential_multi_kernel.instances', $config['instances']);
         $container->setParameter('exponential_multi_kernel.routes', $config['routes']);
         $container->setParameter('exponential_multi_kernel.gates', $config['gates']);
+        $container->setParameter('exponential_multi_kernel.scanner.skip_non_web_files', $config['scanner']['skip_non_web_files']);
 
         $container->registerForAutoconfiguration(KernelFactoryInterface::class)->addTag(self::FACTORY_TAG);
 

@@ -24,7 +24,7 @@ final class CompatibilityMatrix
     ];
 
     /**
-     * @var array<string, array<string, array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool}>>
+     * @var array<string, array<string, array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool, proxy_lines?: array<string, string>}>>
      */
     public const array KERNELS = [
         'legacy' => [
@@ -39,7 +39,8 @@ final class CompatibilityMatrix
             '13' => ['symfony' => [[7, 4], [8, 0]], 'php' => '8.3', 'gate' => 'laravel-shared-deps'],
         ],
         'drupal' => [
-            '10' => ['symfony' => [[6, 4]], 'php' => '8.1', 'gate' => 'drupal-session'],
+            // WP0: no line ships Synergy 6.4; on 3.3/4.6 only 10.0.0-alpha1 resolves. Proxy only.
+            '10' => ['symfony' => [[6, 4]], 'php' => '8.1', 'gate' => null, 'proxy_only' => true],
             '11' => ['symfony' => [[7, 0]], 'php' => '8.3', 'gate' => 'drupal-session'],
         ],
         'symfony-app' => [
@@ -52,7 +53,8 @@ final class CompatibilityMatrix
             '6' => ['symfony' => [[7, 0]], 'php' => '8.3', 'gate' => 'joomla-global-state'],
         ],
         'codeigniter' => [
-            '4' => ['symfony' => null, 'php' => '8.1', 'gate' => null],
+            // WP0: on 2.5 (Synergy 3.4, psr/log 1) only 4.0.0-alpha.3 resolves. Proxy there.
+            '4' => ['symfony' => null, 'php' => '8.1', 'gate' => null, 'proxy_lines' => ['2.5' => 'no supported CodeIgniter 4 release resolves next to Synergy 3.4 (WP0)']],
         ],
         'exponential' => ['*' => ['symfony' => null, 'php' => null, 'gate' => null, 'proxy_only' => true]],
         'generic' => ['*' => ['symfony' => null, 'php' => null, 'gate' => null, 'proxy_only' => true]],
