@@ -57,7 +57,7 @@ final class SystemApplierTest extends TestCase
             }
         };
 
-        return new SystemApplier($runner, $this->root);
+        return new SystemApplier($runner, $this->root, 0);
     }
 
     private function target(): string
@@ -80,9 +80,20 @@ final class SystemApplierTest extends TestCase
         self::assertFileDoesNotExist($this->target(), 'planning changes nothing');
         self::assertSame([], $this->ran);
 
+        touch($this->root . '/run/php-fpm/exp-mk-site-blog.sock'); // what PHP-FPM creates after the reload
         self::assertTrue((new StepRunner())->run($steps)->ok);
         self::assertFileEquals($this->source, $this->target());
-        self::assertSame(['/opt/plesk/php/8.4/sbin/php-fpm -t -y /opt/plesk/php/8.4/etc/php-fpm.conf', 'systemctl reload plesk-php84-fpm'], $this->ran);
+        self::assertSame(['/opt/plesk/php/8.4/sbin/php-fpm -t -y /opt/plesk/php/8.4/etc/php-fpm.conf', 'systemctl reload plesk-php84-fpm', 'systemctl is-active --quiet plesk-php84-fpm'], $this->ran);
+    }
+
+    public function testNoPoolAfterReloadIsUndone(): void
+    {
+        // systemctl reload returns before PHP-FPM has read its configuration; no socket means it failed.
+        $result = (new StepRunner())->run($this->applier()->poolSteps($this->source, 'exp-mk-site-blog', '/run/php-fpm/exp-mk-site-blog.sock', '8.4'));
+        self::assertFalse($result->ok);
+        self::assertStringContainsString('did not come back with the pool', (string) $result->error);
+        self::assertFileDoesNotExist($this->target());
+        self::assertSame('systemctl reload plesk-php84-fpm', end($this->ran), 'reloaded again with the previous configuration');
     }
 
     public function testFailingConfigTestRestoresAndNeverReloads(): void
@@ -97,6 +108,7 @@ final class SystemApplierTest extends TestCase
 
     public function testRollbackOfALaterStepRemovesThePoolAndReloads(): void
     {
+        touch($this->root . '/run/php-fpm/exp-mk-site-blog.sock');
         $steps = $this->applier()->poolSteps($this->source, 'exp-mk-site-blog', '/run/php-fpm/exp-mk-site-blog.sock', '8.4');
         $steps[] = new \Exponential\MultiKernel\Add\AddStep('config', 'fails', [], static function (): void {
             throw new \RuntimeException('later failure');
