@@ -7,7 +7,10 @@ namespace Exponential\MultiKernel\Console;
 use Exponential\MultiKernel\Compatibility\CompatibilityChecker;
 use Exponential\MultiKernel\Compatibility\ModeRefusedException;
 use Exponential\MultiKernel\Compatibility\UnsupportedKernelException;
+use Exponential\MultiKernel\Compatibility\CompatibilityMatrix;
+use Exponential\MultiKernel\Doctor\AdvisoryDrift;
 use Exponential\MultiKernel\Doctor\BundledVersions;
+use Exponential\MultiKernel\Run\PhpBinary;
 use Exponential\MultiKernel\Doctor\PrincipleCheck;
 use Exponential\MultiKernel\Doctor\RouteLint;
 use Exponential\MultiKernel\Routing\InvalidRouteTableException;
@@ -73,6 +76,10 @@ final class KernelDoctorCommand extends Command
             $report('error', sprintf('Platform package %s requires %s. No platform package may require a foreign kernel, the bundle or a bridge.', $package, implode(', ', $violations)));
         }
 
+        foreach (AdvisoryDrift::check($this->projectDir . '/composer.json') as $finding) {
+            $report('warning', sprintf('Composer advisory ignore %s (%s): %s. Fix: take the entry from the fork-evidence list (the 2.5 nexus projects), or drop it.', $finding['id'], $finding['kind'], $finding['detail']));
+        }
+
         $section = $this->config->read();
         $instances = $section['instances'] ?? [];
         $only = $input->getArgument('name');
@@ -116,6 +123,11 @@ final class KernelDoctorCommand extends Command
                     }
                 }
             }
+            if ('proxy' === ($i['mode'] ?? null) && 'fastcgi' === ($i['transport']['type'] ?? 'fastcgi')) {
+                foreach (self::poolPhpFindings((string) $i['kernel'], (string) ($i['version'] ?? '*'), $i['options']['pool_php'] ?? null) as [$level, $message]) {
+                    $report($level, sprintf('Instance "%s": %s', $name, $message));
+                }
+            }
             if ('proxy' === ($i['mode'] ?? null) && 'assertion' === ($i['identity']['mode'] ?? 'assertion') && empty($i['identity']['keys'])) {
                 $report('error', sprintf('Instance "%s" signs identities but has no keys. Fix: set identity.keys to an expSecrets or env reference.', $name));
             }
@@ -129,5 +141,36 @@ final class KernelDoctorCommand extends Command
         $output->writeln(sprintf('%d error(s), %d warning(s).', $errors, $warnings));
 
         return $errors > 0 ? ExitCode::ERROR : ExitCode::WARNINGS;
+    }
+
+    /**
+     * The pool's PHP: set, installed, and new enough for the kernel (kernel:run and the pool use it).
+     *
+     * @param mixed $poolPhp
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    public static function poolPhpFindings(string $kernel, string $version, $poolPhp, string $root = ''): array
+    {
+        if (null === $poolPhp || '' === $poolPhp) {
+            return [['warning', 'no pool_php recorded; kernel:run uses the platform\'s PHP. Fix: exponential:kernel:add ... --reconfigure --pool-php=<version>']];
+        }
+        $poolPhp = (string) $poolPhp;
+        $out = [];
+        try {
+            PhpBinary::find($poolPhp, $root);
+        } catch (\RuntimeException $e) {
+            $out[] = ['error', sprintf('pool PHP %s is not installed. Fix: install it or --reconfigure --pool-php=<installed version>', $poolPhp)];
+        }
+        try {
+            $floor = CompatibilityMatrix::kernelVersion($kernel, $version)['php'];
+        } catch (\InvalidArgumentException $e) {
+            $floor = null;
+        }
+        if (null !== $floor && version_compare($poolPhp, $floor, '<')) {
+            $out[] = ['error', sprintf('pool PHP %s is older than %s %s needs (%s+)', $poolPhp, $kernel, $version, $floor)];
+        }
+
+        return $out;
     }
 }
