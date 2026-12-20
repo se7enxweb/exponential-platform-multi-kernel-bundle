@@ -37,6 +37,7 @@ final class ExponentialMultiKernelExtension extends Extension
 {
     public const string FACTORY_TAG = 'exponential_multi_kernel.kernel_factory';
     public const string ADD_STEP_TAG = 'exponential_multi_kernel.add_step_provider';
+    public const string RUN_TAG = 'exponential_multi_kernel.run_provider';
 
     public function getAlias(): string
     {
@@ -91,6 +92,8 @@ final class ExponentialMultiKernelExtension extends Extension
             $configs[$name] = new Reference($id);
             $types[$name] = $instance['kernel'];
         }
+        $container->register(\Exponential\MultiKernel\Run\ProcessExecutor::class);
+        $container->registerForAutoconfiguration(\Exponential\MultiKernel\Run\RunProviderInterface::class)->addTag(self::RUN_TAG);
         $container->register(InstanceRegistry::class)
             ->setFactory([InstanceRegistryBuilder::class, 'buildLazy'])
             ->setArguments([$types, new ServiceLocatorArgument($configs), new TaggedIteratorArgument(self::FACTORY_TAG)]);
@@ -126,6 +129,13 @@ final class ExponentialMultiKernelExtension extends Extension
                 new TaggedIteratorArgument(self::ADD_STEP_TAG),
                 '%kernel.project_dir%',
                 new Reference(\Exponential\MultiKernel\System\SystemApplier::class),
+            ],
+            \Exponential\MultiKernel\Console\KernelRunCommand::class => [
+                new Reference(ConfigFile::class),
+                new ServiceLocatorArgument($configs),
+                new TaggedIteratorArgument(self::RUN_TAG),
+                new Reference(\Exponential\MultiKernel\Run\ProcessExecutor::class),
+                '%kernel.project_dir%',
             ],
             \Exponential\MultiKernel\Console\SystemApplyCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class), new Reference(\Exponential\MultiKernel\System\SystemApplier::class), '%kernel.project_dir%'],
             KernelDoctorCommand::class => [new Reference(ConfigFile::class), new Reference(CompatibilityChecker::class), '%exponential_multi_kernel.line%', '%kernel.project_dir%'],
