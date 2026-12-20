@@ -61,12 +61,12 @@ $drupal = static function () use ($autoloader): array {
     $request->setSession($session);
     \Drupal::requestStack()->push($request);
     $session->set('mkb_gate', 'drupal-data');
+    $started = \Drupal::service('session_manager')->isStarted();
+    $name = session_name();
     $session->save();
     \Drupal::requestStack()->pop();
     $kernel->terminate($request, $response);
 
-    $started = \Drupal::service('session_manager')->isStarted();
-    $name = session_name();
     try {
         // Drupal creates its sessions table on the first write.
         $stored = (int) \Drupal::database()->query('SELECT COUNT(*) FROM {sessions} WHERE sid = :sid', [':sid' => Drupal\Component\Utility\Crypt::hashBase64($session->getId())])->fetchField();
