@@ -64,3 +64,6 @@ Nothing is released yet. The first release of this branch will be `6.0.0.0`.
 - Added: `exponential:kernel:advisories:refresh`: rebuilds the fork-evidence reference from the
   nexus projects' composer.json (file or https URL) into the project's config, documented entries
   only; the doctor recognises all four evidence forms.
+- Added: WordPress 7 and Drupal 12 prepared in the compatibility matrix and off:
+  `exponential_multi_kernel.extended_versions` (empty) names the prepared entries the owner enables
+  when decision 11 is widened.
