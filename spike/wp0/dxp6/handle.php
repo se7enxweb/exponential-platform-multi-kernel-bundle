@@ -17,7 +17,8 @@ $kernel = new Kernel($_SERVER['APP_ENV'] ?? 'prod', (bool) ($_SERVER['APP_DEBUG'
 $kernel->boot();
 $kernel->getContainer()->set('test.mkb.catch', null);
 
-$request = Request::create($url, 'GET', [], [], [], ['REMOTE_ADDR' => '127.0.0.1']);
+// As the web server hands it over: through public/index.php (older lines reject anything else).
+$request = Request::create($url, 'GET', [], [], [], ['REMOTE_ADDR' => '127.0.0.1', 'SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => getcwd() . '/public/index.php', 'PHP_SELF' => '/index.php']);
 $start = hrtime(true);
 try {
     $response = $kernel->handle($request, \Symfony\Component\HttpKernel\HttpKernelInterface::MAIN_REQUEST, false);
