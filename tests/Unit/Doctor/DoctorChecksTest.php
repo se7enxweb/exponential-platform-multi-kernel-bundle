@@ -61,8 +61,8 @@ final class DoctorChecksTest extends TestCase
             [$id => 'something else', 'PKSA-made-up-0000' => 'trust me'],
             [$id => $evidence[$id]],
         ));
-        $kinds = array_column($findings, 'kind', 'id');
-        self::assertSame('undocumented', $kinds['PKSA-made-up-0000']);
+        $kinds = array_column($findings, 'kind');
+        self::assertContains(['kind' => 'undocumented', 'id' => 'PKSA-made-up-0000', 'detail' => 'not in the fork-evidence list: trust me'], $findings);
         self::assertContains('differs', $kinds);
         self::assertContains('split', $kinds);
         self::assertSame([['kind' => 'undocumented', 'id' => 'PKSA-x', 'detail' => 'not in the fork-evidence list: ']], AdvisoryDrift::check($this->project([], ['PKSA-x'])), 'the list form of audit.ignore');
@@ -78,6 +78,8 @@ final class DoctorChecksTest extends TestCase
         self::assertStringContainsString('older than laravel 13 needs (8.3+)', $old[0][1]);
         $missing = KernelDoctorCommand::poolPhpFindings('laravel', '13', '8.9', $root);
         self::assertStringContainsString('not installed', $missing[0][1]);
-        self::assertSame([], KernelDoctorCommand::poolPhpFindings('laravel', '13', PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, $root) === [] || PHP_VERSION_ID < 80300 ? [] : ['x']);
+        if (\PHP_VERSION_ID >= 80300) {
+            self::assertSame([], KernelDoctorCommand::poolPhpFindings('laravel', '13', PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, $root), 'the running PHP is installed and new enough');
+        }
     }
 }
