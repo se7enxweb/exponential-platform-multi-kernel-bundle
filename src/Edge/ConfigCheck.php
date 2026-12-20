@@ -61,8 +61,8 @@ final class ConfigCheck
         }
         [$locations, $servers] = $this->exporter->nginxParts($routes);
         file_put_contents($dir . '/nginx.conf', sprintf(
-            "pid %s/nginx.pid;\nerror_log %s/error.log;\nevents {}\nhttp {\n    access_log off;\n    client_body_temp_path %s;\n    server {\n        listen 127.0.0.1:1;\n%s\n    }\n%s\n}\n",
-            $dir, $dir, $dir, implode("\n", $locations), implode("\n", $servers),
+            "pid %s/nginx.pid;\nerror_log %s/error.log;\nevents {}\nhttp {\n    access_log off;\n    client_body_temp_path %s;\n    server {\n        listen 127.0.0.1:%d;\n%s\n    }\n%s\n}\n",
+            $dir, $dir, $dir, self::freePort(), implode("\n", $locations), implode("\n", $servers),
         ));
 
         return $this->run([$binary, '-t', '-q', '-p', $dir, '-c', $dir . '/nginx.conf']);
@@ -127,6 +127,19 @@ final class ConfigCheck
         $ok = \is_array($data['Q']['webserver']['upstreams'] ?? null);
 
         return ['status' => $ok ? 'PASS' : 'FAIL', 'detail' => $ok ? 'valid Velocity conf snippet' : 'no Q.webserver.upstreams'];
+    }
+
+    /** nginx -t binds the listen sockets; an unprivileged run needs a free high port. */
+    private static function freePort(): int
+    {
+        $socket = @stream_socket_server('tcp://127.0.0.1:0');
+        if (false === $socket) {
+            return 18080;
+        }
+        $port = (int) substr((string) stream_socket_get_name($socket, false), strrpos((string) stream_socket_get_name($socket, false), ':') + 1);
+        fclose($socket);
+
+        return $port;
     }
 
     /** @param list<string> $command */
