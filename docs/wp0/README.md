@@ -169,6 +169,33 @@ platform session opened by Synergy's `NativeSessionStorage`.
 So the gate passes for in-process Drupal 11 on 5.x, on the condition that the Drupal bridge always
 runs Drupal inside the session switch.
 
+## 4c. Findings from `kernel:add wordpress` in the DXP 6.x install
+
+- **Composer scripts.** `composer require` in a DXP project runs the project's `auto-scripts`
+  (yarn, asset builds). On the build host yarn was missing, the require failed after Composer had
+  already written `composer.json`, and the first rollback left the requirement behind. Composer
+  steps now run with `--no-scripts` and restore `composer.json` and `composer.lock` (and reinstall)
+  when they fail (`System\ComposerSnapshot`).
+- **A proxied kernel must never be in the platform's Composer project.** With Laravel 13 installed
+  in the DXP project (for the Laravel gate), the in-process WordPress at `/blog` died with "Cannot
+  redeclare function __()": Laravel's helpers are a Composer "files" autoload, loaded on every
+  request whether Laravel is used or not, and they win the race against WordPress's own `__()`.
+  The scanner's "shadow" for `__()` is therefore a fatal in practice. Consequences: the Laravel
+  bridge installs a proxied Laravel with `composer create-project` (its own vendor/), and an
+  in-process Laravel never shares a project with an in-process WordPress.
+- **Containment works per instance.** With the `news` instance registered but its key file env
+  variable unset, `/news` answered the branded 500 and `/blog` stayed 200; with the key set and no
+  pool running, `/news` answered the branded 502. One broken instance never took the others down.
+- The generated PHP-FPM pool passed `php-fpm -t`, the generated `wp-config.php` passed `php -l`, and
+  `kernel:list` showed the new instance as `proxy (second-instance)`.
+
+## 4d. Hop timing, internal HTTP (MKB-R05)
+
+`spike/wp0/http-bench.php`, the bundle's `HttpTransport`, loopback, 500 sequential requests to a
+static nginx answer: keep-alive **p50 0.06 ms, p95 0.08 ms**; without keep-alive p50 0.15 ms,
+p95 0.22 ms. To a PHP built-in server script without keep-alive: p50 0.24 ms, p95 0.29 ms. Target
+(p95 <= 25 ms): met with a wide margin. Across the WireGuard mesh it still has to be measured.
+
 ## 5. Matrix changes proposed by WP0
 
 | Cell | Plan | WP0 |

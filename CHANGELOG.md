@@ -21,3 +21,14 @@ Nothing is released yet. The first release of this branch will be `6.0.0.0`.
 - Added: Console commands `exponential:kernel:add`, `:list`, `:doctor`, `:route:list`, `:route:add`,
   `:route:remove` and `:route:match`.
 - Added: Principle check: no platform package may require a foreign kernel, the bundle or a bridge.
+- Added: Scanner list of files that never load in a web request, per kernel, on by default.
+- Added: Native session switch for foreign kernels with their own PHP session.
+- Added: `GlobalState::diff()` names what changed between two snapshots.
+- Added: `route:export` for Apache, nginx, Caddy and Velocity, with config tests and golden files.
+- Added: Internal HTTP/1.1 transport with keep-alive, chunked bodies, timeouts and mTLS options.
+- Added: Step framework for `kernel:add` with bridge step providers and rollback, Composer runner
+  and snapshot, PHP-FPM pool generator, table prefix checker, `--db-dsn`, `--db-mode`,
+  `--table-prefix`, `--site`, `--pool-user`, `--pool-php`, `--no-composer`.
+- Updated: Each instance's configuration resolves on first use, so one broken secret fails only
+  its own instance.
+- Updated: CodeIgniter on 2.5 and Drupal 10 are proxy-only (WP0).

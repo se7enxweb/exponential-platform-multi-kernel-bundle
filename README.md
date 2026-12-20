@@ -28,13 +28,17 @@ bin/console exponential:kernel:add wordpress --path=/blog --dry-run
 | Mode selection (MKB-R01) | `Compatibility\CompatibilityChecker`, `Compatibility\CompatibilityMatrix` |
 | Process state containment (MKB-R03) | `Runtime\StateGuard`, `Runtime\GlobalState` |
 | Route table and matcher (MKB-R06, R07) | `Routing\RouteTable`, `Routing\RouteMatcher`, `EventListener\MultiKernelRequestListener` |
-| Collision scanner (decision 39) | `Scanner\TreeScanner`, `Scanner\CollisionScanner`, `bin/mkb-scan` |
-| Proxy mode (decision 26) | `Proxy\ProxyKernel`, `Proxy\FastCgi\Client`, `Proxy\FastCgi\FastCgiTransport` |
+| Collision scanner (decision 39) | `Scanner\TreeScanner`, `Scanner\CollisionScanner`, `Scanner\NonWebFiles` (skips CLI-only files, on by default), `bin/mkb-scan` |
+| Proxy mode (decision 26) | `Proxy\ProxyKernel`, `Proxy\FastCgi\FastCgiTransport`, `Proxy\Http\HttpTransport` (keep-alive, chunked, mTLS options) |
+| Per-instance configuration (MKB-R33) | `Kernel\InstanceConfig`: env references resolve when that instance is first used |
+| Native sessions (MKB-R14) | `Runtime\NativeSessionSwitch` for kernels with their own PHP session (Drupal) |
+| Edge routing (MKB-R09) | `Edge\EdgeExporter` (Apache, nginx, Caddy, Velocity), `Edge\ConfigCheck` |
+| kernel:add steps | `Add\AddStepProviderInterface`, `Add\StepRunner` (rollback newest first), `System\FpmPoolGenerator`, `System\ComposerSnapshot` |
 | Trusted headers (MKB-R12, R13) | `Proxy\Header\ForwardedHeaders` (strip-set, append, RFC 7239) |
 | Identity (MKB-R15) | `Identity\AssertionSigner`, `Identity\AssertionVerifier`, `Identity\KeyRing` |
 | Rewriting, cookies, cache tags (decisions 50-52) | `Proxy\ResponseMapper` |
 | Failures (MKB-R33) | `Proxy\CircuitBreaker`, `Proxy\ErrorPageFactory` |
-| Console (decision 47) | `exponential:kernel:add`, `:list`, `:doctor`, `:route:list`, `:route:add`, `:route:remove`, `:route:match` |
+| Console (decision 47) | `exponential:kernel:add`, `:list`, `:doctor`, `:route:list`, `:route:add`, `:route:remove`, `:route:match`, `:route:export` |
 | Principle check (decision 13) | `Doctor\PrincipleCheck` |
 
 ## Configuration
@@ -69,7 +73,17 @@ bin/console exponential:kernel:add drupal --kernel-version=11 --path=/portal --d
 bin/console exponential:kernel:list
 bin/console exponential:kernel:route:match https://www.example.com/blog/hello --format=json
 bin/console exponential:kernel:doctor
+bin/console exponential:kernel:route:export --server=nginx --check
 ```
+
+`route:export` writes routes marked `routing: edge` in the matcher's order, for Apache (mod_rewrite,
+also read by LiteSpeed), nginx, Caddy/FrankenPHP and Velocity (whole hosts over HTTP only). `--check`
+runs the server's own config test on a throwaway copy. `--apply-system` is not available yet;
+generated system files go to `var/multi-kernel/system/<instance>/` for review.
+
+Scanner: `exponential_multi_kernel.scanner.skip_non_web_files` (default `true`) leaves out files that
+never load in a web request; the list per kernel is `Scanner\NonWebFiles::PATTERNS` and
+`mkb-scan --all-files` includes them.
 
 `--kernel-version` stands for the planned `--version`, which the Symfony console reserves for itself.
 Exit codes: 0 OK, 1 error, 2 refused (nothing changed), 3 rolled back, 4 rollback incomplete,
