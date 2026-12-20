@@ -83,6 +83,7 @@ final class Configuration implements ConfigurationInterface
                                     ->integerNode('connect_timeout_ms')->defaultValue(1000)->min(1)->end()
                                     ->integerNode('read_timeout_ms')->defaultValue(15000)->min(1)->end()
                                     ->scalarNode('breaker')->defaultValue('5/30/60')->end()
+                                    ->variableNode('tls')->defaultValue([])->info('HTTP transport, mTLS: cafile, local_cert, local_pk, peer_name (file paths, never key material).')->end()
                                 ->end()
                             ->end()
                             ->arrayNode('identity')

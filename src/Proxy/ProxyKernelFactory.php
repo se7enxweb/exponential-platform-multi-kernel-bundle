@@ -12,6 +12,7 @@ use Exponential\MultiKernel\Kernel\KernelMode;
 use Exponential\MultiKernel\Proxy\FastCgi\Client;
 use Exponential\MultiKernel\Proxy\FastCgi\FastCgiTransport;
 use Exponential\MultiKernel\Proxy\Header\ForwardedHeaders;
+use Exponential\MultiKernel\Proxy\Http\HttpTransport;
 
 /** Builds the proxy instance of any kernel type from its configuration. */
 final class ProxyKernelFactory implements KernelFactoryInterface
@@ -31,18 +32,27 @@ final class ProxyKernelFactory implements KernelFactoryInterface
     public function create(string $name, array $config): ForeignKernelInterface
     {
         $t = $config['transport'] ?? [];
-        if (($t['type'] ?? 'fastcgi') !== 'fastcgi') {
-            throw new \LogicException(sprintf('Instance "%s": only the FastCGI transport is available in this version.', $name));
+        if (empty($t['address'])) {
+            throw new \LogicException(sprintf('Instance "%s": transport.address is required.', $name));
         }
-        if (empty($t['address']) || empty($t['script_filename'])) {
-            throw new \LogicException(sprintf('Instance "%s": transport.address and transport.script_filename are required for FastCGI.', $name));
+        if ('http' === ($t['type'] ?? 'fastcgi')) {
+            $transport = new HttpTransport(
+                (string) $t['address'],
+                (int) ($t['connect_timeout_ms'] ?? 1000),
+                (int) ($t['read_timeout_ms'] ?? 15000),
+                (array) ($t['tls'] ?? []),
+            );
+        } else {
+            if (empty($t['script_filename'])) {
+                throw new \LogicException(sprintf('Instance "%s": transport.script_filename is required for FastCGI.', $name));
+            }
+            $transport = new FastCgiTransport(
+                new Client((string) $t['address'], (int) ($t['connect_timeout_ms'] ?? 1000), (int) ($t['read_timeout_ms'] ?? 15000)),
+                (string) $t['script_filename'],
+                (string) ($config['root'] ?? \dirname((string) $t['script_filename'])),
+                (string) ($t['script_name'] ?? '/index.php'),
+            );
         }
-        $transport = new FastCgiTransport(
-            new Client((string) $t['address'], (int) ($t['connect_timeout_ms'] ?? 1000), (int) ($t['read_timeout_ms'] ?? 15000)),
-            (string) $t['script_filename'],
-            (string) ($config['root'] ?? \dirname((string) $t['script_filename'])),
-            (string) ($t['script_name'] ?? '/index.php'),
-        );
 
         $publicBase = (string) ($config['public_base_url'] ?? '');
         $mapper = new ResponseMapper($name, $publicBase, $config['upstream_base_urls'] ?? [], (bool) ($config['prefix_cookies'] ?? false));
