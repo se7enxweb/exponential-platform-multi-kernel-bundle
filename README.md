@@ -140,6 +140,12 @@ warns about a deprecated one. Reports of the first runs: `docs/e2e/conformance-r
 
 `kernel:doctor` also checks the pool PHP of proxied instances and compares Composer advisory
 ignores with the documented fork-evidence list (`src/Resources/advisories/fork-evidence.json`).
+`exponential:kernel:advisories:refresh --from=<composer.json file or https URL> [--token-env=VAR]`
+rebuilds that list from the nexus projects into `config/exponential_multi_kernel/fork-evidence.json`,
+which the doctor then prefers. It takes only entries that name the 7x fork release (`Fixed in`,
+`Resolved in`, `Not affected and hardened in`, `Not applicable to` `se7enxweb/<package> <version>`),
+refuses a source whose two lists differ, and never changes the project's composer.json: Composer's
+advisory block stays on.
 
 ## Gates (default off)
 
