@@ -46,3 +46,7 @@ pair wordpress laravel
 pair wordpress codeigniter
 pair laravel-framework codeigniter
 pair drupal-core laravel-framework
+pair dxp6 laravel-framework
+pair dxp6 laravel
+pair dxp6 drupal-core
+pair dxp6 codeigniter
