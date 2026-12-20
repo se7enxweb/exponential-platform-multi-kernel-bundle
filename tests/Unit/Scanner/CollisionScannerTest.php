@@ -88,6 +88,24 @@ final class CollisionScannerTest extends TestCase
         self::assertFalse($s['function:plain']->guarded);
     }
 
+    public function testImportsAndFullyQualifiedGuards(): void
+    {
+        $s = self::extract(<<<'PHP'
+            <?php
+            namespace Lcobucci\JWT\Encoding;
+            use const JSON_THROW_ON_ERROR;
+            use function json_encode;
+            if (!\function_exists(u::class)) {
+                function u() {}
+            }
+            \defined('X') || \define('X', 1);
+            PHP);
+        self::assertArrayNotHasKey('constant:Lcobucci\\JWT\\Encoding\\JSON_THROW_ON_ERROR', $s);
+        self::assertArrayNotHasKey('function:lcobucci\\jwt\\encoding\\json_encode', $s);
+        self::assertTrue($s['function:lcobucci\\jwt\\encoding\\u']->guarded);
+        self::assertTrue($s['constant:X']->guarded);
+    }
+
     public function testSeverities(): void
     {
         $older = new SymbolSet('wordpress');

@@ -45,6 +45,14 @@ final class SymbolExtractor
             $inClass = \in_array('class', $braceStack, true);
             $guarded = $guardNext || \in_array('guard', $braceStack, true) || \in_array('guard', $altStack, true);
 
+            // `use function a\b;` and `use const A;` import names, they declare nothing.
+            if ($t->is(T_USE) && isset($tokens[$i + 1]) && $tokens[$i + 1]->is([T_FUNCTION, T_CONST])) {
+                while ($i < $count && ';' !== $tokens[$i]->text) {
+                    ++$i;
+                }
+                continue;
+            }
+
             if ($t->is(T_NAMESPACE) && isset($tokens[$i + 1]) && $tokens[$i + 1]->is([T_STRING, T_NAME_QUALIFIED])) {
                 $namespace = $tokens[$i + 1]->text;
                 ++$i;
@@ -118,7 +126,7 @@ final class SymbolExtractor
                 continue;
             }
 
-            if ($t->is(T_STRING) && 'define' === strtolower($t->text) && isset($tokens[$i + 1], $tokens[$i + 2])
+            if ($t->is([T_STRING, T_NAME_FULLY_QUALIFIED]) && 'define' === strtolower(ltrim($t->text, '\\')) && isset($tokens[$i + 1], $tokens[$i + 2])
                 && '(' === $tokens[$i + 1]->text && $tokens[$i + 2]->is(T_CONSTANT_ENCAPSED_STRING)) {
                 $prev = $tokens[$i - 1] ?? null;
                 if (null === $prev || !$prev->is([T_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION, T_NULLSAFE_OBJECT_OPERATOR])) {
@@ -167,7 +175,7 @@ final class SymbolExtractor
                 if (0 === $depth) {
                     return [$isGuard, $j];
                 }
-            } elseif ($tokens[$j]->is(T_STRING) && \in_array(strtolower($text), self::GUARDS, true)) {
+            } elseif ($tokens[$j]->is([T_STRING, T_NAME_FULLY_QUALIFIED]) && \in_array(strtolower(ltrim($text, '\\')), self::GUARDS, true)) {
                 $isGuard = true;
             }
         }
@@ -187,7 +195,7 @@ final class SymbolExtractor
             if (';' === $text || '{' === $text || '}' === $text) {
                 return false;
             }
-            if ($tokens[$j]->is(T_STRING) && 'defined' === strtolower($text)) {
+            if ($tokens[$j]->is([T_STRING, T_NAME_FULLY_QUALIFIED]) && 'defined' === strtolower(ltrim($text, '\\'))) {
                 return true;
             }
         }
