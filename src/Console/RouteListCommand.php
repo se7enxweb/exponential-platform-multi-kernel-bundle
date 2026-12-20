@@ -16,7 +16,7 @@ use Symfony\Component\Yaml\Yaml;
 #[AsCommand(name: 'exponential:kernel:route:list', description: 'Lists the multi-kernel routes in match order')]
 final class RouteListCommand extends Command
 {
-    public function __construct(private readonly ConfigFile $config)
+    public function __construct(private readonly ConfigFile $config, private readonly bool $legacy = false)
     {
         parent::__construct();
     }
@@ -55,6 +55,11 @@ final class RouteListCommand extends Command
                 'mode' => $instance['mode'] ?? ('legacy' === $r->upstream ? 'in-process' : '?'),
                 'routing' => $r->routing,
             ];
+        }
+
+        if ($this->legacy) {
+            // Legacy answers through the legacy bridge's fallback router, after every route here.
+            $rows[] = ['name' => '(legacy fallback)', 'priority' => -255, 'match' => '* (catch-all of the platform router)', 'upstream' => 'legacy', 'kernel' => 'legacy', 'mode' => 'in-process', 'routing' => 'platform'];
         }
 
         switch ($input->getOption('format')) {

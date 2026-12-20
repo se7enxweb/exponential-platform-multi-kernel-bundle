@@ -15,7 +15,7 @@ use Symfony\Component\Yaml\Yaml;
 #[AsCommand(name: 'exponential:kernel:list', description: 'Lists the kernel instances of this site')]
 final class KernelListCommand extends Command
 {
-    public function __construct(private readonly ConfigFile $config)
+    public function __construct(private readonly ConfigFile $config, private readonly bool $legacy = false)
     {
         parent::__construct();
     }
@@ -47,6 +47,10 @@ final class KernelListCommand extends Command
                 'transport' => 'proxy' === ($i['mode'] ?? null) ? ($i['transport']['type'] ?? 'fastcgi') : '-',
                 'identity' => $i['identity']['mode'] ?? 'assertion',
             ];
+        }
+
+        if ($this->legacy) {
+            $rows[] = ['name' => 'legacy', 'kernel' => 'legacy', 'version' => '-', 'mode' => 'in-process (legacy bridge)', 'mounts' => '-', 'fallback' => 'last', 'transport' => '-', 'identity' => 'shared session'];
         }
 
         match ($input->getOption('format')) {
