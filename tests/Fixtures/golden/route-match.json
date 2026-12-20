@@ -1,0 +1,689 @@
+{
+    "blog root": {
+        "request": {
+            "method": "GET",
+            "host": "www.example.com",
+            "path": "/blog",
+            "siteaccess": null
+        },
+        "winner": "blog",
+        "upstream": "wordpress",
+        "routing": "bundle",
+        "losers": [
+            {
+                "route": "blog-admin",
+                "reason": "path \"/blog\" is not under \"/blog/wp-admin\""
+            },
+            {
+                "route": "shop-api",
+                "reason": "path \"/blog\" does not match #^/shop/api/v\\d+/#"
+            },
+            {
+                "route": "shop",
+                "reason": "path \"/blog\" is not under \"/shop\""
+            },
+            {
+                "route": "docs-host",
+                "reason": "host \"www.example.com\" is not \"docs.example.com\""
+            },
+            {
+                "route": "any-sub",
+                "reason": "host \"www.example.com\" is not \"*.example.org\""
+            },
+            {
+                "route": "de-news",
+                "reason": "path \"/blog\" is not under \"/news\""
+            },
+            {
+                "route": "news",
+                "reason": "path \"/blog\" is not under \"/news\""
+            },
+            {
+                "route": "urgent",
+                "reason": "path \"/blog\" is not under \"/shop/sale\""
+            }
+        ]
+    },
+    "blog post": {
+        "request": {
+            "method": "GET",
+            "host": "www.example.com",
+            "path": "/blog/hello-world/",
+            "siteaccess": null
+        },
+        "winner": "blog",
+        "upstream": "wordpress",
+        "routing": "bundle",
+        "losers": [
+            {
+                "route": "blog-admin",
+                "reason": "path \"/blog/hello-world/\" is not under \"/blog/wp-admin\""
+            },
+            {
+                "route": "shop-api",
+                "reason": "path \"/blog/hello-world/\" does not match #^/shop/api/v\\d+/#"
+            },
+            {
+                "route": "shop",
+                "reason": "path \"/blog/hello-world/\" is not under \"/shop\""
+            },
+            {
+                "route": "docs-host",
+                "reason": "host \"www.example.com\" is not \"docs.example.com\""
+            },
+            {
+                "route": "any-sub",
+                "reason": "host \"www.example.com\" is not \"*.example.org\""
+            },
+            {
+                "route": "de-news",
+                "reason": "path \"/blog/hello-world/\" is not under \"/news\""
+            },
+            {
+                "route": "news",
+                "reason": "path \"/blog/hello-world/\" is not under \"/news\""
+            },
+            {
+                "route": "urgent",
+                "reason": "path \"/blog/hello-world/\" is not under \"/shop/sale\""
+            }
+        ]
+    },
+    "blogger is not blog": {
+        "request": {
+            "method": "GET",
+            "host": "www.example.com",
+            "path": "/blogger",
+            "siteaccess": null
+        },
+        "winner": null,
+        "upstream": null,
+        "routing": null,
+        "losers": [
+            {
+                "route": "blog",
+                "reason": "path \"/blogger\" is not under \"/blog\""
+            },
+            {
+                "route": "blog-admin",
+                "reason": "path \"/blogger\" is not under \"/blog/wp-admin\""
+            },
+            {
+                "route": "shop-api",
+                "reason": "path \"/blogger\" does not match #^/shop/api/v\\d+/#"
+            },
+            {
+                "route": "shop",
+                "reason": "path \"/blogger\" is not under \"/shop\""
+            },
+            {
+                "route": "docs-host",
+                "reason": "host \"www.example.com\" is not \"docs.example.com\""
+            },
+            {
+                "route": "any-sub",
+                "reason": "host \"www.example.com\" is not \"*.example.org\""
+            },
+            {
+                "route": "de-news",
+                "reason": "path \"/blogger\" is not under \"/news\""
+            },
+            {
+                "route": "news",
+                "reason": "path \"/blogger\" is not under \"/news\""
+            },
+            {
+                "route": "urgent",
+                "reason": "path \"/blogger\" is not under \"/shop/sale\""
+            }
+        ]
+    },
+    "longer prefix wins": {
+        "request": {
+            "method": "GET",
+            "host": "www.example.com",
+            "path": "/blog/wp-admin/edit.php",
+            "siteaccess": null
+        },
+        "winner": "blog-admin",
+        "upstream": "wordpress",
+        "routing": "bundle",
+        "losers": [
+            {
+                "route": "blog",
+                "reason": "outranked by \"blog-admin\" (more specific)"
+            },
+            {
+                "route": "shop-api",
+                "reason": "path \"/blog/wp-admin/edit.php\" does not match #^/shop/api/v\\d+/#"
+            },
+            {
+                "route": "shop",
+                "reason": "path \"/blog/wp-admin/edit.php\" is not under \"/shop\""
+            },
+            {
+                "route": "docs-host",
+                "reason": "host \"www.example.com\" is not \"docs.example.com\""
+            },
+            {
+                "route": "any-sub",
+                "reason": "host \"www.example.com\" is not \"*.example.org\""
+            },
+            {
+                "route": "de-news",
+                "reason": "path \"/blog/wp-admin/edit.php\" is not under \"/news\""
+            },
+            {
+                "route": "news",
+                "reason": "path \"/blog/wp-admin/edit.php\" is not under \"/news\""
+            },
+            {
+                "route": "urgent",
+                "reason": "path \"/blog/wp-admin/edit.php\" is not under \"/shop/sale\""
+            }
+        ]
+    },
+    "pattern with method": {
+        "request": {
+            "method": "POST",
+            "host": "www.example.com",
+            "path": "/shop/api/v2/cart",
+            "siteaccess": null
+        },
+        "winner": "shop-api",
+        "upstream": "laravel",
+        "routing": "bundle",
+        "losers": [
+            {
+                "route": "shop",
+                "reason": "outranked by \"shop-api\" (more specific)"
+            },
+            {
+                "route": "blog",
+                "reason": "path \"/shop/api/v2/cart\" is not under \"/blog\""
+            },
+            {
+                "route": "blog-admin",
+                "reason": "path \"/shop/api/v2/cart\" is not under \"/blog/wp-admin\""
+            },
+            {
+                "route": "docs-host",
+                "reason": "host \"www.example.com\" is not \"docs.example.com\""
+            },
+            {
+                "route": "any-sub",
+                "reason": "host \"www.example.com\" is not \"*.example.org\""
+            },
+            {
+                "route": "de-news",
+                "reason": "path \"/shop/api/v2/cart\" is not under \"/news\""
+            },
+            {
+                "route": "news",
+                "reason": "path \"/shop/api/v2/cart\" is not under \"/news\""
+            },
+            {
+                "route": "urgent",
+                "reason": "path \"/shop/api/v2/cart\" is not under \"/shop/sale\""
+            }
+        ]
+    },
+    "pattern method mismatch": {
+        "request": {
+            "method": "DELETE",
+            "host": "www.example.com",
+            "path": "/shop/api/v2/cart",
+            "siteaccess": null
+        },
+        "winner": "shop",
+        "upstream": "laravel",
+        "routing": "bundle",
+        "losers": [
+            {
+                "route": "blog",
+                "reason": "path \"/shop/api/v2/cart\" is not under \"/blog\""
+            },
+            {
+                "route": "blog-admin",
+                "reason": "path \"/shop/api/v2/cart\" is not under \"/blog/wp-admin\""
+            },
+            {
+                "route": "shop-api",
+                "reason": "method DELETE is not one of GET, POST"
+            },
+            {
+                "route": "docs-host",
+                "reason": "host \"www.example.com\" is not \"docs.example.com\""
+            },
+            {
+                "route": "any-sub",
+                "reason": "host \"www.example.com\" is not \"*.example.org\""
+            },
+            {
+                "route": "de-news",
+                "reason": "path \"/shop/api/v2/cart\" is not under \"/news\""
+            },
+            {
+                "route": "news",
+                "reason": "path \"/shop/api/v2/cart\" is not under \"/news\""
+            },
+            {
+                "route": "urgent",
+                "reason": "path \"/shop/api/v2/cart\" is not under \"/shop/sale\""
+            }
+        ]
+    },
+    "priority beats specificity": {
+        "request": {
+            "method": "GET",
+            "host": "www.example.com",
+            "path": "/shop/sale/x",
+            "siteaccess": null
+        },
+        "winner": "urgent",
+        "upstream": "legacy",
+        "routing": "bundle",
+        "losers": [
+            {
+                "route": "shop",
+                "reason": "outranked by \"urgent\" (priority 10 over 0)"
+            },
+            {
+                "route": "blog",
+                "reason": "path \"/shop/sale/x\" is not under \"/blog\""
+            },
+            {
+                "route": "blog-admin",
+                "reason": "path \"/shop/sale/x\" is not under \"/blog/wp-admin\""
+            },
+            {
+                "route": "shop-api",
+                "reason": "path \"/shop/sale/x\" does not match #^/shop/api/v\\d+/#"
+            },
+            {
+                "route": "docs-host",
+                "reason": "host \"www.example.com\" is not \"docs.example.com\""
+            },
+            {
+                "route": "any-sub",
+                "reason": "host \"www.example.com\" is not \"*.example.org\""
+            },
+            {
+                "route": "de-news",
+                "reason": "path \"/shop/sale/x\" is not under \"/news\""
+            },
+            {
+                "route": "news",
+                "reason": "path \"/shop/sale/x\" is not under \"/news\""
+            }
+        ]
+    },
+    "host route": {
+        "request": {
+            "method": "GET",
+            "host": "docs.example.com",
+            "path": "/anything",
+            "siteaccess": null
+        },
+        "winner": "docs-host",
+        "upstream": "generic",
+        "routing": "bundle",
+        "losers": [
+            {
+                "route": "blog",
+                "reason": "path \"/anything\" is not under \"/blog\""
+            },
+            {
+                "route": "blog-admin",
+                "reason": "path \"/anything\" is not under \"/blog/wp-admin\""
+            },
+            {
+                "route": "shop-api",
+                "reason": "path \"/anything\" does not match #^/shop/api/v\\d+/#"
+            },
+            {
+                "route": "shop",
+                "reason": "path \"/anything\" is not under \"/shop\""
+            },
+            {
+                "route": "any-sub",
+                "reason": "host \"docs.example.com\" is not \"*.example.org\""
+            },
+            {
+                "route": "de-news",
+                "reason": "path \"/anything\" is not under \"/news\""
+            },
+            {
+                "route": "news",
+                "reason": "path \"/anything\" is not under \"/news\""
+            },
+            {
+                "route": "urgent",
+                "reason": "path \"/anything\" is not under \"/shop/sale\""
+            }
+        ]
+    },
+    "wildcard host": {
+        "request": {
+            "method": "GET",
+            "host": "a.example.org",
+            "path": "/x",
+            "siteaccess": null
+        },
+        "winner": "any-sub",
+        "upstream": "generic",
+        "routing": "bundle",
+        "losers": [
+            {
+                "route": "blog",
+                "reason": "path \"/x\" is not under \"/blog\""
+            },
+            {
+                "route": "blog-admin",
+                "reason": "path \"/x\" is not under \"/blog/wp-admin\""
+            },
+            {
+                "route": "shop-api",
+                "reason": "path \"/x\" does not match #^/shop/api/v\\d+/#"
+            },
+            {
+                "route": "shop",
+                "reason": "path \"/x\" is not under \"/shop\""
+            },
+            {
+                "route": "docs-host",
+                "reason": "host \"a.example.org\" is not \"docs.example.com\""
+            },
+            {
+                "route": "de-news",
+                "reason": "path \"/x\" is not under \"/news\""
+            },
+            {
+                "route": "news",
+                "reason": "path \"/x\" is not under \"/news\""
+            },
+            {
+                "route": "urgent",
+                "reason": "path \"/x\" is not under \"/shop/sale\""
+            }
+        ]
+    },
+    "wildcard does not match apex": {
+        "request": {
+            "method": "GET",
+            "host": "example.org",
+            "path": "/x",
+            "siteaccess": null
+        },
+        "winner": null,
+        "upstream": null,
+        "routing": null,
+        "losers": [
+            {
+                "route": "blog",
+                "reason": "path \"/x\" is not under \"/blog\""
+            },
+            {
+                "route": "blog-admin",
+                "reason": "path \"/x\" is not under \"/blog/wp-admin\""
+            },
+            {
+                "route": "shop-api",
+                "reason": "path \"/x\" does not match #^/shop/api/v\\d+/#"
+            },
+            {
+                "route": "shop",
+                "reason": "path \"/x\" is not under \"/shop\""
+            },
+            {
+                "route": "docs-host",
+                "reason": "host \"example.org\" is not \"docs.example.com\""
+            },
+            {
+                "route": "any-sub",
+                "reason": "host \"example.org\" is not \"*.example.org\""
+            },
+            {
+                "route": "de-news",
+                "reason": "path \"/x\" is not under \"/news\""
+            },
+            {
+                "route": "news",
+                "reason": "path \"/x\" is not under \"/news\""
+            },
+            {
+                "route": "urgent",
+                "reason": "path \"/x\" is not under \"/shop/sale\""
+            }
+        ]
+    },
+    "siteaccess restricted": {
+        "request": {
+            "method": "GET",
+            "host": "www.example.com",
+            "path": "/news/1",
+            "siteaccess": "de"
+        },
+        "winner": "de-news",
+        "upstream": "news",
+        "routing": "bundle",
+        "losers": [
+            {
+                "route": "news",
+                "reason": "outranked by \"de-news\" (more specific)"
+            },
+            {
+                "route": "blog",
+                "reason": "path \"/news/1\" is not under \"/blog\""
+            },
+            {
+                "route": "blog-admin",
+                "reason": "path \"/news/1\" is not under \"/blog/wp-admin\""
+            },
+            {
+                "route": "shop-api",
+                "reason": "path \"/news/1\" does not match #^/shop/api/v\\d+/#"
+            },
+            {
+                "route": "shop",
+                "reason": "path \"/news/1\" is not under \"/shop\""
+            },
+            {
+                "route": "docs-host",
+                "reason": "host \"www.example.com\" is not \"docs.example.com\""
+            },
+            {
+                "route": "any-sub",
+                "reason": "host \"www.example.com\" is not \"*.example.org\""
+            },
+            {
+                "route": "urgent",
+                "reason": "path \"/news/1\" is not under \"/shop/sale\""
+            }
+        ]
+    },
+    "other siteaccess": {
+        "request": {
+            "method": "GET",
+            "host": "www.example.com",
+            "path": "/news/1",
+            "siteaccess": "en"
+        },
+        "winner": "news",
+        "upstream": "news2",
+        "routing": "bundle",
+        "losers": [
+            {
+                "route": "blog",
+                "reason": "path \"/news/1\" is not under \"/blog\""
+            },
+            {
+                "route": "blog-admin",
+                "reason": "path \"/news/1\" is not under \"/blog/wp-admin\""
+            },
+            {
+                "route": "shop-api",
+                "reason": "path \"/news/1\" does not match #^/shop/api/v\\d+/#"
+            },
+            {
+                "route": "shop",
+                "reason": "path \"/news/1\" is not under \"/shop\""
+            },
+            {
+                "route": "docs-host",
+                "reason": "host \"www.example.com\" is not \"docs.example.com\""
+            },
+            {
+                "route": "any-sub",
+                "reason": "host \"www.example.com\" is not \"*.example.org\""
+            },
+            {
+                "route": "de-news",
+                "reason": "siteaccess \"en\" is not one of de"
+            },
+            {
+                "route": "urgent",
+                "reason": "path \"/news/1\" is not under \"/shop/sale\""
+            }
+        ]
+    },
+    "dot segments cannot dodge": {
+        "request": {
+            "method": "GET",
+            "host": "www.example.com",
+            "path": "/blog/a",
+            "siteaccess": null
+        },
+        "winner": "blog",
+        "upstream": "wordpress",
+        "routing": "bundle",
+        "losers": [
+            {
+                "route": "blog-admin",
+                "reason": "path \"/blog/a\" is not under \"/blog/wp-admin\""
+            },
+            {
+                "route": "shop-api",
+                "reason": "path \"/blog/a\" does not match #^/shop/api/v\\d+/#"
+            },
+            {
+                "route": "shop",
+                "reason": "path \"/blog/a\" is not under \"/shop\""
+            },
+            {
+                "route": "docs-host",
+                "reason": "host \"www.example.com\" is not \"docs.example.com\""
+            },
+            {
+                "route": "any-sub",
+                "reason": "host \"www.example.com\" is not \"*.example.org\""
+            },
+            {
+                "route": "de-news",
+                "reason": "path \"/blog/a\" is not under \"/news\""
+            },
+            {
+                "route": "news",
+                "reason": "path \"/blog/a\" is not under \"/news\""
+            },
+            {
+                "route": "urgent",
+                "reason": "path \"/blog/a\" is not under \"/shop/sale\""
+            }
+        ]
+    },
+    "double slashes": {
+        "request": {
+            "method": "GET",
+            "host": "www.example.com",
+            "path": "/blog/a",
+            "siteaccess": null
+        },
+        "winner": "blog",
+        "upstream": "wordpress",
+        "routing": "bundle",
+        "losers": [
+            {
+                "route": "blog-admin",
+                "reason": "path \"/blog/a\" is not under \"/blog/wp-admin\""
+            },
+            {
+                "route": "shop-api",
+                "reason": "path \"/blog/a\" does not match #^/shop/api/v\\d+/#"
+            },
+            {
+                "route": "shop",
+                "reason": "path \"/blog/a\" is not under \"/shop\""
+            },
+            {
+                "route": "docs-host",
+                "reason": "host \"www.example.com\" is not \"docs.example.com\""
+            },
+            {
+                "route": "any-sub",
+                "reason": "host \"www.example.com\" is not \"*.example.org\""
+            },
+            {
+                "route": "de-news",
+                "reason": "path \"/blog/a\" is not under \"/news\""
+            },
+            {
+                "route": "news",
+                "reason": "path \"/blog/a\" is not under \"/news\""
+            },
+            {
+                "route": "urgent",
+                "reason": "path \"/blog/a\" is not under \"/shop/sale\""
+            }
+        ]
+    },
+    "nothing": {
+        "request": {
+            "method": "GET",
+            "host": "www.example.com",
+            "path": "/",
+            "siteaccess": null
+        },
+        "winner": null,
+        "upstream": null,
+        "routing": null,
+        "losers": [
+            {
+                "route": "blog",
+                "reason": "path \"/\" is not under \"/blog\""
+            },
+            {
+                "route": "blog-admin",
+                "reason": "path \"/\" is not under \"/blog/wp-admin\""
+            },
+            {
+                "route": "shop-api",
+                "reason": "path \"/\" does not match #^/shop/api/v\\d+/#"
+            },
+            {
+                "route": "shop",
+                "reason": "path \"/\" is not under \"/shop\""
+            },
+            {
+                "route": "docs-host",
+                "reason": "host \"www.example.com\" is not \"docs.example.com\""
+            },
+            {
+                "route": "any-sub",
+                "reason": "host \"www.example.com\" is not \"*.example.org\""
+            },
+            {
+                "route": "de-news",
+                "reason": "path \"/\" is not under \"/news\""
+            },
+            {
+                "route": "news",
+                "reason": "path \"/\" is not under \"/news\""
+            },
+            {
+                "route": "urgent",
+                "reason": "path \"/\" is not under \"/shop/sale\""
+            }
+        ]
+    }
+}
