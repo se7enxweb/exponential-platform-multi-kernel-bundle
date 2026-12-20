@@ -5,7 +5,8 @@
  * session held by Synergy's NativeSessionStorage, the storage the platform uses.
  *
  * Run from the Drupal project root (composer project with drupal/core 11 + se7enxweb/synergy 7.4 +
- * the bundle autoloadable): php gate.php <naive|switch> <bundle dir>
+ * the bundle autoloadable), under a web SAPI: Drupal never starts a session on the command line.
+ *   MKB_GATE_MODE=switch MKB_BUNDLE=<bundle dir> REDIRECT_STATUS=1 SCRIPT_FILENAME=$PWD/gate.php php-cgi
  *   naive   Drupal runs while the platform session is open (what happens without isolation)
  *   switch  the bundle's NativeSessionSwitch closes and reopens the platform session around Drupal
  */
@@ -19,9 +20,11 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\NativeSessionStorage;
 use Symfony\Component\HttpFoundation\Session\Storage\Handler\NativeFileSessionHandler;
 
-$mode = $argv[1] ?? 'switch';
+header('Content-Type: text/plain');
+$mode = getenv('MKB_GATE_MODE') ?: 'switch';
 $autoloader = require getcwd() . '/vendor/autoload.php';
-$autoloader->addPsr4('Exponential\\MultiKernel\\', rtrim($argv[2], '/') . '/src/');
+$autoloader->addPsr4('Exponential\\MultiKernel\\', rtrim((string) getenv('MKB_BUNDLE'), '/') . '/src/');
+printf("SAPI %s\n", PHP_SAPI);
 
 $results = [];
 $check = static function (string $name, bool $ok, string $detail = '') use (&$results): void {
@@ -57,14 +60,20 @@ $drupal = static function () use ($autoloader): array {
     $session->save();
     $kernel->terminate($request, $response);
 
-    return [$response->getStatusCode(), session_name(), $session->getId(), str_contains((string) $response->getContent(), 'Log in')];
+    $started = \Drupal::service('session_manager')->isStarted();
+    $name = session_name();
+    $stored = (int) \Drupal::database()->query('SELECT COUNT(*) FROM {sessions} WHERE sid = :sid', [':sid' => Drupal\Component\Utility\Crypt::hashBase64($session->getId())])->fetchField();
+
+    return [$response->getStatusCode(), $name, $session->getId(), str_contains((string) $response->getContent(), 'Log in'), $started, $stored];
 };
 
 try {
-    [$status, $name, $drupalId, $form] = $guard->run('naive' === $mode ? $drupal : static fn () => $switch->around($drupal));
+    [$status, $name, $drupalId, $form, $started, $stored] = $guard->run('naive' === $mode ? $drupal : static fn () => $switch->around($drupal));
     $check('Drupal 11 /user/login in-process', 200 === $status && $form, (string) $status);
     $check('Drupal used its own session name', 'eZSESSID' !== $name, $name);
     $check('Drupal session id differs from the platform\'s', '' !== $drupalId && $drupalId !== $platformId, $drupalId);
+    $check('Drupal started its own native session', $started);
+    $check('Drupal stored its session in its own table', 1 === $stored, (string) $stored);
 } catch (\Throwable $e) {
     $check('Drupal 11 request in-process', false, get_class($e) . ': ' . $e->getMessage());
 }
