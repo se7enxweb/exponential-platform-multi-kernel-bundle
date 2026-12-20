@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased (5.x)
+## Unreleased (4.x)
 
-Nothing is released yet. The first release of this branch will be `5.0.0.0`. It carries the
-same code as `6.x`, on Synergy 7.4 and PHP 8.3+.
+Nothing is released yet. The first release of this branch will be `4.0.0.0`. Same features as
+`5.x` and `6.x`, for Synergy 5.4 and PHP 7.4 to 8.5. Made from `5.x` by `tools/downgrade/rector.php`
+(PHP 7.4 syntax) and these changes: the kernel mode is a string (no enums), the scanner reads tokens
+through `Scanner\Token` (PHP 7.4 has no PhpToken and tokenizes names differently; enums are only
+recognised when the scanner runs on PHP 8.1+), console command names are static properties,
+`Cookie::isPartitioned()` is optional, PHPUnit 9.6, the PHP 8 polyfills are required.
 
 - Added: Kernel contract (`ForeignKernelInterface`), lazy instance registry and kernel factories.
 - Added: Mode selection per line, kernel and version, matching the compatibility matrix (MKB-R01).
