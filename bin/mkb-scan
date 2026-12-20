@@ -1,0 +1,61 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Collision scanner, standalone (no container needed).
+ *
+ *   mkb-scan symbols <label> <out.json> <root>...        scan a tree, write its symbol set
+ *   mkb-scan compare <older.json> <newer.json> [--json]  compare two symbol sets
+ *
+ * Exit codes: 0 no clash, 6 clash found (the newer kernel moves to proxy), 1 usage error.
+ */
+
+declare(strict_types=1);
+
+use Exponential\MultiKernel\Scanner\CollisionScanner;
+use Exponential\MultiKernel\Scanner\SymbolSet;
+use Exponential\MultiKernel\Scanner\TreeScanner;
+
+foreach ([__DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../autoload.php'] as $autoload) {
+    if (is_file($autoload)) {
+        require $autoload;
+        break;
+    }
+}
+
+$args = array_slice($argv, 1);
+$json = in_array('--json', $args, true);
+$args = array_values(array_filter($args, static fn (string $a): bool => '--json' !== $a));
+$command = $args[0] ?? '';
+
+if ('symbols' === $command && count($args) >= 4) {
+    $start = microtime(true);
+    $set = (new TreeScanner())->scan($args[1], array_slice($args, 3));
+    file_put_contents($args[2], $set->toJson());
+    $c = $set->counts();
+    fprintf(STDOUT, "%s: %d files, %d functions, %d classes, %d constants (%.1fs)\n", $set->label, $set->files(), $c['function'], $c['class'], $c['constant'], microtime(true) - $start);
+    exit(0);
+}
+
+if ('compare' === $command && count($args) === 3) {
+    $older = SymbolSet::fromJson((string) file_get_contents($args[1]));
+    $newer = SymbolSet::fromJson((string) file_get_contents($args[2]));
+    $report = (new CollisionScanner())->compare($older, $newer);
+    if ($json) {
+        echo json_encode($report->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), "\n";
+    } else {
+        $c = $report->counts();
+        printf("%s (older) vs %s (newer): %d fatal, %d shadow, %d benign\n", $older->label, $newer->label, $c['fatal'], $c['shadow'], $c['benign']);
+        foreach ($report->collisions as $col) {
+            if (!$col->isClash()) {
+                continue;
+            }
+            printf("  %-6s %-8s %-50s %s:%d | %s:%d\n", $col->severity, $col->a->kind, $col->a->name, $col->a->file, $col->a->line, $col->b->file, $col->b->line);
+        }
+        printf("%s\n", $report->hasClash() ? sprintf('CLASH: "%s" (the newer) moves to proxy', $newer->label) : 'PASS: no clash, both can run in-process');
+    }
+    exit($report->hasClash() ? 6 : 0);
+}
+
+fwrite(STDERR, "usage:\n  mkb-scan symbols <label> <out.json> <root>...\n  mkb-scan compare <older.json> <newer.json> [--json]\n");
+exit(1);

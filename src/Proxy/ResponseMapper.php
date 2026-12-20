@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exponential\MultiKernel\Proxy;
+
+use Exponential\MultiKernel\Proxy\Header\ForwardedHeaders;
+use Symfony\Component\HttpFoundation\Cookie;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Turns an upstream answer into a platform response (decisions 50, 51 and 52):
+ * - hop-by-hop headers are dropped
+ * - Location, Content-Location and Refresh are rewritten from upstream URLs to public URLs
+ * - Set-Cookie is scoped to the upstream's public path, the domain becomes the platform host, and
+ *   names get the instance prefix when isolation is asked for
+ * - Cache-Tag, Surrogate-Key and xkey are collected as `<instance>:<tag>` and removed from the
+ *   response; the platform's cache layer decides what the visitor sees
+ */
+final class ResponseMapper
+{
+    public const string ATTR_CACHE_TAGS = '_exp_mkb_cache_tags';
+    private const array TAG_HEADERS = ['cache-tag', 'surrogate-key', 'xkey'];
+    private const int MAX_TAGS = 500;
+
+    /**
+     * @param string      $instance        instance name, used as tag namespace and cookie prefix
+     * @param string      $publicBase      public base URL of the upstream, e.g. "https://www.example.com/blog"
+     * @param list<string> $upstreamBases  base URLs the upstream believes it lives at
+     */
+    public function __construct(
+        private readonly string $instance,
+        private readonly string $publicBase,
+        private readonly array $upstreamBases = [],
+        private readonly bool $prefixCookieNames = false,
+    ) {
+    }
+
+    /** @param array<string, list<string>> $headers lower-case names */
+    public function map(int $status, array $headers, string $body): Response
+    {
+        $response = new Response($body, $status);
+        $tags = [];
+        $connectionTokens = [];
+        foreach ($headers['connection'] ?? [] as $v) {
+            foreach (explode(',', $v) as $token) {
+                $connectionTokens[] = strtolower(trim($token));
+            }
+        }
+
+        foreach ($headers as $name => $values) {
+            if (\in_array($name, ForwardedHeaders::HOP_BY_HOP, true) || \in_array($name, $connectionTokens, true)) {
+                continue;
+            }
+            if ('content-length' === $name || 'x-powered-by' === $name) {
+                continue;
+            }
+            if (\in_array($name, self::TAG_HEADERS, true)) {
+                foreach ($values as $v) {
+                    foreach (preg_split('/[\s,]+/', $v, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $tag) {
+                        $tags[$this->instance . ':' . $tag] = true;
+                    }
+                }
+                continue;
+            }
+            if ('set-cookie' === $name) {
+                foreach ($values as $v) {
+                    $cookie = $this->mapCookie($v);
+                    if (null !== $cookie) {
+                        $response->headers->setCookie($cookie);
+                    }
+                }
+                continue;
+            }
+            if ('location' === $name || 'content-location' === $name) {
+                $response->headers->set($name, $this->rewriteUrl($values[0]));
+                continue;
+            }
+            if ('refresh' === $name) {
+                $response->headers->set($name, preg_replace_callback(
+                    '/(url\s*=\s*)(\S+)/i',
+                    fn (array $m): string => $m[1] . $this->rewriteUrl($m[2]),
+                    $values[0],
+                ));
+                continue;
+            }
+            $response->headers->set($name, $values, true);
+        }
+
+        if ([] !== $tags) {
+            $response->headers->set('x-exp-mkb-cache-tags', implode(' ', \array_slice(array_keys($tags), 0, self::MAX_TAGS)));
+        }
+
+        return $response;
+    }
+
+    /** @return list<string> */
+    public static function cacheTags(Response $response): array
+    {
+        $value = $response->headers->get('x-exp-mkb-cache-tags');
+
+        return null === $value ? [] : explode(' ', $value);
+    }
+
+    public function rewriteUrl(string $url): string
+    {
+        $public = rtrim($this->publicBase, '/');
+        foreach ($this->upstreamBases as $base) {
+            $base = rtrim($base, '/');
+            if ($url === $base || str_starts_with($url, $base . '/') || str_starts_with($url, $base . '?')) {
+                return $public . substr($url, \strlen($base));
+            }
+        }
+        if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
+            $publicPath = rtrim((string) parse_url($public, PHP_URL_PATH), '/');
+            if ('' !== $publicPath && !RoutePath::under($publicPath, $url)) {
+                return $publicPath . $url;
+            }
+        }
+
+        return $url;
+    }
+
+    private function mapCookie(string $header): ?Cookie
+    {
+        try {
+            $cookie = Cookie::fromString($header);
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+        $publicPath = rtrim((string) parse_url($this->publicBase, PHP_URL_PATH), '/');
+        $path = $cookie->getPath();
+        if ('' !== $publicPath && !RoutePath::under($publicPath, $path)) {
+            $path = $publicPath . ('/' === $path ? '' : $path);
+        }
+        $name = $this->prefixCookieNames ? $this->instance . '_' . $cookie->getName() : $cookie->getName();
+
+        return new Cookie(
+            $name,
+            $cookie->getValue(),
+            $cookie->getExpiresTime(),
+            '' === $path ? '/' : $path,
+            null,
+            $cookie->isSecure(),
+            $cookie->isHttpOnly(),
+            $cookie->isRaw(),
+            $cookie->getSameSite(),
+            $cookie->isPartitioned(),
+        );
+    }
+}

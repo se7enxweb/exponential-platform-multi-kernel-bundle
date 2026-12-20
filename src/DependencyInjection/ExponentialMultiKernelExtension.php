@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exponential\MultiKernel\DependencyInjection;
+
+use Exponential\MultiKernel\Compatibility\CompatibilityChecker;
+use Exponential\MultiKernel\Console\ConfigFile;
+use Exponential\MultiKernel\Console\KernelAddCommand;
+use Exponential\MultiKernel\Console\KernelDoctorCommand;
+use Exponential\MultiKernel\Console\KernelListCommand;
+use Exponential\MultiKernel\Console\PlanWriter;
+use Exponential\MultiKernel\Console\RouteAddCommand;
+use Exponential\MultiKernel\Console\RouteListCommand;
+use Exponential\MultiKernel\Console\RouteMatchCommand;
+use Exponential\MultiKernel\Console\RouteRemoveCommand;
+use Exponential\MultiKernel\EventListener\MultiKernelRequestListener;
+use Exponential\MultiKernel\Kernel\InstanceRegistry;
+use Exponential\MultiKernel\Kernel\InstanceRegistryBuilder;
+use Exponential\MultiKernel\Kernel\KernelFactoryInterface;
+use Exponential\MultiKernel\Proxy\ErrorPageFactory;
+use Exponential\MultiKernel\Proxy\Header\ForwardedHeaders;
+use Exponential\MultiKernel\Proxy\ProxyKernelFactory;
+use Exponential\MultiKernel\Routing\RouteMatcher;
+use Exponential\MultiKernel\Routing\RouteTable;
+use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\Definition;
+use Symfony\Component\DependencyInjection\Extension\Extension;
+use Symfony\Component\DependencyInjection\Reference;
+
+final class ExponentialMultiKernelExtension extends Extension
+{
+    public const string FACTORY_TAG = 'exponential_multi_kernel.kernel_factory';
+
+    public function getAlias(): string
+    {
+        return 'exponential_multi_kernel';
+    }
+
+    public function load(array $configs, ContainerBuilder $container): void
+    {
+        $config = $this->processConfiguration(new Configuration(), $configs);
+
+        // Fail on cache warmup when the table is invalid; the message names the route (MKB-R06).
+        RouteTable::fromConfig($config['routes'], array_merge(array_keys($config['instances']), ['legacy']));
+
+        $container->setParameter('exponential_multi_kernel.line', $config['line']);
+        $container->setParameter('exponential_multi_kernel.instances', $config['instances']);
+        $container->setParameter('exponential_multi_kernel.routes', $config['routes']);
+        $container->setParameter('exponential_multi_kernel.gates', $config['gates']);
+
+        $container->registerForAutoconfiguration(KernelFactoryInterface::class)->addTag(self::FACTORY_TAG);
+
+        $container->register(RouteTable::class)
+            ->setFactory([RouteTable::class, 'fromConfig'])
+            ->setArguments(['%exponential_multi_kernel.routes%']);
+        $container->register(RouteMatcher::class)->setArguments([new Reference(RouteTable::class)]);
+        $container->register(CompatibilityChecker::class)->setArguments(['%exponential_multi_kernel.gates%']);
+        $container->register(ForwardedHeaders::class)->setArguments([$config['forwarded']['mode'], $config['forwarded']['trusted_proxies']]);
+        $container->register(ErrorPageFactory::class)->setArguments([
+            $config['error_template'],
+            new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+        ]);
+
+        $container->register(ProxyKernelFactory::class)
+            ->setArguments([new Reference(ForwardedHeaders::class)])
+            ->addTag(self::FACTORY_TAG, ['priority' => -100]);
+
+        $container->register(InstanceRegistry::class)
+            ->setFactory([InstanceRegistryBuilder::class, 'build'])
+            ->setArguments(['%exponential_multi_kernel.instances%', new TaggedIteratorArgument(self::FACTORY_TAG)]);
+
+        $container->register(MultiKernelRequestListener::class)
+            ->setArguments([
+                new Reference(RouteMatcher::class),
+                new Reference(InstanceRegistry::class),
+                new Reference(ErrorPageFactory::class),
+                new Reference('router', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                $config['routing']['platform_routes_first'],
+                $config['routing']['catch_all_routes'],
+                $config['routing']['fallback'],
+            ])
+            ->addTag('kernel.event_subscriber');
+
+        $container->register(ConfigFile::class)->setArguments(['%kernel.project_dir%/config/packages/exponential_multi_kernel.yaml']);
+        $container->register(PlanWriter::class)->setArguments(['%kernel.project_dir%/var/multi-kernel/plans']);
+
+        $commands = [
+            RouteListCommand::class => [new Reference(ConfigFile::class)],
+            RouteMatchCommand::class => [new Reference(ConfigFile::class)],
+            RouteAddCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class)],
+            RouteRemoveCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class)],
+            KernelListCommand::class => [new Reference(ConfigFile::class)],
+            KernelAddCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class), new Reference(CompatibilityChecker::class), '%exponential_multi_kernel.line%'],
+            KernelDoctorCommand::class => [new Reference(ConfigFile::class), new Reference(CompatibilityChecker::class), '%exponential_multi_kernel.line%', '%kernel.project_dir%'],
+        ];
+        foreach ($commands as $class => $arguments) {
+            $container->setDefinition($class, (new Definition($class, $arguments))->addTag('console.command'));
+        }
+    }
+}

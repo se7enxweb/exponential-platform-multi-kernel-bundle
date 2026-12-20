@@ -1,0 +1,240 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exponential\MultiKernel\Console;
+
+use Exponential\MultiKernel\Compatibility\CompatibilityChecker;
+use Exponential\MultiKernel\Compatibility\CompatibilityMatrix;
+use Exponential\MultiKernel\Compatibility\ModeRefusedException;
+use Exponential\MultiKernel\Compatibility\UnsupportedKernelException;
+use Exponential\MultiKernel\Kernel\KernelMode;
+use Exponential\MultiKernel\Routing\InvalidRouteTableException;
+use Exponential\MultiKernel\Routing\Route;
+use Exponential\MultiKernel\Routing\RouteTable;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputArgument;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Question\ConfirmationQuestion;
+
+/**
+ * `exponential:kernel:add <kernel>`: preflight, plan, and registration of the instance and its
+ * routes in the configuration. The Composer, database, companion and system steps belong to the
+ * bridge of the kernel type; until a bridge provides them they are listed in the plan as pending.
+ */
+#[AsCommand(name: 'exponential:kernel:add', description: 'Adds a foreign kernel instance (in-process where it fits, proxied otherwise)')]
+final class KernelAddCommand extends Command
+{
+    public function __construct(
+        private readonly ConfigFile $config,
+        private readonly PlanWriter $plans,
+        private readonly CompatibilityChecker $checker,
+        private readonly string $line,
+        private readonly string $databaseEngine = 'mysql',
+    ) {
+        parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this
+            ->addArgument('kernel', InputArgument::REQUIRED, 'wordpress, laravel, drupal, symfony-app, joomla, codeigniter, exponential, generic, plone, wsgi, asgi or rack')
+            ->addOption('name', null, InputOption::VALUE_REQUIRED, 'Instance name (default: the kernel name)')
+            ->addOption('kernel-version', null, InputOption::VALUE_REQUIRED, 'Foreign version or constraint (--version is taken by the console itself)')
+            ->addOption('mode', null, InputOption::VALUE_REQUIRED, 'auto, in-process or proxy', 'auto')
+            ->addOption('path', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Path mount (repeatable)')
+            ->addOption('host', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Host mount (repeatable)')
+            ->addOption('fallback-position', null, InputOption::VALUE_REQUIRED, 'Position in the fallback chain, "last" or "none"')
+            ->addOption('db', null, InputOption::VALUE_REQUIRED, 'Database engine of the platform (default: detected)')
+            ->addOption('site-php', null, InputOption::VALUE_REQUIRED, 'PHP version the site runs (default: this PHP)')
+            ->addOption('root', null, InputOption::VALUE_REQUIRED, 'Foreign kernel root or document root')
+            ->addOption('upstream-url', null, InputOption::VALUE_REQUIRED, 'Proxy address: unix:///run/php-fpm/x.sock, tcp://host:port or http://host:port')
+            ->addOption('script-filename', null, InputOption::VALUE_REQUIRED, 'Front controller of the foreign kernel (FastCGI)')
+            ->addOption('public-base-url', null, InputOption::VALUE_REQUIRED, 'Public base URL of the upstream')
+            ->addOption('identity', null, InputOption::VALUE_REQUIRED, 'assertion, oauth or none', 'assertion')
+            ->addOption('routing', null, InputOption::VALUE_REQUIRED, 'bundle or edge', 'bundle')
+            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Print the plan and change nothing')
+            ->addOption('yes', 'y', InputOption::VALUE_NONE, 'Do not ask for confirmation')
+            ->addOption('plan-file', null, InputOption::VALUE_REQUIRED, 'Where to write the plan');
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $kernel = strtolower((string) $input->getArgument('kernel'));
+        if ('legacy' === $kernel) {
+            $output->writeln('Legacy joins the chain by itself when the legacy bridge is installed; there is nothing to add.');
+
+            return ExitCode::OK;
+        }
+        $name = (string) ($input->getOption('name') ?? $kernel);
+        $version = (string) ($input->getOption('kernel-version') ?? self::defaultVersion($kernel));
+        $section = $this->config->read();
+        $instances = $section['instances'] ?? [];
+
+        // 1. Preflight (read only).
+        if (isset($instances[$name])) {
+            $output->writeln(sprintf('<error>Instance "%s" exists already. Use --name for a second instance.</error>', $name));
+
+            return ExitCode::REFUSED;
+        }
+        $secondInstance = false;
+        foreach ($instances as $i) {
+            if (($i['kernel'] ?? null) === $kernel && ($i['mode'] ?? null) === KernelMode::InProcess->value) {
+                $secondInstance = true;
+            }
+        }
+        try {
+            $decision = $this->checker->decide(
+                $this->line,
+                $kernel,
+                $version,
+                (string) $input->getOption('mode'),
+                (string) ($input->getOption('db') ?? $this->databaseEngine),
+                (string) ($input->getOption('site-php') ?? PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION),
+                $secondInstance,
+            );
+        } catch (UnsupportedKernelException|ModeRefusedException|\InvalidArgumentException $e) {
+            $output->writeln('<error>' . $e->getMessage() . '</error>');
+
+            return ExitCode::REFUSED;
+        }
+
+        $instance = [
+            'kernel' => $kernel,
+            'version' => $version,
+            'mode' => $decision->mode->value,
+            'mode_reason' => $decision->reason,
+        ];
+        if (null !== $input->getOption('root')) {
+            $instance['root'] = (string) $input->getOption('root');
+        }
+        $paths = (array) $input->getOption('path');
+        $hosts = (array) $input->getOption('host');
+        $publicBase = $input->getOption('public-base-url') ?? ([] !== $paths ? $paths[0] : null);
+        if (null !== $publicBase) {
+            $instance['public_base_url'] = (string) $publicBase;
+        }
+        $instance['identity'] = ['mode' => (string) $input->getOption('identity')];
+        if (KernelMode::Proxy === $decision->mode) {
+            $address = $input->getOption('upstream-url') ?? sprintf('unix:///run/php-fpm/exp-mk-%s.sock', $name);
+            $instance['transport'] = array_filter([
+                'type' => str_starts_with((string) $address, 'http') ? 'http' : 'fastcgi',
+                'address' => (string) $address,
+                'script_filename' => $input->getOption('script-filename'),
+            ]);
+            if ('assertion' === $instance['identity']['mode']) {
+                $instance['identity']['keys'] = sprintf('%%env(json:EXP_MKB_KEYS_%s)%%', strtoupper(preg_replace('/[^a-z0-9]+/i', '_', $name)));
+            }
+        }
+
+        $table = RouteTable::fromConfig($section['routes'] ?? []);
+        $newRoutes = [];
+        try {
+            foreach ($paths as $n => $path) {
+                $routeName = $name . (0 === $n ? '' : '-' . $n);
+                $route = new Route($routeName, $name, (string) $path, null, null, [], [], 0, (string) $input->getOption('routing'));
+                $table->add($route);
+                $newRoutes[$routeName] = $route->toArray();
+            }
+            foreach ($hosts as $n => $host) {
+                $routeName = $name . '-host' . (0 === $n ? '' : '-' . $n);
+                $route = new Route($routeName, $name, null, null, strtolower((string) $host), [], [], 0, (string) $input->getOption('routing'));
+                $table->add($route);
+                $newRoutes[$routeName] = $route->toArray();
+            }
+            $table->validate(array_merge(array_keys($instances), [$name, 'legacy']));
+        } catch (InvalidRouteTableException $e) {
+            $output->writeln('<error>' . $e->getMessage() . '</error>');
+
+            return ExitCode::REFUSED;
+        }
+        foreach ($newRoutes as $routeName => $r) {
+            if (Route::ROUTING_EDGE === ($r['routing'] ?? 'bundle') && 'none' !== $instance['identity']['mode']) {
+                $output->writeln(sprintf('<error>Route "%s" cannot be routed at the edge while the instance needs identity.</error>', $routeName));
+
+                return ExitCode::REFUSED;
+            }
+        }
+
+        $fallback = $section['routing']['fallback'] ?? [];
+        $position = $input->getOption('fallback-position') ?? ([] === $paths && [] === $hosts ? 'last' : 'none');
+        if ('none' !== $position) {
+            $index = 'last' === $position ? \count($fallback) : max(0, (int) $position - 1);
+            array_splice($fallback, min($index, \count($fallback)), 0, [$name]);
+        }
+
+        // 2. Plan.
+        $steps = [
+            ['step' => 'preflight', 'line' => $this->line, 'kernel' => $kernel, 'version' => $version, 'mode' => $decision->mode->value, 'reason' => $decision->label()],
+            ['step' => 'composer', 'status' => 'pending-bridge', 'packages' => self::packagesFor($kernel)],
+            ['step' => 'config', 'file' => $this->config->path(), 'instance' => [$name => $instance], 'routes' => $newRoutes, 'fallback' => $fallback],
+            ['step' => 'database', 'status' => 'pending-bridge'],
+        ];
+        if (KernelMode::Proxy === $decision->mode) {
+            $steps[] = ['step' => 'proxy', 'status' => 'pending-bridge', 'pool' => $instance['transport']['address'], 'secret' => $instance['identity']['keys'] ?? null];
+        }
+        $steps[] = ['step' => 'register', 'instance' => $name];
+
+        $output->writeln(sprintf('Kernel:   %s %s as "%s"', $kernel, $version, $name));
+        $output->writeln(sprintf('Line:     %s', $this->line));
+        $output->writeln(sprintf('Mode:     %s', $decision->label()));
+        if ('IP*' === $decision->cell()) {
+            $output->writeln(sprintf('          in-process once gate "%s" passes; proxied until then', $decision->gate));
+        }
+        foreach ($newRoutes as $routeName => $r) {
+            $output->writeln(sprintf('Route:    %s -> %s', $routeName, ($r['host'] ?? '') . ($r['path'] ?? '')));
+        }
+        if ('none' !== $position) {
+            $output->writeln(sprintf('Fallback: %s', implode(' -> ', $fallback)));
+        }
+        $output->writeln(sprintf('Packages: %s', implode(', ', self::packagesFor($kernel))));
+
+        if ($input->getOption('dry-run')) {
+            $output->writeln('Dry run: nothing was changed.');
+
+            return ExitCode::OK;
+        }
+        if (!$input->getOption('yes') && $input->isInteractive()) {
+            $q = new ConfirmationQuestion('Register this instance? [y/N] ', false);
+            if (!$this->getHelper('question')->ask($input, $output, $q)) {
+                $output->writeln('Nothing changed.');
+
+                return ExitCode::REFUSED;
+            }
+        }
+
+        // 3. Apply what the bundle owns: the configuration.
+        $section['instances'] = $instances + [$name => $instance];
+        $section['routes'] = $table->toConfig();
+        if ('none' !== $position) {
+            $section['routing']['fallback'] = $fallback;
+        }
+        $this->config->write($section);
+        $plan = $this->plans->write('kernel:add', $name, $steps, 'registered', $input->getOption('plan-file'));
+        $output->writeln(sprintf('Registered "%s". Plan: %s', $name, $plan));
+        if (isset($instance['identity']['keys'])) {
+            $output->writeln(sprintf('Next: store the signing keys in %s (expSecrets), never in this file.', trim((string) $instance['identity']['keys'], '%')));
+        }
+
+        return ExitCode::OK;
+    }
+
+    public static function defaultVersion(string $kernel): string
+    {
+        $versions = CompatibilityMatrix::versions($kernel);
+
+        return [] === $versions ? '*' : (string) end($versions);
+    }
+
+    /** @return list<string> */
+    public static function packagesFor(string $kernel): array
+    {
+        return match ($kernel) {
+            'wordpress', 'laravel', 'drupal', 'symfony-app', 'joomla', 'codeigniter' => ['se7enxweb/exponential-platform-' . $kernel . '-bridge'],
+            default => ['se7enxweb/exponential-platform-multi-kernel-profile-' . $kernel],
+        };
+    }
+}

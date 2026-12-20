@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exponential\MultiKernel\DependencyInjection;
+
+use Exponential\MultiKernel\Proxy\Header\ForwardedHeaders;
+use Symfony\Component\Config\Definition\Builder\TreeBuilder;
+use Symfony\Component\Config\Definition\ConfigurationInterface;
+
+/**
+ * The schema of config/packages/exponential_multi_kernel.yaml (MKB-R06). An invalid file refuses
+ * to load on cache warmup, and the error names the offending path (for example
+ * "exponential_multi_kernel.routes.blog.routing").
+ */
+final class Configuration implements ConfigurationInterface
+{
+    public function getConfigTreeBuilder(): TreeBuilder
+    {
+        $tree = new TreeBuilder('exponential_multi_kernel');
+        $root = $tree->getRootNode();
+
+        $root
+            ->children()
+                ->scalarNode('line')->defaultValue('6.x')->info('The platform line this install runs (2.5, 3.3, 4.6, 5.x, 6.x).')->end()
+                ->arrayNode('gates')
+                    ->info('WP0 gate results: true passed, false failed; a missing gate is not proven yet.')
+                    ->useAttributeAsKey('name')
+                    ->booleanPrototype()->end()
+                ->end()
+                ->arrayNode('forwarded')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->enumNode('mode')->values([ForwardedHeaders::MODE_STRIP_SET, ForwardedHeaders::MODE_APPEND, ForwardedHeaders::MODE_RFC7239])->defaultValue(ForwardedHeaders::MODE_STRIP_SET)->end()
+                        ->arrayNode('trusted_proxies')->scalarPrototype()->end()->end()
+                    ->end()
+                ->end()
+                ->arrayNode('routing')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->booleanNode('platform_routes_first')->defaultTrue()->end()
+                        ->arrayNode('catch_all_routes')
+                            ->info('Platform routes that only catch what nothing else wants (the legacy fallback); they do not hide a multi-kernel route.')
+                            ->scalarPrototype()->end()
+                            ->defaultValue(['ez_legacy', 'ibexa.legacy', 'exponential.legacy'])
+                        ->end()
+                        ->arrayNode('fallback')
+                            ->info('Ordered fallback chain: instances tried, by matches(), when the platform answers 404.')
+                            ->scalarPrototype()->end()
+                        ->end()
+                    ->end()
+                ->end()
+                ->scalarNode('error_template')->defaultNull()->end()
+                ->arrayNode('instances')
+                    ->useAttributeAsKey('name')
+                    ->arrayPrototype()
+                        ->children()
+                            ->scalarNode('kernel')->isRequired()->cannotBeEmpty()->end()
+                            ->scalarNode('version')->defaultValue('*')->end()
+                            ->enumNode('mode')->values(['in-process', 'proxy'])->isRequired()->end()
+                            ->scalarNode('mode_reason')->defaultNull()->end()
+                            ->scalarNode('root')->defaultNull()->info('The foreign kernel root (in-process) or document root (proxy).')->end()
+                            ->scalarNode('public_base_url')->defaultNull()->end()
+                            ->arrayNode('upstream_base_urls')->scalarPrototype()->end()->end()
+                            ->booleanNode('prefix_cookies')->defaultFalse()->end()
+                            ->arrayNode('transport')
+                                ->addDefaultsIfNotSet()
+                                ->children()
+                                    ->enumNode('type')->values(['fastcgi', 'http'])->defaultValue('fastcgi')->end()
+                                    ->scalarNode('address')->defaultNull()->info('unix:///run/php-fpm/<pool>.sock, tcp://host:port or http://host:port')->end()
+                                    ->scalarNode('script_filename')->defaultNull()->end()
+                                    ->scalarNode('script_name')->defaultValue('/index.php')->end()
+                                    ->integerNode('connect_timeout_ms')->defaultValue(1000)->min(1)->end()
+                                    ->integerNode('read_timeout_ms')->defaultValue(15000)->min(1)->end()
+                                    ->scalarNode('breaker')->defaultValue('5/30/60')->end()
+                                ->end()
+                            ->end()
+                            ->arrayNode('identity')
+                                ->addDefaultsIfNotSet()
+                                ->children()
+                                    ->enumNode('mode')->values(['assertion', 'oauth', 'none'])->defaultValue('assertion')->end()
+                                    ->variableNode('keys')->defaultValue([])->info('key id => base64 secret, current first; use an env or expSecrets reference, never a literal.')->end()
+                                    ->integerNode('ttl')->defaultValue(30)->min(1)->max(30)->end()
+                                ->end()
+                            ->end()
+                            ->variableNode('options')->defaultValue([])->info('Bridge-specific settings.')->end()
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('routes')
+                    ->useAttributeAsKey('name')
+                    ->arrayPrototype()
+                        ->children()
+                            ->scalarNode('upstream')->isRequired()->cannotBeEmpty()->end()
+                            ->scalarNode('path')->defaultNull()->end()
+                            ->scalarNode('path_pattern')->defaultNull()->end()
+                            ->scalarNode('host')->defaultNull()->end()
+                            ->arrayNode('methods')->scalarPrototype()->end()->end()
+                            ->arrayNode('siteaccess')->scalarPrototype()->end()->end()
+                            ->integerNode('priority')->defaultValue(0)->end()
+                            ->enumNode('routing')->values(['bundle', 'edge'])->defaultValue('bundle')->end()
+                            ->booleanNode('strip_prefix')->defaultFalse()->end()
+                        ->end()
+                    ->end()
+                ->end()
+            ->end();
+
+        return $tree;
+    }
+}

@@ -1,0 +1,175 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exponential\MultiKernel\Proxy;
+
+use Exponential\MultiKernel\Identity\AssertionSigner;
+use Exponential\MultiKernel\Identity\Identity;
+use Exponential\MultiKernel\Kernel\ForeignKernelInterface;
+use Exponential\MultiKernel\Kernel\KernelMode;
+use Exponential\MultiKernel\Proxy\Header\ForwardedHeaders;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * A kernel instance that lives in its own process (proxy mode). The platform stays the front door:
+ * it decides the route, normalizes the forwarded headers, signs the identity, sends the request
+ * over the transport and maps the answer back.
+ */
+final class ProxyKernel implements ForeignKernelInterface
+{
+    public const string HEADER_IDENTITY = 'x-exp-kernel-identity';
+    public const string HEADER_CHAIN = 'x-exp-kernel-chain';
+    public const string ATTR_CORRELATION_ID = '_exp_mkb_correlation_id';
+    public const string ATTR_SITEACCESS = '_exp_mkb_siteaccess';
+
+    /**
+     * @param list<string>                     $platformCookies cookie names (or "prefix*") never sent upstream
+     * @param (\Closure(Request): Identity)|null $identity
+     */
+    public function __construct(
+        private readonly string $name,
+        private readonly string $kernelType,
+        private readonly TransportInterface $transport,
+        private readonly ForwardedHeaders $forwarded,
+        private readonly ResponseMapper $mapper,
+        private readonly CircuitBreaker $breaker,
+        private readonly ?AssertionSigner $signer = null,
+        private readonly ?\Closure $identity = null,
+        private readonly ?string $mountPrefix = null,
+        private readonly bool $stripPrefix = false,
+        private readonly array $platformCookies = ['PHPSESSID', 'eZSESSID*', 'REMEMBERME', 'is_logged_in'],
+    ) {
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function getKernelType(): string
+    {
+        return $this->kernelType;
+    }
+
+    public function getMode(): KernelMode
+    {
+        return KernelMode::Proxy;
+    }
+
+    public function runInside(callable $callback): mixed
+    {
+        throw new \LogicException(sprintf('Instance "%s" runs in proxy mode; code cannot run inside it. Use the facade or REST.', $this->name));
+    }
+
+    public function matches(Request $request): bool
+    {
+        return null === $this->mountPrefix || RoutePath::under($this->mountPrefix, $request->getPathInfo());
+    }
+
+    public function reset(): void
+    {
+    }
+
+    public function breaker(): CircuitBreaker
+    {
+        return $this->breaker;
+    }
+
+    public function handle(Request $request): Response
+    {
+        if (!$this->breaker->allow()) {
+            throw new UpstreamException(sprintf('The circuit breaker of "%s" is open.', $this->name), UpstreamException::CIRCUIT_OPEN);
+        }
+
+        $correlationId = (string) ($request->attributes->get(self::ATTR_CORRELATION_ID) ?? self::newCorrelationId());
+        $request->attributes->set(self::ATTR_CORRELATION_ID, $correlationId);
+        $siteaccess = $request->attributes->get(self::ATTR_SITEACCESS);
+
+        $path = $request->getPathInfo();
+        if ($this->stripPrefix && null !== $this->mountPrefix) {
+            $path = substr($path, \strlen(rtrim($this->mountPrefix, '/'))) ?: '/';
+        }
+        $query = (string) $request->server->get('QUERY_STRING', '');
+        $body = (string) $request->getContent();
+
+        $clientHeaders = $request->headers->all();
+        unset($clientHeaders['cookie']);
+        $headers = $this->forwarded->build(
+            $clientHeaders,
+            (string) $request->server->get('REMOTE_ADDR', '127.0.0.1'),
+            $request->getScheme(),
+            $request->getHost(),
+            (int) $request->getPort(),
+            $correlationId,
+            \is_string($siteaccess) ? $siteaccess : null,
+        );
+        $cookie = $this->upstreamCookies($request);
+        if ('' !== $cookie) {
+            $headers['cookie'] = $cookie;
+        }
+        $chain = $request->headers->get(self::HEADER_CHAIN);
+        $headers[self::HEADER_CHAIN] = (null !== $chain && '' !== $chain ? $chain . ',' : '') . $this->name;
+
+        if (null !== $this->signer) {
+            $identity = null !== $this->identity ? ($this->identity)($request) : Identity::anonymous(\is_string($siteaccess) ? $siteaccess : null);
+            $headers[self::HEADER_IDENTITY] = $this->signer->sign($identity, $this->name, $request->getMethod(), $path, $body, $correlationId);
+        }
+
+        $info = new ProxyRequestInfo(
+            $request->getScheme(),
+            $request->getHost(),
+            (int) $request->getPort(),
+            (string) $request->server->get('REMOTE_ADDR', '127.0.0.1'),
+        );
+
+        try {
+            $result = $this->transport->send($request->getMethod(), $path, $query, $headers, $body, $info);
+        } catch (UpstreamException $e) {
+            $this->breaker->failure();
+            throw $e;
+        }
+
+        if (\in_array($result['status'], [502, 503, 504], true)) {
+            $this->breaker->failure();
+        } else {
+            $this->breaker->success();
+        }
+
+        $response = $this->mapper->map($result['status'], $result['headers'], $result['body']);
+        $response->headers->set('x-request-id', $correlationId);
+
+        return $response;
+    }
+
+    /** Only the upstream's own cookies go upstream; platform session and login cookies never do (decision 51). */
+    private function upstreamCookies(Request $request): string
+    {
+        $pairs = [];
+        foreach ($request->cookies->all() as $name => $value) {
+            if (!\is_string($value) || $this->isPlatformCookie((string) $name)) {
+                continue;
+            }
+            $pairs[] = $name . '=' . rawurlencode($value);
+        }
+
+        return implode('; ', $pairs);
+    }
+
+    private function isPlatformCookie(string $name): bool
+    {
+        foreach ($this->platformCookies as $pattern) {
+            if (str_ends_with($pattern, '*') ? str_starts_with($name, substr($pattern, 0, -1)) : $name === $pattern) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static function newCorrelationId(): string
+    {
+        return bin2hex(random_bytes(16));
+    }
+}

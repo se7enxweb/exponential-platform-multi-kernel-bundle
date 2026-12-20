@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exponential\MultiKernel\Tests\Unit\Console;
+
+use Exponential\MultiKernel\Compatibility\CompatibilityChecker;
+use Exponential\MultiKernel\Console\ConfigFile;
+use Exponential\MultiKernel\Console\ExitCode;
+use Exponential\MultiKernel\Console\KernelAddCommand;
+use Exponential\MultiKernel\Console\KernelDoctorCommand;
+use Exponential\MultiKernel\Console\KernelListCommand;
+use Exponential\MultiKernel\Console\PlanWriter;
+use Exponential\MultiKernel\Console\RouteAddCommand;
+use Exponential\MultiKernel\Console\RouteListCommand;
+use Exponential\MultiKernel\Console\RouteMatchCommand;
+use Exponential\MultiKernel\Console\RouteRemoveCommand;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
+
+final class CommandsTest extends TestCase
+{
+    private string $dir;
+    private ConfigFile $config;
+    private Application $app;
+
+    protected function setUp(): void
+    {
+        $this->dir = sys_get_temp_dir() . '/mkb-console-' . bin2hex(random_bytes(4));
+        mkdir($this->dir . '/config/packages', 0777, true);
+        $this->config = new ConfigFile($this->dir . '/config/packages/exponential_multi_kernel.yaml');
+        $plans = new PlanWriter($this->dir . '/var/multi-kernel/plans');
+        $checker = new CompatibilityChecker();
+
+        $this->app = new Application();
+        $this->app->setAutoExit(false);
+        foreach ([
+            new RouteListCommand($this->config),
+            new RouteMatchCommand($this->config),
+            new RouteAddCommand($this->config, $plans),
+            new RouteRemoveCommand($this->config, $plans),
+            new KernelListCommand($this->config),
+            new KernelAddCommand($this->config, $plans, $checker, '6.x'),
+            new KernelDoctorCommand($this->config, $checker, '6.x', $this->dir),
+        ] as $command) {
+            $this->app->addCommand($command);
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        (new Filesystem())->remove($this->dir);
+    }
+
+    /** @param array<string, mixed> $input */
+    private function run_(string $name, array $input): CommandTester
+    {
+        $tester = new CommandTester($this->app->find($name));
+        $tester->execute($input, ['interactive' => false]);
+
+        return $tester;
+    }
+
+    private function seed(): void
+    {
+        $this->config->write([
+            'line' => '6.x',
+            'instances' => [
+                'blog' => ['kernel' => 'wordpress', 'version' => '6', 'mode' => 'in-process', 'mode_reason' => 'fits', 'identity' => ['mode' => 'assertion']],
+                'docs' => ['kernel' => 'generic', 'version' => '*', 'mode' => 'proxy', 'identity' => ['mode' => 'none'], 'transport' => ['address' => 'tcp://127.0.0.1:9001']],
+            ],
+            'routes' => ['blog' => ['upstream' => 'blog', 'path' => '/blog']],
+        ]);
+    }
+
+    public function testRouteAddListRemoveLeavesFileByteIdentical(): void
+    {
+        $this->seed();
+        $before = (string) file_get_contents($this->config->path());
+
+        $add = $this->run_('exponential:kernel:route:add', ['name' => 'docs', '--upstream' => 'docs', '--path' => '/docs', '--routing' => 'edge']);
+        self::assertSame(ExitCode::OK, $add->getStatusCode(), $add->getDisplay());
+        $list = $this->run_('exponential:kernel:route:list', ['--format' => 'json']);
+        self::assertSame(['blog', 'docs'], array_column(json_decode($list->getDisplay(), true), 'name'));
+        $remove = $this->run_('exponential:kernel:route:remove', ['name' => 'docs']);
+        self::assertSame(ExitCode::OK, $remove->getStatusCode());
+
+        self::assertSame($before, file_get_contents($this->config->path()));
+        self::assertCount(2, glob($this->dir . '/var/multi-kernel/plans/*.yaml') ?: [], 'every change writes a plan');
+    }
+
+    public function testEdgeRouteToIdentityUpstreamIsRefused(): void
+    {
+        $this->seed();
+        $t = $this->run_('exponential:kernel:route:add', ['name' => 'blog-edge', '--upstream' => 'blog', '--path' => '/b2', '--routing' => 'edge']);
+        self::assertSame(ExitCode::REFUSED, $t->getStatusCode());
+        self::assertStringContainsString('needs identity', $t->getDisplay());
+    }
+
+    public function testDryRunChangesNothing(): void
+    {
+        $this->seed();
+        $before = (string) file_get_contents($this->config->path());
+        $t = $this->run_('exponential:kernel:route:add', ['name' => 'x', '--upstream' => 'blog', '--path' => '/x', '--dry-run' => true]);
+        self::assertSame(ExitCode::OK, $t->getStatusCode());
+        self::assertSame($before, file_get_contents($this->config->path()));
+        self::assertDirectoryDoesNotExist($this->dir . '/var/multi-kernel/plans');
+    }
+
+    public function testRouteMatchJson(): void
+    {
+        $this->seed();
+        $t = $this->run_('exponential:kernel:route:match', ['url' => 'https://www.example.com/blog/2026/12/hello', '--format' => 'json']);
+        $data = json_decode($t->getDisplay(), true);
+        self::assertSame('blog', $data['winner']);
+        self::assertSame('blog', $data['upstream']);
+    }
+
+    public function testKernelAddDryRunPrintsModeAndReason(): void
+    {
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'drupal', '--kernel-version' => '11', '--path' => ['/portal'], '--dry-run' => true]);
+        self::assertSame(ExitCode::OK, $t->getStatusCode());
+        self::assertStringContainsString('proxy (synergy: drupal 11 needs Symfony ^7.0, line 6.x ships Synergy 8.2)', $t->getDisplay());
+        self::assertFileDoesNotExist($this->config->path());
+    }
+
+    public function testKernelAddRefusesForcedInProcess(): void
+    {
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'drupal', '--kernel-version' => '11', '--mode' => 'in-process', '--dry-run' => true]);
+        self::assertSame(ExitCode::REFUSED, $t->getStatusCode());
+    }
+
+    public function testKernelAddRegistersAndSecondInstanceGoesToProxy(): void
+    {
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--path' => ['/blog'], '--yes' => true]);
+        self::assertSame(ExitCode::OK, $t->getStatusCode(), $t->getDisplay());
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--name' => 'news', '--path' => ['/news'], '--yes' => true]);
+        self::assertSame(ExitCode::OK, $t->getStatusCode(), $t->getDisplay());
+        self::assertStringContainsString('second-instance', $t->getDisplay());
+
+        $section = $this->config->read();
+        self::assertSame('in-process', $section['instances']['wordpress']['mode']);
+        self::assertSame('proxy', $section['instances']['news']['mode']);
+        self::assertSame('%env(json:EXP_MKB_KEYS_NEWS)%', $section['instances']['news']['identity']['keys'], 'secrets are references only');
+        self::assertSame('news', $section['routes']['news']['upstream']);
+
+        $list = $this->run_('exponential:kernel:list', ['--format' => 'json']);
+        self::assertSame(['wordpress', 'news'], array_column(json_decode($list->getDisplay(), true), 'name'));
+
+        $dup = $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--yes' => true]);
+        self::assertSame(ExitCode::REFUSED, $dup->getStatusCode());
+    }
+
+    public function testKernelAddWithoutMountJoinsFallbackChain(): void
+    {
+        $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--yes' => true]);
+        self::assertSame(['wordpress'], $this->config->read()['routing']['fallback']);
+    }
+
+    public function testDoctorFindsShadowedRouteAndPrincipleViolation(): void
+    {
+        $this->seed();
+        $section = $this->config->read();
+        $section['routes']['blog-dup'] = ['upstream' => 'blog', 'path' => '/blog/'];
+        $this->config->write($section);
+        mkdir($this->dir . '/vendor/composer', 0777, true);
+        file_put_contents($this->dir . '/vendor/composer/installed.json', json_encode(['packages' => [
+            ['name' => 'se7enxweb/exponential-platform-dxp-core', 'require' => ['johnpbloch/wordpress-core' => '^6']],
+            ['name' => 'se7enxweb/exponential-platform-wordpress-bridge', 'require' => ['johnpbloch/wordpress-core' => '^6']],
+        ]]));
+        $t = $this->run_('exponential:kernel:doctor', []);
+        self::assertSame(ExitCode::ERROR, $t->getStatusCode());
+        self::assertStringContainsString('exponential-platform-dxp-core requires johnpbloch/wordpress-core', $t->getDisplay());
+        self::assertStringNotContainsString('wordpress-bridge requires', $t->getDisplay());
+        self::assertStringContainsString('Route "blog-dup" never wins', $t->getDisplay());
+    }
+
+    public function testDoctorCleanSetup(): void
+    {
+        $this->seed();
+        $section = $this->config->read();
+        unset($section['instances']['docs']);
+        $this->config->write($section);
+        $t = $this->run_('exponential:kernel:doctor', []);
+        self::assertSame(ExitCode::OK, $t->getStatusCode(), $t->getDisplay());
+    }
+}

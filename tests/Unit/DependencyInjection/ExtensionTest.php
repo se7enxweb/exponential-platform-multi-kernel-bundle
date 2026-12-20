@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exponential\MultiKernel\Tests\Unit\DependencyInjection;
+
+use Exponential\MultiKernel\DependencyInjection\ExponentialMultiKernelExtension;
+use Exponential\MultiKernel\EventListener\MultiKernelRequestListener;
+use Exponential\MultiKernel\Kernel\InstanceRegistry;
+use Exponential\MultiKernel\Kernel\KernelMode;
+use Exponential\MultiKernel\Proxy\ProxyKernel;
+use Exponential\MultiKernel\Routing\InvalidRouteTableException;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+
+final class ExtensionTest extends TestCase
+{
+    /** @param array<string, mixed> $config */
+    private static function container(array $config): ContainerBuilder
+    {
+        $c = new ContainerBuilder();
+        $c->setParameter('kernel.project_dir', sys_get_temp_dir());
+        (new ExponentialMultiKernelExtension())->load([$config], $c);
+        foreach ($c->getDefinitions() as $id => $definition) {
+            $definition->setPublic(true);
+        }
+        $c->compile();
+
+        return $c;
+    }
+
+    public function testCompilesAndBuildsProxyInstanceLazily(): void
+    {
+        $c = self::container([
+            'instances' => [
+                'blog' => [
+                    'kernel' => 'wordpress',
+                    'mode' => 'proxy',
+                    'public_base_url' => 'https://www.example.com/blog',
+                    'transport' => ['address' => 'unix:///run/php-fpm/exp-mk-blog.sock', 'script_filename' => '/srv/wp/index.php'],
+                    'identity' => ['keys' => ['k1' => base64_encode(str_repeat('k', 32))]],
+                ],
+            ],
+            'routes' => ['blog' => ['upstream' => 'blog', 'path' => '/blog']],
+        ]);
+        $registry = $c->get(InstanceRegistry::class);
+        self::assertInstanceOf(InstanceRegistry::class, $registry);
+        self::assertSame(['blog'], $registry->names());
+        self::assertFalse($registry->isBooted('blog'), 'nothing boots on container boot');
+        $blog = $registry->get('blog');
+        self::assertInstanceOf(ProxyKernel::class, $blog);
+        self::assertSame(KernelMode::Proxy, $blog->getMode());
+        self::assertTrue($c->has(MultiKernelRequestListener::class));
+        self::assertTrue($c->has('Exponential\\MultiKernel\\Console\\RouteMatchCommand'));
+    }
+
+    public function testInvalidRouteRefusesToLoadAndNamesIt(): void
+    {
+        $this->expectException(InvalidRouteTableException::class);
+        $this->expectExceptionMessage('Route "broken"');
+        self::container(['routes' => ['broken' => ['upstream' => 'nowhere', 'path' => '/x']]]);
+    }
+
+    public function testSchemaErrorNamesThePath(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('exponential_multi_kernel.routes.blog.routing');
+        self::container(['routes' => ['blog' => ['upstream' => 'legacy', 'path' => '/x', 'routing' => 'sideways']]]);
+    }
+}
