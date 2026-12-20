@@ -18,7 +18,7 @@ No platform release requires this bundle or any foreign kernel. A site opts in o
 
 ```bash
 composer require se7enxweb/exponential-platform-multi-kernel-bundle:^2.0
-vendor/bin/mkb-install register && vendor/bin/mkb-install config   # 2.5 has no Flex
+bin/mkb-install register && bin/mkb-install config   # 2.5 has no Flex
 bin/console exponential:kernel:add wordpress --path=/blog --dry-run
 ```
 
