@@ -98,6 +98,66 @@ final class SystemApplier
         ];
     }
 
+    /**
+     * Takes an installed pool out (kernel:remove --purge --apply-system): the file is moved into the
+     * backup directory, the master config is tested and the service reloaded. A pool file that
+     * exponential:kernel:add did not write is left alone; no pool file means no step.
+     *
+     * @return list<AddStep>
+     *
+     * @throws \RuntimeException when the pool cannot be taken out (refused; nothing changed)
+     */
+    public function poolRemoveSteps(string $poolName, string $phpVersion, string $backupDir): array
+    {
+        $layout = FpmLayout::detect($phpVersion, $this->root);
+        if (null === $layout) {
+            return [];
+        }
+        $target = $layout->poolDir . '/' . $poolName . '.conf';
+        $real = $this->root . $target;
+        if (!is_file($real)) {
+            return [];
+        }
+        if (!str_starts_with((string) file_get_contents($real), self::MARKER)) {
+            throw new \RuntimeException(sprintf('%s was not written by exponential:kernel:add; it is left alone.', $target));
+        }
+        $commands = $this->commands;
+        $test = [$layout->binary, '-t', '-y', $layout->masterConfig];
+        $reload = ['systemctl', 'reload', $layout->service];
+        $saved = rtrim($backupDir, '/') . '/system/' . basename($target);
+
+        return [
+            new AddStep(
+                'system',
+                sprintf('move %s to the backup, test with %s, then %s', $target, implode(' ', $test), implode(' ', $reload)),
+                ['layout' => $layout->family, 'remove' => $target, 'backup' => $saved, 'test' => implode(' ', $test), 'reload' => implode(' ', $reload)],
+                static function () use ($real, $saved, $commands, $test, $reload): void {
+                    if (!is_dir(\dirname($saved)) && !mkdir(\dirname($saved), 0700, true) && !is_dir(\dirname($saved))) {
+                        throw new \RuntimeException('Cannot create ' . \dirname($saved));
+                    }
+                    if (!copy($real, $saved) || !unlink($real)) {
+                        throw new \RuntimeException('Cannot move ' . $real . ' to ' . $saved);
+                    }
+                    $result = $commands->run($test);
+                    if (0 !== $result['code']) {
+                        copy($saved, $real);
+                        throw new \RuntimeException('PHP-FPM config test failed without the pool, the pool file is back: ' . $result['output']);
+                    }
+                    $result = $commands->run($reload);
+                    if (0 !== $result['code']) {
+                        copy($saved, $real);
+                        $commands->run($reload);
+                        throw new \RuntimeException('PHP-FPM reload failed, the pool file is back: ' . $result['output']);
+                    }
+                },
+                static function () use ($real, $saved, $commands, $reload): void {
+                    copy($saved, $real);
+                    $commands->run($reload);
+                },
+            ),
+        ];
+    }
+
     /** Polls until the service is active and the pool's socket exists, at most $seconds seconds. */
     private static function waitForPool(CommandRunnerInterface $commands, string $service, string $socket, int $seconds): bool
     {
