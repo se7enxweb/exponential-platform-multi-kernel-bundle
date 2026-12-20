@@ -266,6 +266,42 @@ final class CommandsTest extends TestCase
         self::assertSame(ExitCode::REFUSED, $dup->getStatusCode());
     }
 
+    private function installProfile(array $versions): void
+    {
+        $profile = \Symfony\Component\Yaml\Yaml::parseFile(__DIR__ . '/../../Fixtures/profile/profile.yaml');
+        $profile['versions'] = $versions;
+        $fs = new Filesystem();
+        $fs->dumpFile($this->dir . '/vendor/se7enxweb/exponential-platform-multi-kernel-profile-wordpress/profile.yaml', \Symfony\Component\Yaml\Yaml::dump($profile, 6));
+        $fs->dumpFile($this->dir . '/vendor/composer/installed.json', (string) json_encode(['packages' => [
+            ['name' => 'se7enxweb/exponential-platform-multi-kernel-profile-wordpress', 'type' => 'exponential-mkb-profile'],
+        ]]));
+    }
+
+    public function testKernelAddFollowsTheProfileLifecycle(): void
+    {
+        $this->app->add(new KernelAddCommand($this->config, new PlanWriter($this->dir . '/var/multi-kernel/plans'), new CompatibilityChecker(), '6.x', 'mysql', [], $this->dir));
+
+        $this->installProfile(['6' => 'supported']);
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--path' => ['/blog'], '--dry-run' => true]);
+        self::assertSame(ExitCode::OK, $t->getStatusCode(), $t->getDisplay());
+        self::assertStringContainsString('Profile wordpress: wordpress 6 is supported.', $t->getDisplay());
+
+        $this->installProfile(['6' => 'deprecated']);
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--path' => ['/blog'], '--dry-run' => true]);
+        self::assertSame(ExitCode::OK, $t->getStatusCode(), $t->getDisplay());
+        self::assertStringContainsString('wordpress 6 is deprecated in profile wordpress', $t->getDisplay());
+
+        $this->installProfile(['6' => 'removed']);
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--path' => ['/blog'], '--dry-run' => true]);
+        self::assertSame(ExitCode::REFUSED, $t->getStatusCode());
+        self::assertStringContainsString('wordpress 6 is removed in profile wordpress', $t->getDisplay());
+
+        $this->installProfile(['5' => 'supported']);
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--path' => ['/blog'], '--dry-run' => true]);
+        self::assertSame(ExitCode::REFUSED, $t->getStatusCode(), 'a version the profile does not list is refused');
+        self::assertStringContainsString('not listed in profile wordpress', $t->getDisplay());
+    }
+
     public function testKernelAddWithoutMountJoinsFallbackChain(): void
     {
         $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--yes' => true]);
