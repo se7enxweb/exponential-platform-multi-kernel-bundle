@@ -56,9 +56,12 @@ $drupal = static function () use ($autoloader): array {
     $request = Request::create('http://wp0.local/user/login');
     $kernel = DrupalKernel::createFromRequest($request, $autoloader, 'prod');
     $response = $kernel->handle($request);
+    // A session write inside the request, the way a login form submit does it.
+    \Drupal::requestStack()->push($request);
     $session = \Drupal::service('session');
     $session->set('mkb_gate', 'drupal-data');
     $session->save();
+    \Drupal::requestStack()->pop();
     $kernel->terminate($request, $response);
 
     $started = \Drupal::service('session_manager')->isStarted();
