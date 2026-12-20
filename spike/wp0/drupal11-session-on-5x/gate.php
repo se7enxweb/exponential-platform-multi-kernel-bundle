@@ -56,14 +56,19 @@ $drupal = static function () use ($autoloader): array {
     $request = Request::create('http://wp0.local/user/login');
     $kernel = DrupalKernel::createFromRequest($request, $autoloader, 'prod');
     $response = $kernel->handle($request);
-    $session = \Drupal::request()->getSession();
+    $session = $request->getSession();
     $session->set('mkb_gate', 'drupal-data');
     $session->save();
     $kernel->terminate($request, $response);
 
     $started = \Drupal::service('session_manager')->isStarted();
     $name = session_name();
-    $stored = (int) \Drupal::database()->query('SELECT COUNT(*) FROM {sessions} WHERE sid = :sid', [':sid' => Drupal\Component\Utility\Crypt::hashBase64($session->getId())])->fetchField();
+    try {
+        // Drupal creates its sessions table on the first write.
+        $stored = (int) \Drupal::database()->query('SELECT COUNT(*) FROM {sessions} WHERE sid = :sid', [':sid' => Drupal\Component\Utility\Crypt::hashBase64($session->getId())])->fetchField();
+    } catch (\Throwable) {
+        $stored = 0;
+    }
 
     return [$response->getStatusCode(), $name, $session->getId(), str_contains((string) $response->getContent(), 'Log in'), $started, $stored];
 };
