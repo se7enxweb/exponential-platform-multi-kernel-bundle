@@ -69,3 +69,6 @@ recognised when the scanner runs on PHP 8.1+), console command names are static 
 - Added: `exponential:kernel:advisories:refresh`: rebuilds the fork-evidence reference from the
   nexus projects' composer.json (file or https URL) into the project's config, documented entries
   only; the doctor recognises all four evidence forms.
+- Added: WordPress 7 and Drupal 12 prepared in the compatibility matrix and off:
+  `exponential_multi_kernel.extended_versions` (empty) names the prepared entries the owner enables
+  when decision 11 is widened.
