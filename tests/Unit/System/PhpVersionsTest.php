@@ -23,7 +23,7 @@ final class PhpVersionsTest extends TestCase
         self::assertContains(PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, $installed);
         self::assertSame($installed, array_values(array_unique($installed)));
         self::assertSame('8.3', PhpVersions::choose('8.3', $root));
-        self::assertSame(version_compare(PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, '8.2', '<') ? '8.2' : PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, PhpVersions::choose('8.2', $root) === '8.2' ? '8.2' : PhpVersions::choose('8.2', $root));
+        self::assertSame('8.2', PhpVersions::choose('8.2', $root), 'the lowest installed version that fits, even when the running PHP is newer');
         self::assertSame('9.1', PhpVersions::choose('9.0', $root));
         self::assertSame(PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, PhpVersions::choose('99.0', $root), 'nothing fits: the running PHP');
         self::assertSame(PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, PhpVersions::choose(null, $root));
