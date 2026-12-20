@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Exponential\MultiKernel\Console;
 
+use Exponential\MultiKernel\Add\AddRefusedException;
 use Exponential\MultiKernel\Add\AddStep;
 use Exponential\MultiKernel\Add\StepRunner;
 use Exponential\MultiKernel\Remove\InstanceData;
+use Exponential\MultiKernel\Remove\MoveIntoBackup;
+use Exponential\MultiKernel\Remove\RemoveContext;
+use Exponential\MultiKernel\Remove\RemoveStepProviderInterface;
 use Exponential\MultiKernel\Routing\InvalidRouteTableException;
 use Exponential\MultiKernel\Routing\RouteTable;
 use Exponential\MultiKernel\System\FpmPoolGenerator;
@@ -45,6 +49,8 @@ final class KernelRemoveCommand extends Command
         private readonly ?SystemApplier $system = null,
         /** @var (\Closure(): \DateTimeImmutable)|null */
         private readonly ?\Closure $clock = null,
+        /** @var iterable<RemoveStepProviderInterface> */
+        private readonly iterable $providers = [],
     ) {
         parent::__construct();
     }
@@ -112,7 +118,24 @@ final class KernelRemoveCommand extends Command
                 $tablesNote = sprintf('%d with prefix "%s"', \count($tables), $prefix);
             }
         }
-        $hasData = [] !== $data['inside'] || [] !== $tables;
+        $now = null !== $this->clock ? ($this->clock)() : new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $backup = sprintf('%s/var/multi-kernel/backup/%s-%s', rtrim($this->projectDir, '/'), $now->format('Ymd\THis\Z'), preg_replace('/[^a-z0-9_.-]+/i', '-', $name));
+        $context = new RemoveContext($name, $kernel, $instance, $this->projectDir, $backup, self::resolveDsn('env:DATABASE_URL'), $this->tables);
+        $bridgeData = [];
+        $bridges = [];
+        foreach ($this->providers as $provider) {
+            if ($provider->supports($kernel)) {
+                $bridges[] = $provider;
+                $bridgeData = array_merge($bridgeData, $provider->describe($context));
+            }
+        }
+        if ($context->tablesHandled) {
+            // The bridge knows where the tables live (a database of the instance's own).
+            $tables = [];
+            $found = [];
+            $tablesNote = 'with the bridge (below)';
+        }
+        $hasData = [] !== $data['inside'] || [] !== $tables || [] !== $bridgeData;
         // --refuse-if-data also counts what a purge would leave alone.
         $anyData = $hasData || [] !== $data['outside'] || [] !== $data['shared'];
 
@@ -127,6 +150,9 @@ final class KernelRemoveCommand extends Command
             $output->writeln('Shared:      ' . $p . ' (holds another instance: left alone)');
         }
         $output->writeln('Tables:      ' . $tablesNote);
+        foreach ($bridgeData as $line) {
+            $output->writeln('Bridge:      ' . $line);
+        }
 
         if ($input->getOption('refuse-if-data') && ($anyData || ('' !== $prefix && null === $found))) {
             $output->writeln(sprintf('<error>Instance "%s" still has data; nothing changed (--refuse-if-data).</error>', $name));
@@ -163,8 +189,6 @@ final class KernelRemoveCommand extends Command
             $new['routing']['fallback'] = array_values(array_filter($new['routing']['fallback'], static fn ($n): bool => $n !== $name));
         }
 
-        $now = null !== $this->clock ? ($this->clock)() : new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
-        $backup = sprintf('%s/var/multi-kernel/backup/%s-%s', rtrim($this->projectDir, '/'), $now->format('Ymd\THis\Z'), preg_replace('/[^a-z0-9_.-]+/i', '-', $name));
         $configFile = $this->config;
         $previous = (string) file_get_contents($configFile->path());
         $fs = new Filesystem();
@@ -234,6 +258,28 @@ final class KernelRemoveCommand extends Command
             }
         }
 
+        if ($purge) {
+            try {
+                foreach ($bridges as $provider) {
+                    $steps = array_merge($steps, $provider->removeSteps($context));
+                }
+            } catch (AddRefusedException $e) {
+                $output->writeln('<error>' . $e->getMessage() . '</error>');
+
+                return ExitCode::REFUSED;
+            }
+            // What kernel:add wrote under var/: the generated system files and the signing keys.
+            $var = rtrim($this->projectDir, '/') . '/var/multi-kernel';
+            $generated = [$var . '/system/' . $name => 'var/system/' . $name];
+            foreach (glob($var . '/secrets/' . $name . '-*') ?: [] as $secret) {
+                $generated[$secret] = 'var/secrets/' . basename($secret);
+            }
+            $step = MoveIntoBackup::step($context, 'generated', 'move the generated pool file and the signing keys into the backup', $generated);
+            if (null !== $step) {
+                $steps[] = $step;
+            }
+        }
+
         if ($purge && [] !== $data['inside']) {
             $moves = [];
             foreach ($manifest['directories'] as $from => $rel) {
@@ -278,6 +324,9 @@ final class KernelRemoveCommand extends Command
         $output->writeln('Steps:');
         foreach ($steps as $i => $step) {
             $output->writeln(sprintf('  %d. %-7s %s', $i + 1, $step->name, $step->summary));
+        }
+        foreach ($context->notes as $note) {
+            $output->writeln('Note:        ' . $note);
         }
         if (!$purge && $hasData) {
             $output->writeln('The data stays in place; `--purge` would back it up and take it out.');

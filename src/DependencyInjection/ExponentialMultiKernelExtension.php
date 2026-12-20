@@ -37,6 +37,7 @@ final class ExponentialMultiKernelExtension extends Extension
 {
     public const string FACTORY_TAG = 'exponential_multi_kernel.kernel_factory';
     public const string ADD_STEP_TAG = 'exponential_multi_kernel.add_step_provider';
+    public const string REMOVE_STEP_TAG = 'exponential_multi_kernel.remove_step_provider';
     public const string RUN_TAG = 'exponential_multi_kernel.run_provider';
 
     public function getAlias(): string
@@ -63,6 +64,7 @@ final class ExponentialMultiKernelExtension extends Extension
 
         $container->registerForAutoconfiguration(KernelFactoryInterface::class)->addTag(self::FACTORY_TAG);
         $container->registerForAutoconfiguration(\Exponential\MultiKernel\Add\AddStepProviderInterface::class)->addTag(self::ADD_STEP_TAG);
+        $container->registerForAutoconfiguration(\Exponential\MultiKernel\Remove\RemoveStepProviderInterface::class)->addTag(self::REMOVE_STEP_TAG);
         $container->register(\Exponential\MultiKernel\System\ProcessComposerRunner::class);
         $container->register(\Exponential\MultiKernel\System\PdoTablePrefixChecker::class);
         $container->register(\Exponential\MultiKernel\System\PdoTableStore::class);
@@ -150,6 +152,8 @@ final class ExponentialMultiKernelExtension extends Extension
                 '%kernel.project_dir%',
                 new Reference(\Exponential\MultiKernel\System\PdoTableStore::class),
                 new Reference(\Exponential\MultiKernel\System\SystemApplier::class),
+                null,
+                new TaggedIteratorArgument(self::REMOVE_STEP_TAG),
             ],
             \Exponential\MultiKernel\Console\AdvisoriesRefreshCommand::class => ['%kernel.project_dir%'],
             KernelDoctorCommand::class => [new Reference(ConfigFile::class), new Reference(CompatibilityChecker::class), '%exponential_multi_kernel.line%', '%kernel.project_dir%'],
