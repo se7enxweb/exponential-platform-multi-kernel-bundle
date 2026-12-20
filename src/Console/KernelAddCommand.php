@@ -14,6 +14,8 @@ use Exponential\MultiKernel\Compatibility\CompatibilityMatrix;
 use Exponential\MultiKernel\Compatibility\ModeRefusedException;
 use Exponential\MultiKernel\Compatibility\UnsupportedKernelException;
 use Exponential\MultiKernel\Kernel\KernelMode;
+use Exponential\MultiKernel\System\FpmPoolGenerator;
+use Exponential\MultiKernel\System\SystemApplier;
 use Exponential\MultiKernel\Routing\InvalidRouteTableException;
 use Exponential\MultiKernel\Routing\Route;
 use Exponential\MultiKernel\Routing\RouteTable;
@@ -42,6 +44,7 @@ final class KernelAddCommand extends Command
         /** @var iterable<AddStepProviderInterface> */
         private readonly iterable $providers = [],
         private readonly ?string $projectDir = null,
+        private readonly ?SystemApplier $system = null,
     ) {
         parent::__construct();
     }
@@ -70,7 +73,7 @@ final class KernelAddCommand extends Command
             ->addOption('site', null, InputOption::VALUE_REQUIRED, 'Site name used in pool and socket names (default: the project directory name)')
             ->addOption('pool-user', null, InputOption::VALUE_REQUIRED, 'System user of the proxy pool (default: the project owner)')
             ->addOption('pool-php', null, InputOption::VALUE_REQUIRED, 'PHP version of the proxy pool')
-            ->addOption('apply-system', null, InputOption::VALUE_NONE, 'Install pool and server files into system paths (not available yet; files go to var/multi-kernel/system/)')
+            ->addOption('apply-system', null, InputOption::VALUE_NONE, 'Also install the generated PHP-FPM pool into the system, test the master config and reload it (proxy mode). Without it nothing outside the project is touched.')
             ->addOption('no-composer', null, InputOption::VALUE_NONE, 'Skip the Composer step (packages are installed already)')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Print the plan and change nothing')
             ->addOption('yes', 'y', InputOption::VALUE_NONE, 'Do not ask for confirmation')
@@ -183,11 +186,6 @@ final class KernelAddCommand extends Command
         }
 
         // 2. Plan: the bundle's configuration step plus the bridge's steps.
-        if ($input->getOption('apply-system')) {
-            $output->writeln('<error>--apply-system is not available yet: system files are written to var/multi-kernel/system/ for review.</error>');
-
-            return ExitCode::REFUSED;
-        }
         $projectDir = $this->projectDir ?? \dirname($this->config->path(), 3);
         $context = new AddContext(
             $name,
@@ -216,6 +214,37 @@ final class KernelAddCommand extends Command
             return ExitCode::REFUSED;
         }
         $instance = $context->instance;
+
+        // System files only with the explicit flag (decision 23: production changes are planned).
+        if ($input->getOption('apply-system')) {
+            if (KernelMode::Proxy !== $decision->mode) {
+                $output->writeln('--apply-system: an in-process instance has no pool; nothing outside the project is installed.');
+            } else {
+                $proxyPlan = null;
+                foreach ($bridgeSteps as $step) {
+                    if ('proxy' === $step->name) {
+                        $proxyPlan = $step->plan;
+                    }
+                }
+                if (null === $this->system || null === $proxyPlan || empty($proxyPlan['pool']) || empty($proxyPlan['socket'])) {
+                    $output->writeln('<error>--apply-system needs a bridge that generates a PHP-FPM pool for this kernel.</error>');
+
+                    return ExitCode::REFUSED;
+                }
+                try {
+                    $bridgeSteps = array_merge($bridgeSteps, $this->system->poolSteps(
+                        (string) $proxyPlan['pool'],
+                        FpmPoolGenerator::poolName($context->site, $name),
+                        (string) $proxyPlan['socket'],
+                        (string) ($input->getOption('pool-php') ?? PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION),
+                    ));
+                } catch (\RuntimeException $e) {
+                    $output->writeln('<error>--apply-system: ' . $e->getMessage() . '</error>');
+
+                    return ExitCode::REFUSED;
+                }
+            }
+        }
 
         $section['instances'] = $instances + [$name => $instance];
         $section['routes'] = $table->toConfig();

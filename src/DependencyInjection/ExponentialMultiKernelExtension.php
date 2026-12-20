@@ -60,6 +60,9 @@ final class ExponentialMultiKernelExtension extends Extension
         $container->registerForAutoconfiguration(\Exponential\MultiKernel\Add\AddStepProviderInterface::class)->addTag(self::ADD_STEP_TAG);
         $container->register(\Exponential\MultiKernel\System\ProcessComposerRunner::class);
         $container->register(\Exponential\MultiKernel\System\PdoTablePrefixChecker::class);
+        $container->register(\Exponential\MultiKernel\System\ProcessCommandRunner::class);
+        $container->register(\Exponential\MultiKernel\System\SystemApplier::class)
+            ->setArguments([new Reference(\Exponential\MultiKernel\System\ProcessCommandRunner::class)]);
         $container->setAlias(\Exponential\MultiKernel\System\TablePrefixCheckerInterface::class, \Exponential\MultiKernel\System\PdoTablePrefixChecker::class)->setPublic(true);
         $container->setAlias(\Exponential\MultiKernel\System\ComposerRunnerInterface::class, \Exponential\MultiKernel\System\ProcessComposerRunner::class)->setPublic(true);
 
@@ -122,7 +125,9 @@ final class ExponentialMultiKernelExtension extends Extension
                 'mysql',
                 new TaggedIteratorArgument(self::ADD_STEP_TAG),
                 '%kernel.project_dir%',
+                new Reference(\Exponential\MultiKernel\System\SystemApplier::class),
             ],
+            \Exponential\MultiKernel\Console\SystemApplyCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class), new Reference(\Exponential\MultiKernel\System\SystemApplier::class), '%kernel.project_dir%'],
             KernelDoctorCommand::class => [new Reference(ConfigFile::class), new Reference(CompatibilityChecker::class), '%exponential_multi_kernel.line%', '%kernel.project_dir%'],
         ];
         foreach ($commands as $class => $arguments) {
