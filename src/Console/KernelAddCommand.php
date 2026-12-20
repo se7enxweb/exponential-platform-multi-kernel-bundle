@@ -75,6 +75,7 @@ final class KernelAddCommand extends Command
             ->addOption('pool-php', null, InputOption::VALUE_REQUIRED, 'PHP version of the proxy pool')
             ->addOption('apply-system', null, InputOption::VALUE_NONE, 'Also install the generated PHP-FPM pool into the system, test the master config and reload it (proxy mode). Without it nothing outside the project is touched.')
             ->addOption('no-composer', null, InputOption::VALUE_NONE, 'Skip the Composer step (packages are installed already)')
+            ->addOption('set', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'A bridge setting, key=value (repeatable), e.g. --set joomla-release=6.2.2 --set joomla-sha256=<hash>')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Print the plan and change nothing')
             ->addOption('yes', 'y', InputOption::VALUE_NONE, 'Do not ask for confirmation')
             ->addOption('plan-file', null, InputOption::VALUE_REQUIRED, 'Where to write the plan');
@@ -197,7 +198,7 @@ final class KernelAddCommand extends Command
             (string) ($input->getOption('site') ?? basename($projectDir)),
             (string) ($input->getOption('db') ?? $this->databaseEngine),
             $instance,
-            $input->getOptions(),
+            self::bridgeOptions($input->getOptions()),
         );
         $bridgeSteps = [];
         $provided = false;
@@ -333,6 +334,27 @@ final class KernelAddCommand extends Command
         }
 
         return ExitCode::OK;
+    }
+
+    /**
+     * The command's options plus the --set key=value pairs, which bridges read like options.
+     *
+     * @param array<string, mixed> $options
+     *
+     * @return array<string, mixed>
+     */
+    public static function bridgeOptions(array $options): array
+    {
+        foreach ((array) ($options['set'] ?? []) as $pair) {
+            if (!str_contains((string) $pair, '=')) {
+                throw new \InvalidArgumentException(sprintf('--set takes key=value, not "%s".', $pair));
+            }
+            [$key, $value] = explode('=', (string) $pair, 2);
+            $options[trim($key)] ??= $value;
+        }
+        unset($options['set']);
+
+        return $options;
     }
 
     public static function defaultVersion(string $kernel): string
