@@ -48,7 +48,7 @@ final class KernelRunCommandTest extends TestCase
             private ?RunContext $context;
             public function __construct(?RunContext &$context)
             {
-                $this->context = $context;
+                $this->context = &$context;
             }
 
             public function supports(string $kernel): bool
@@ -78,7 +78,7 @@ final class KernelRunCommandTest extends TestCase
             private int $exit;
             public function __construct(array &$executed, int $exit)
             {
-                $this->executed = $executed;
+                $this->executed = &$executed;
                 $this->exit = $exit;
             }
 

@@ -54,7 +54,7 @@ final class CompatibilityCheckerTest extends TestCase
     }
 
     /**
-     * @dataProvider
+     * @dataProvider cells
      */
     public function testMatrixCell(string $kernel, string $version, string $line, string $expected): void
     {

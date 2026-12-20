@@ -61,7 +61,7 @@ final class EdgeExporterTest extends TestCase
     }
 
     /**
-     * @dataProvider
+     * @dataProvider servers
      */
     public function testGolden(string $server): void
     {
@@ -118,7 +118,7 @@ final class EdgeExporterTest extends TestCase
     }
 
     /**
-     * @dataProvider
+     * @dataProvider servers
      */
     public function testServerConfigTest(string $server): void
     {

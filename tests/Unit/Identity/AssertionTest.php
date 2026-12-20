@@ -89,7 +89,7 @@ final class AssertionTest extends TestCase
 
     /**
      * @param \Closure(string): string $mutate
-     * @dataProvider
+     * @dataProvider attacks
      */
     public function testRefusals(\Closure $mutate, string $method, string $path, string $body, int $now, string $message): void
     {

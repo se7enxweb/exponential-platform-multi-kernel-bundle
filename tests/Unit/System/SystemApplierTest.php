@@ -45,8 +45,8 @@ final class SystemApplierTest extends TestCase
             private int $code;
             public function __construct(array &$ran, int &$code)
             {
-                $this->ran = $ran;
-                $this->code = $code;
+                $this->ran = &$ran;
+                $this->code = &$code;
             }
 
             public function run(array $command): array

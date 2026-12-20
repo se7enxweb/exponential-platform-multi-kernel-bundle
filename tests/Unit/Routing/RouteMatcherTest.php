@@ -50,7 +50,7 @@ final class RouteMatcherTest extends TestCase
     }
 
     /**
-     * @dataProvider
+     * @dataProvider requests
      */
     public function testMatch(string $path, string $method, string $host, ?string $siteaccess, ?string $expected): void
     {
@@ -109,7 +109,7 @@ final class RouteMatcherTest extends TestCase
 
     /**
      * @param array<string, array<string, mixed>> $config
-     * @dataProvider
+     * @dataProvider invalid
      */
     public function testInvalidTableNamesTheRoute(array $config, string $message): void
     {

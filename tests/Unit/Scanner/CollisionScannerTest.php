@@ -47,12 +47,14 @@ final class CollisionScannerTest extends TestCase
         self::assertArrayHasKey('class:wp_post', $s);
         self::assertArrayHasKey('class:countable2', $s);
         self::assertArrayHasKey('class:t1', $s);
-        self::assertArrayHasKey('class:suit', $s);
+        if (\PHP_VERSION_ID >= 80100) {
+            self::assertArrayHasKey('class:suit', $s); // PHP 7.4 tokenizes `enum` as a name
+        }
         self::assertArrayNotHasKey('function:get', $s);
         self::assertArrayNotHasKey('function:inner', $s);
         self::assertArrayNotHasKey('function:__construct', $s);
         self::assertArrayNotHasKey('constant:X', $s);
-        self::assertCount(8, $s);
+        self::assertCount(\PHP_VERSION_ID >= 80100 ? 8 : 7, $s);
     }
 
     public function testNamespaces(): void

@@ -164,7 +164,7 @@ final class CommandsTest extends TestCase
 
             public function __construct(array &$trace)
             {
-                $this->trace = $trace;
+                $this->trace = &$trace;
             }
 
             public function supports(string $kernel): bool
