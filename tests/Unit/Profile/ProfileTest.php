@@ -31,6 +31,8 @@ final class ProfileTest extends TestCase
         self::assertSame('supported', $p->lifecycle('^6.0'));
         self::assertSame('removed', $p->lifecycle('5'));
         self::assertSame('unknown', $p->lifecycle('7.0'));
+        $any = new \Exponential\MultiKernel\Profile\Profile(['versions' => ['*' => 'supported']] + $p->data(), 'x');
+        self::assertSame('supported', $any->lifecycle('3.1'), 'a "*" row covers any version');
         self::assertCount(2, $p->probes());
         self::assertSame(500, $p->p95());
         self::assertSame('pass', $p->lastConformance()['result']);
