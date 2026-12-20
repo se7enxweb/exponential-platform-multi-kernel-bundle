@@ -67,10 +67,12 @@ final class NativeSessionSwitch
             }
         }
         session_name($saved['name']);
-        session_set_cookie_params($saved['cookie']);
+        if (filter_var(ini_get('session.use_cookies'), FILTER_VALIDATE_BOOLEAN)) {
+            session_set_cookie_params($saved['cookie']);
+        }
         session_id($saved['id']);
         // The visitor already holds the platform cookie; do not send it again.
-        session_start(['use_cookies' => 0, 'use_only_cookies' => 0, 'cache_limiter' => '']);
+        session_start(['use_cookies' => 0, 'cache_limiter' => '']);
     }
 
     /**
