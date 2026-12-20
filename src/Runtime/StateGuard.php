@@ -22,14 +22,20 @@ final class StateGuard
     private ?\Closure $enter = null;
     private bool $inside = false;
 
+    /**
+     * @readonly
+     */
+    private bool $restoreSession;
+
     private string $lastLeakedOutput = '';
 
     /**
      * @param (callable(): void)|null $enter called after the snapshot, before the callback: chdir,
      *                                       set the foreign superglobals, timezone, ...
      */
-    public function __construct(?string $workingDirectory = null, ?\Closure $enter = null)
+    public function __construct(?string $workingDirectory = null, ?\Closure $enter = null, bool $restoreSession = true)
     {
+        $this->restoreSession = $restoreSession;
         $this->workingDirectory = $workingDirectory;
         $this->enter = $enter;
     }
@@ -59,7 +65,7 @@ final class StateGuard
 
             return $callback();
         } finally {
-            $this->lastLeakedOutput = $state->restore();
+            $this->lastLeakedOutput = $state->restore($this->restoreSession);
             $this->inside = false;
         }
     }
