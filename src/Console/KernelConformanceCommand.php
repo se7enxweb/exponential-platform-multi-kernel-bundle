@@ -51,7 +51,7 @@ final class KernelConformanceCommand extends Command
             ->setName((string) self::$defaultName)
             ->setDescription((string) self::$defaultDescription)
             ->addArgument('name', InputArgument::REQUIRED, 'A proxied instance')
-            ->addOption('profile', null, InputOption::VALUE_REQUIRED, 'A profile.yaml (default: the installed profile package of the instance\'s kernel)')
+            ->addOption('profile-file', null, InputOption::VALUE_REQUIRED, 'A profile.yaml (default: the installed profile package of the instance\'s kernel; --profile is the framework\'s profiler option)')
             ->addOption('samples', null, InputOption::VALUE_REQUIRED, 'Requests for the p95 check', '20')
             ->addOption('format', null, InputOption::VALUE_REQUIRED, 'text or json', 'text')
             ->addOption('report', null, InputOption::VALUE_REQUIRED, 'Also write the JSON report to this file');
@@ -73,8 +73,8 @@ final class KernelConformanceCommand extends Command
         }
         $loader = new ProfileLoader();
         try {
-            $profile = null !== $input->getOption('profile')
-                ? $loader->load((string) $input->getOption('profile'))
+            $profile = null !== $input->getOption('profile-file')
+                ? $loader->load((string) $input->getOption('profile-file'))
                 : ($loader->installed($this->projectDir)[(string) $instance['kernel']] ?? null);
         } catch (InvalidProfileException $e) {
             $output->writeln('<error>' . $e->getMessage() . '</error>');
@@ -82,7 +82,7 @@ final class KernelConformanceCommand extends Command
             return ExitCode::REFUSED;
         }
         if (null === $profile) {
-            $output->writeln(sprintf('<error>No profile for %s: install se7enxweb/exponential-platform-multi-kernel-profile-%s or pass --profile.</error>', $instance['kernel'], $instance['kernel']));
+            $output->writeln(sprintf('<error>No profile for %s: install se7enxweb/exponential-platform-multi-kernel-profile-%s or pass --profile-file.</error>', $instance['kernel'], $instance['kernel']));
 
             return ExitCode::REFUSED;
         }
