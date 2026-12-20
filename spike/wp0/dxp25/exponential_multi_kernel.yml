@@ -1,0 +1,17 @@
+# WP0: WordPress in-process inside an Exponential Platform 2.5 project (AppKernel, Synergy 3.4).
+exponential_multi_kernel:
+    line: '2.5'
+    routing: { platform_routes_first: false }
+    instances:
+        blog:
+            kernel: wordpress
+            version: '6'
+            mode: in-process
+            root: '%env(MKB_WP_ROOT)%'
+            public_base_url: '%env(MKB_WP_HOME)%'
+            identity: { mode: none }
+            options:
+                table_prefix: wp_blog_
+                constants: { DB_NAME: '%env(MKB_WP_DB_NAME)%', DB_USER: '%env(MKB_WP_DB_USER)%', DB_PASSWORD: '%env(MKB_WP_DB_PASSWORD)%', DB_HOST: '%env(MKB_WP_DB_HOST)%', DB_CHARSET: utf8mb4, DB_COLLATE: '' }
+    routes:
+        blog: { upstream: blog, path: /blog }
