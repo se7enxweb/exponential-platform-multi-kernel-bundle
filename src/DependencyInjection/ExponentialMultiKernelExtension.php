@@ -67,6 +67,7 @@ final class ExponentialMultiKernelExtension extends Extension
         $container->setParameter('exponential_multi_kernel.instance_names', array_keys($config['instances']));
         $container->setParameter('exponential_multi_kernel.routes', $config['routes']);
         $container->setParameter('exponential_multi_kernel.gates', $config['gates']);
+        $container->setParameter('exponential_multi_kernel.extended_versions', $config['extended_versions']);
         $container->setParameter('exponential_multi_kernel.scanner.skip_non_web_files', $config['scanner']['skip_non_web_files']);
 
         $container->registerForAutoconfiguration(KernelFactoryInterface::class)->addTag(self::FACTORY_TAG);
@@ -84,7 +85,7 @@ final class ExponentialMultiKernelExtension extends Extension
             ->setFactory([RouteTable::class, 'fromConfig'])
             ->setArguments(['%exponential_multi_kernel.routes%']);
         $container->register(RouteMatcher::class)->setArguments([new Reference(RouteTable::class)]);
-        $container->register(CompatibilityChecker::class)->setArguments(['%exponential_multi_kernel.gates%']);
+        $container->register(CompatibilityChecker::class)->setArguments(['%exponential_multi_kernel.gates%', '%exponential_multi_kernel.extended_versions%']);
         $container->register(ForwardedHeaders::class)->setArguments([$config['forwarded']['mode'], $config['forwarded']['trusted_proxies']]);
         $container->register(ErrorPageFactory::class)->setArguments([
             $config['error_template'],

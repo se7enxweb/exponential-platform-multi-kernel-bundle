@@ -102,4 +102,13 @@ final class ExtensionTest extends TestCase
         $this->expectExceptionMessage('exponential_multi_kernel.routes.blog.routing');
         self::container(['routes' => ['blog' => ['upstream' => 'legacy', 'path' => '/x', 'routing' => 'sideways']]]);
     }
+
+    public function testExtendedVersionsAreOffByDefaultAndOnlyPreparedOnesAreAccepted(): void
+    {
+        self::assertSame([], self::container([])->getParameter('exponential_multi_kernel.extended_versions'));
+        self::assertSame(['wordpress:7'], self::container(['extended_versions' => ['wordpress:7']])->getParameter('exponential_multi_kernel.extended_versions'));
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('is not a prepared kernel version');
+        self::container(['extended_versions' => ['wordpress:8']]);
+    }
 }

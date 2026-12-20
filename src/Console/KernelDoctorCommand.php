@@ -145,7 +145,7 @@ final class KernelDoctorCommand extends Command
                 }
             }
             if ('proxy' === ($i['mode'] ?? null) && 'fastcgi' === ($i['transport']['type'] ?? 'fastcgi')) {
-                foreach (self::poolPhpFindings((string) $i['kernel'], (string) ($i['version'] ?? '*'), $i['options']['pool_php'] ?? null) as [$level, $message]) {
+                foreach (self::poolPhpFindings((string) $i['kernel'], (string) ($i['version'] ?? '*'), $i['options']['pool_php'] ?? null, '', $this->checker->extendedVersions()) as [$level, $message]) {
                     $report($level, sprintf('Instance "%s": %s', $name, $message));
                 }
             }
@@ -171,7 +171,7 @@ final class KernelDoctorCommand extends Command
      *
      * @return list<array{0: string, 1: string}>
      */
-    public static function poolPhpFindings(string $kernel, string $version, $poolPhp, string $root = ''): array
+    public static function poolPhpFindings(string $kernel, string $version, $poolPhp, string $root = '', array $extended = []): array
     {
         if (null === $poolPhp || '' === $poolPhp) {
             return [['warning', 'no pool_php recorded; kernel:run uses the platform\'s PHP. Fix: exponential:kernel:add ... --reconfigure --pool-php=<version>']];
@@ -184,7 +184,7 @@ final class KernelDoctorCommand extends Command
             $out[] = ['error', sprintf('pool PHP %s is not installed. Fix: install it or --reconfigure --pool-php=<installed version>', $poolPhp)];
         }
         try {
-            $floor = CompatibilityMatrix::kernelVersion($kernel, $version)['php'];
+            $floor = CompatibilityMatrix::kernelVersion($kernel, $version, $extended)['php'];
         } catch (\InvalidArgumentException $e) {
             $floor = null;
         }
