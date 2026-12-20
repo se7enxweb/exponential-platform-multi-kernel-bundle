@@ -144,7 +144,7 @@ final class KernelRemoveCommand extends Command
             $output->writeln('Directory:   ' . $p);
         }
         foreach ($data['outside'] as $p) {
-            $output->writeln('Outside:     ' . $p . ' (outside the project: never touched, remove it by hand)');
+            $output->writeln('Outside:     ' . $p . ' (outside the project: the directory stays; only what a bridge lists below is taken)');
         }
         foreach ($data['shared'] as $p) {
             $output->writeln('Shared:      ' . $p . ' (holds another instance: left alone)');
@@ -323,7 +323,7 @@ final class KernelRemoveCommand extends Command
         $output->writeln($purge ? 'Purge:       the data goes, after a backup' : 'Keep data:   files, tables, pool and Composer packages stay');
         $output->writeln('Steps:');
         foreach ($steps as $i => $step) {
-            $output->writeln(sprintf('  %d. %-7s %s', $i + 1, $step->name, $step->summary));
+            $output->writeln(sprintf('  %d. %-9s %s', $i + 1, $step->name, $step->summary));
         }
         foreach ($context->notes as $note) {
             $output->writeln('Note:        ' . $note);
