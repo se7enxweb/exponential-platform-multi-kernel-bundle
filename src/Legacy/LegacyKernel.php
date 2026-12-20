@@ -60,12 +60,15 @@ final class LegacyKernel implements ForeignKernelInterface
 
     public function runInside(callable $callback): mixed
     {
-        $kernel = ($this->kernel)();
-        if (!\is_object($kernel) || !method_exists($kernel, 'runCallback')) {
-            throw new \LogicException('The legacy bridge\'s kernel has no runCallback().');
-        }
+        $factory = $this->kernel;
 
-        return $this->guard->run(static function () use ($kernel, $callback) {
+        // Building the legacy kernel (first call) changes process state too: it runs inside the guard.
+        return $this->guard->run(static function () use ($factory, $callback) {
+            $kernel = $factory();
+            if (!\is_object($kernel) || !method_exists($kernel, 'runCallback')) {
+                throw new \LogicException('The legacy bridge\'s kernel has no runCallback().');
+            }
+
             return $kernel->runCallback(\Closure::fromCallable($callback));
         });
     }
