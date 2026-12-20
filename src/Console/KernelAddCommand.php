@@ -217,7 +217,7 @@ final class KernelAddCommand extends Command
             // The pool runs the foreign kernel's PHP, which may be newer than the platform's.
             $floor = null;
             try {
-                $floor = CompatibilityMatrix::kernelVersion($kernel, $version)['php'];
+                $floor = $this->checker->kernelFacts($kernel, $version)['php'];
             } catch (UnsupportedKernelException $e) {
             }
             $bridgeOptions['pool-php'] = PhpVersions::choose($floor);
