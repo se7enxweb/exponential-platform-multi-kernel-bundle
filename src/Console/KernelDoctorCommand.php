@@ -54,7 +54,7 @@ final class KernelDoctorCommand extends Command
         }
 
         foreach (AdvisoryDrift::check($this->projectDir . '/composer.json') as $finding) {
-            $report('warning', sprintf('Composer advisory ignore %s (%s): %s. Fix: take the entry from the fork-evidence list (the 2.5 nexus projects), or drop it.', $finding['id'], $finding['kind'], $finding['detail']));
+            $report('warning', sprintf('Composer advisory ignore %s (%s): %s. Fix: keep only entries that name the 7x fork release with the fix; refresh the reference list from the nexus projects.', $finding['id'], $finding['kind'], $finding['detail']));
         }
 
         $section = $this->config->read();
