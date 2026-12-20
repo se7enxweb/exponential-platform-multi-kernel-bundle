@@ -56,7 +56,7 @@ $drupal = static function () use ($autoloader): array {
     $request = Request::create('http://wp0.local/user/login');
     $kernel = DrupalKernel::createFromRequest($request, $autoloader, 'prod');
     $response = $kernel->handle($request);
-    $session = $request->getSession();
+    $session = \Drupal::service('session');
     $session->set('mkb_gate', 'drupal-data');
     $session->save();
     $kernel->terminate($request, $response);
