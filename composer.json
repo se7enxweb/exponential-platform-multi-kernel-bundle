@@ -40,7 +40,8 @@
         "symfony/yaml": "^3.4"
     },
     "require-dev": {
-        "phpunit/phpunit": "^9.6"
+        "phpunit/phpunit": "^9.6",
+        "se7enxweb/synergy": "~3.4.62"
     },
     "suggest": {
         "se7enxweb/exponential-platform-wordpress-bridge": "Adds WordPress 6.x as a kernel (in-process or proxied)"
