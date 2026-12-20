@@ -1,0 +1,60 @@
+{
+    "result": "pass",
+    "profile": "wordpress",
+    "instance": "blog7",
+    "checks": [
+        {
+            "check": "front page",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "front page: correlation id",
+            "ok": true,
+            "detail": "501cd3c1f4c868a825481bb0928f7c54"
+        },
+        {
+            "check": "front page: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "feed",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "feed: correlation id",
+            "ok": true,
+            "detail": "3ac1deda6480ed2ab9e26b253ad8d3b9"
+        },
+        {
+            "check": "feed: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "missing page stays a 404",
+            "ok": true,
+            "detail": "status 404"
+        },
+        {
+            "check": "missing page stays a 404: correlation id",
+            "ok": true,
+            "detail": "300b0c1a5874467c0d3345fe1465c122"
+        },
+        {
+            "check": "missing page stays a 404: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "p95 of 50 requests at most 1000 ms",
+            "ok": true,
+            "detail": "177.8 ms"
+        }
+    ],
+    "p95_ms": 177.8,
+    "upstream_version": "7",
+    "date": "2026-12-20T23:44:39Z"
+}
