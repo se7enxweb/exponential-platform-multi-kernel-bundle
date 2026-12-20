@@ -1,0 +1,86 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://github.com/se7enxweb/exponential-platform-multi-kernel-bundle/profile.schema.json",
+    "title": "Exponential Platform Multi-Kernel Bridge profile (schema 1)",
+    "description": "What the MKB needs to know about one kind of upstream: supported versions, how to reach it, and how to check it (decision 54, MKB-R29 to R32).",
+    "type": "object",
+    "required": ["schema", "name", "kernel", "versions", "transport", "conformance"],
+    "additionalProperties": false,
+    "properties": {
+        "schema": {"const": 1},
+        "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+        "kernel": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+        "description": {"type": "string"},
+        "upstream": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "package": {"type": "string"},
+                "releases": {"type": "string", "description": "Where current releases are listed (a URL)."}
+            }
+        },
+        "versions": {
+            "type": "object",
+            "description": "Upstream version (major or major.minor) => lifecycle state.",
+            "minProperties": 1,
+            "additionalProperties": {"enum": ["supported", "deprecated", "removed"]}
+        },
+        "transport": {
+            "type": "object",
+            "required": ["type"],
+            "additionalProperties": false,
+            "properties": {
+                "type": {"enum": ["fastcgi", "http"]},
+                "script": {"type": "string"},
+                "scripts": {"type": "object", "additionalProperties": {"type": "string"}},
+                "php": {"type": "string", "pattern": "^\\d+\\.\\d+$"}
+            }
+        },
+        "identity": {"enum": ["assertion", "oauth", "none"]},
+        "companion": {"type": "string"},
+        "cookies": {"enum": ["path", "path+prefix"]},
+        "cache_tag_header": {"enum": ["auto", "cache-tag", "surrogate-key", "xkey", "none"]},
+        "asset_prefixes": {"type": "object", "additionalProperties": {"type": "string"}},
+        "conformance": {
+            "type": "object",
+            "required": ["probes"],
+            "additionalProperties": false,
+            "properties": {
+                "probes": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "object",
+                        "required": ["name", "path", "expect"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "name": {"type": "string"},
+                            "method": {"enum": ["GET", "HEAD", "POST"]},
+                            "path": {"type": "string", "pattern": "^/"},
+                            "expect": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "status": {"type": "array", "items": {"type": "integer"}},
+                                    "body_contains": {"type": "string"},
+                                    "header": {"type": "string"}
+                                }
+                            }
+                        }
+                    }
+                },
+                "p95_ms": {"type": "integer", "minimum": 1}
+            }
+        },
+        "last_conformance": {
+            "type": "object",
+            "description": "Written by the profile's weekly CI.",
+            "additionalProperties": false,
+            "properties": {
+                "date": {"type": "string"},
+                "upstream_version": {"type": "string"},
+                "result": {"enum": ["pass", "fail"]}
+            }
+        }
+    }
+}
