@@ -7,6 +7,7 @@ namespace Exponential\MultiKernel\Console;
 use Exponential\MultiKernel\Compatibility\CompatibilityChecker;
 use Exponential\MultiKernel\Compatibility\ModeRefusedException;
 use Exponential\MultiKernel\Compatibility\UnsupportedKernelException;
+use Exponential\MultiKernel\Doctor\BundledVersions;
 use Exponential\MultiKernel\Doctor\PrincipleCheck;
 use Exponential\MultiKernel\Doctor\RouteLint;
 use Exponential\MultiKernel\Routing\InvalidRouteTableException;
@@ -82,6 +83,15 @@ final class KernelDoctorCommand extends Command
                     $i['kernel'],
                     $name,
                 ));
+            }
+            if ('in-process' === ($i['mode'] ?? null) && !empty($i['root'])) {
+                foreach (BundledVersions::compare((string) $i['kernel'], (string) $i['root'], $this->projectDir . '/vendor/composer/installed.json') as $row) {
+                    if ('different-major' === $row['status']) {
+                        $report('warning', sprintf('Instance "%s" ships %s %s, but the platform\'s %s is the copy that loads (bundled library). Check that %s works with it, or run it in proxy mode.', $name, $row['package'], $row['bundled'], $row['platform'], $i['kernel']));
+                    } elseif ($output->isVerbose()) {
+                        $output->writeln(sprintf('INFO  Instance "%s": bundled %s %s, platform %s (%s).', $name, $row['package'], $row['bundled'], $row['platform'], $row['status']));
+                    }
+                }
             }
             if ('proxy' === ($i['mode'] ?? null) && 'assertion' === ($i['identity']['mode'] ?? 'assertion') && empty($i['identity']['keys'])) {
                 $report('error', sprintf('Instance "%s" signs identities but has no keys. Fix: set identity.keys to an expSecrets or env reference.', $name));
