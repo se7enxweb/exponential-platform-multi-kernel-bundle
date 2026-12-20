@@ -61,6 +61,7 @@ final class ExponentialMultiKernelExtension extends Extension
         RouteTable::fromConfig($config['routes'], array_merge(array_keys($config['instances']), ['legacy']));
 
         $container->setParameter('exponential_multi_kernel.line', $config['line']);
+        $container->setParameter('exponential_multi_kernel.legacy', $config['legacy']);
         $container->setParameter('exponential_multi_kernel.instance_names', array_keys($config['instances']));
         $container->setParameter('exponential_multi_kernel.routes', $config['routes']);
         $container->setParameter('exponential_multi_kernel.gates', $config['gates']);
@@ -123,12 +124,12 @@ final class ExponentialMultiKernelExtension extends Extension
         $container->register(PlanWriter::class)->setArguments(['%kernel.project_dir%/var/multi-kernel/plans']);
 
         $commands = [
-            RouteListCommand::class => [new Reference(ConfigFile::class)],
+            RouteListCommand::class => [new Reference(ConfigFile::class), '%' . \Exponential\MultiKernel\Legacy\LegacyAdapterPass::PARAMETER . '%'],
             RouteMatchCommand::class => [new Reference(ConfigFile::class)],
             RouteAddCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class)],
             RouteRemoveCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class)],
             RouteExportCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class)],
-            KernelListCommand::class => [new Reference(ConfigFile::class)],
+            KernelListCommand::class => [new Reference(ConfigFile::class), '%' . \Exponential\MultiKernel\Legacy\LegacyAdapterPass::PARAMETER . '%'],
             KernelAddCommand::class => [
                 new Reference(ConfigFile::class),
                 new Reference(PlanWriter::class),

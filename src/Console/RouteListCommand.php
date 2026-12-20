@@ -25,9 +25,15 @@ final class RouteListCommand extends Command
      * @readonly
      */
     private ConfigFile $config;
-    public function __construct(ConfigFile $config)
+    /**
+     * @readonly
+     */
+    private bool $legacy;
+
+    public function __construct(ConfigFile $config, bool $legacy = false)
     {
         $this->config = $config;
+        $this->legacy = $legacy;
         parent::__construct();
     }
     protected function configure(): void
@@ -64,6 +70,11 @@ final class RouteListCommand extends Command
                 'routing' => $r->routing,
             ];
         }
+        if ($this->legacy) {
+            // Legacy answers through the legacy bridge's fallback router, after every route here.
+            $rows[] = ['name' => '(legacy fallback)', 'priority' => -255, 'match' => '* (catch-all of the platform router)', 'upstream' => 'legacy', 'kernel' => 'legacy', 'mode' => 'in-process', 'routing' => 'platform'];
+        }
+
 
         switch ($input->getOption('format')) {
             case 'json':
