@@ -46,7 +46,7 @@ final class AdvisoryDrift
         }
         foreach ($policy + $audit as $id => $text) {
             if (!isset($evidence[$id])) {
-                $documented = (bool) preg_match('/Fixed in se7enxweb\/[A-Za-z0-9._-]+ v?\d/', $text);
+                $documented = (bool) preg_match(AdvisoryReference::EVIDENCE, $text);
                 $findings[] = $documented
                     ? ['kind' => 'not-in-reference', 'id' => $id, 'detail' => 'names its fork release but is missing from the reference list: ' . substr($text, 0, 120)]
                     : ['kind' => 'undocumented', 'id' => $id, 'detail' => 'not in the fork-evidence list: ' . substr($text, 0, 120)];
