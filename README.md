@@ -20,6 +20,16 @@ composer require se7enxweb/exponential-platform-multi-kernel-bundle:^6.0
 bin/console exponential:kernel:add wordpress --path=/blog --dry-run
 ```
 
+## Branches
+
+| Branch | Platform line | Symfony (Synergy) | PHP | Notes |
+|---|---|---|---|---|
+| `6.x` | DXP 6.x | 8.2 | 8.4+ | reference implementation |
+| `5.x` | DXP 5.x | 7.4 | 8.3+ | same code |
+| `4.x` | DXP 4.6 | 5.4 | 7.4 to 8.5 | made from `5.x` with `tools/downgrade/rector.php` |
+| `3.x` | DXP 3.3 | 5.4 | 8.0+ | same code as `4.x` |
+| `2.x` | DXP 2.5 | 3.4 | 7.4+ | no Flex: `vendor/bin/mkb-install`, see that branch's `docs/no-flex.md` |
+
 ## What is in it
 
 | Area | Classes |
