@@ -73,8 +73,29 @@ A full DXP 6.x vendor tree scans in 23 s; WordPress in 4 s.
 
 The plan's expected clashes are confirmed (`__()`, `site_url()`). Two are new: `base_path()` and
 `abort()`. The `abort()` case is a false positive at web runtime: the file is a CLI script that
-is never loaded by the legacy kernel in a web request. The scanner needs a per-profile list of
-files that never load at runtime (owner decision 3 below).
+is never loaded by the legacy kernel in a web request.
+
+**Non-web files (default on, pending owner confirmation).** The scanner now skips, per kernel, the
+files that never load in a web request (`Scanner\NonWebFiles`; config
+`exponential_multi_kernel.scanner.skip_non_web_files: true`, `mkb-scan --all-files` to include them):
+
+| Kernel | Skipped |
+|---|---|
+| legacy | `bin/*`, `update/*`, `kernel/private/classes/commands/*`, `ezpm.php`, `runcronjobs.php` (554 files) |
+| wordpress | `wp-admin/includes/noop.php`, `wp-admin/load-scripts.php`, `wp-admin/load-styles.php` (3 files) |
+| drupal | `scripts/*`, `core/scripts/*` (5 files) |
+| codeigniter | `spark` |
+
+With the list, legacy + Laravel has no clash; every other result is unchanged
+(`results/pairs-web-files.txt`; the earlier run is `results/pairs-all-files.txt`). WordPress + Laravel
+still clashes, on `__()` in `wp-includes/l10n.php`.
+
+**Scanning whole vendor trees is not meaningful for in-process pairs.** An in-process kernel lives in
+the platform's Composer project, where Composer keeps one copy of each package, so only the
+kernel's own code is compared. Two cases need a profile rule rather than a scan: DXP 6.x + the full
+Laravel vendor reports 1,524 "fatal" classes that are the same Composer packages, and CodeIgniter
+ships its own copy of `psr/log` under `ThirdParty/` (8 classes), which its autoloader only uses when
+the class is not loaded yet. Open: a per-profile "bundled third-party, autoload only" list.
 
 ## 3. WordPress in-process on the 6.x line
 
@@ -111,21 +132,60 @@ files that never load at runtime (owner decision 3 below).
 - WordPress front page through FastCGI, 100 requests: p50 244 ms, p95 329 ms. This is WordPress's
   own render time on the build host (its database in a container), not the hop.
 
+## 4b. Runtime gates (2026-12-20, second session)
+
+Raw: `results/gates/`. Scripts: `spike/wp0/laravel13-on-6x/`, `spike/wp0/symfony8-on-6x/`,
+`spike/wp0/drupal11-session-on-5x/`.
+
+**Laravel 13 on 6.x, in-process: PASSED (11/11).** `laravel/framework` 13.48.0 added to the DXP 6.x
+project (Synergy 8.2.5, 27 packages, no second Symfony). The DXP kernel booted, then a Laravel 13
+app (its own `bootstrap/app.php`, routes and storage) served requests in the same process inside the
+`StateGuard`: 83 ms for the first request, 3.6 ms for the second on the same app; Laravel's own
+`XSRF-TOKEN` and `laravel_session` cookies; `__()` resolved to Laravel's helper; a Laravel exception
+stayed a Laravel 500; the platform state fingerprint was identical after every request; the DXP
+kernel stayed usable. For the bridge: Laravel's env (APP_KEY, APP_ENV ...) must only be set inside
+the guard, since the platform uses the same names, and Laravel's exception bootstrapper registers a
+shutdown function that would also handle the platform's fatals, so the bridge calls
+`HandleExceptions::flushState()` after each request.
+
+**Symfony 8 app on 6.x, in-process: PASSED (10/10).** A separate Symfony 8 application kernel
+(MicroKernelTrait, its own routes, container and session name) next to the DXP kernel: 200 in
+23 ms warm, 1.3 ms for the second request; separate compiled container classes; the same Synergy
+classes; app 404s stay the app's; a reset (shutdown and boot) gives a fresh container. Rule found:
+every operation on the foreign kernel, its shutdown included, must run inside the guard; a
+shutdown outside it changed the platform's `$_SESSION`.
+
+**Drupal 11 session on 5.x: PASSED with the session switch (9/9); FAILS without it (4/9).** Drupal
+11.5.1 in a Composer project switched to Synergy 7.4.29 (the 5.x Symfony), installed with drush on
+MariaDB, run under a web SAPI (Drupal never starts a session on the command line), next to a
+platform session opened by Synergy's `NativeSessionStorage`.
+- Without isolation Drupal takes over the platform's native session: it writes its data into the
+  platform session (`eZSESSID`), closes it, and stores nothing in its own `sessions` table. This
+  breaks MKB-R14.
+- With the bundle's new `Runtime\NativeSessionSwitch` (close the platform session, let Drupal open
+  `SESS<hash>`, close it, reopen the platform session with the same id and save handler) Drupal
+  stores its session in its own table under its own name and id, and the platform session keeps
+  its id and data untouched.
+So the gate passes for in-process Drupal 11 on 5.x, on the condition that the Drupal bridge always
+runs Drupal inside the session switch.
+
 ## 5. Matrix changes proposed by WP0
 
 | Cell | Plan | WP0 |
 |---|---|---|
-| CodeIgniter 4 on 2.5 | IP if PHP >= 8.1 | PX (no supported release resolves) |
-| Drupal 10, all lines | PX | PX confirmed (3.3/4.6 only resolve to a 2022 pre-release) |
-| Laravel 11/12/13 on 5.x, 13 on 6.x | IP\* | resolution half passed; runtime half open |
-| Drupal 11 on 5.x | IP\* | resolution passed; session half open |
-| Symfony app 7 on 5.x, 8 on 6.x | IP\* | resolution passed; bundle and reset half open |
+| CodeIgniter 4 on 2.5 | IP if PHP >= 8.1 | PX (no supported release resolves); now in the matrix as proxy-only |
+| Drupal 10, all lines | PX | PX confirmed (3.3/4.6 only resolve to a 2022 pre-release); now marked proxy-only |
+| Laravel 13 on 6.x | IP\* | **IP**: resolution and runtime gate passed |
+| Laravel 11/12/13 on 5.x | IP\* | resolution passed; runtime gate to repeat on 5.x |
+| Drupal 11 on 5.x | IP\* | **IP with the session switch**: resolution and session gate passed |
+| Symfony app 8 on 6.x | IP\* | **IP**: resolution and runtime gate passed |
+| Symfony app 7 on 5.x | IP\* | resolution passed; runtime gate to repeat on 5.x |
 | Joomla 6 on 5.x | IP\* | not probed; PX until a probe exists |
 
 ## 6. Still open in WP0
 
 1. WordPress in-process on 2.5, 3.3, 4.6 and 5.x (the bridge has only a 6.x branch so far).
-2. Runtime gates: Laravel boot and request in-process on 5.x/6.x, the Drupal 11 session, Symfony
-   app bundle sharing, Joomla.
+2. Runtime gates still open: Laravel and Symfony 7 apps on 5.x, Joomla. The gates passed so far are
+   not yet set in the bundle's default `gates:` configuration; that waits for the owner.
 3. Internal HTTP transport timing (MKB-R05: p95 <= 25 ms).
 4. Velocity and FrankenPHP worker mode: proxy only until a proven `reset()`.

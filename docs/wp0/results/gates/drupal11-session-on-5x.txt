@@ -1,0 +1,20 @@
+PASS platform session open (Synergy 7.4.29): platformsesse0f6d88a1034
+PASS Drupal 11 /user/login in-process: 200
+FAIL Drupal used its own session name: eZSESSID
+FAIL Drupal session id differs from the platform's: platformsesse0f6d88a1034
+FAIL Drupal stored its session in its own table: 0
+FAIL platform session still open
+PASS platform session name and id unchanged: eZSESSID platformsesse0f6d88a1034
+FAIL platform session data intact and stored: 161 bytes
+PASS platform state restored
+GATE FAILED (naive): 4 of 9 checks passed
+PASS platform session open (Synergy 7.4.29): platformsess5684af899854
+PASS Drupal 11 /user/login in-process: 200
+PASS Drupal used its own session name: SESS03cb51ba5980bee6c254a83e934545b7
+PASS Drupal session id differs from the platform's: 7c9874539d3886d193c131a9d20b7012
+PASS Drupal stored its session in its own table: 1
+PASS platform session still open
+PASS platform session name and id unchanged: eZSESSID platformsess5684af899854
+PASS platform session data intact and stored: 127 bytes
+PASS platform state restored
+GATE PASSED (switch): 9 of 9 checks passed

@@ -1,0 +1,11 @@
+PASS DXP 6.x kernel boots: ContainerAx1FLzZ\App_KernelProdContainer
+PASS Symfony 8 app request in-process: 200, 19.6 ms, Symfony 8.2.5
+PASS separate container classes: Container50UJJNG\MkbGateApp_GateKernelProdContainer vs ContainerAx1FLzZ\App_KernelProdContainer
+PASS same Symfony as the platform (Synergy)
+PASS platform state restored
+PASS second request on the same app kernel: 1.0 ms, count 2
+PASS app 404 stays the app's
+PASS app kernel shutdown and reboot gives a fresh container
+PASS DXP kernel still usable
+PASS platform state restored at the end
+GATE PASSED: 10 of 10 checks passed

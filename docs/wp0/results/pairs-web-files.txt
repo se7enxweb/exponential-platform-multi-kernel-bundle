@@ -1,0 +1,16 @@
+legacy + wordpress                 exit 0  legacy (older) vs wordpress (newer): 0 fatal, 0 shadow, 2 benign
+legacy + laravel-framework         exit 0  legacy (older) vs laravel-framework (newer): 0 fatal, 0 shadow, 0 benign
+legacy + drupal-core               exit 0  legacy (older) vs drupal-core (newer): 0 fatal, 0 shadow, 0 benign
+legacy + codeigniter               exit 0  legacy (older) vs codeigniter (newer): 0 fatal, 0 shadow, 1 benign
+dxp6 + wordpress                   exit 0  dxp6 (older) vs wordpress (newer): 0 fatal, 0 shadow, 11 benign
+dxp6 + legacy                      exit 0  dxp6 (older) vs legacy (newer): 0 fatal, 0 shadow, 1 benign
+wordpress + drupal-core            exit 0  wordpress (older) vs drupal-core (newer): 0 fatal, 0 shadow, 0 benign
+wordpress + laravel-framework      exit 6  wordpress (older) vs laravel-framework (newer): 0 fatal, 1 shadow, 0 benign
+wordpress + laravel                exit 6  wordpress (older) vs laravel (newer): 0 fatal, 1 shadow, 11 benign
+wordpress + codeigniter            exit 6  wordpress (older) vs codeigniter (newer): 0 fatal, 1 shadow, 0 benign
+laravel-framework + codeigniter    exit 0  laravel-framework (older) vs codeigniter (newer): 0 fatal, 0 shadow, 17 benign
+drupal-core + laravel-framework    exit 6  drupal-core (older) vs laravel-framework (newer): 0 fatal, 1 shadow, 0 benign
+dxp6 + laravel-framework           exit 0  dxp6 (older) vs laravel-framework (newer): 0 fatal, 0 shadow, 0 benign
+dxp6 + laravel                     exit 6  dxp6 (older) vs laravel (newer): 1524 fatal, 33 shadow, 139 benign
+dxp6 + drupal-core                 exit 0  dxp6 (older) vs drupal-core (newer): 0 fatal, 0 shadow, 0 benign
+dxp6 + codeigniter                 exit 6  dxp6 (older) vs codeigniter (newer): 8 fatal, 0 shadow, 2 benign
