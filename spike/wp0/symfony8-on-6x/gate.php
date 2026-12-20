@@ -51,8 +51,10 @@ $check('second request on the same app kernel', 200 === $s2 && 2 === ($j2['count
 [$s3] = $guard->run(static fn () => $handle('/sf/missing'));
 $check('app 404 stays the app\'s', 404 === $s3);
 
-$app->reset();
-$check('app kernel reset() runs', true);
+// The reset a persistent worker needs: shut the app kernel down and boot it again.
+$app->shutdown();
+[$s4, $j4] = $guard->run(static fn () => $handle('/sf/hello'));
+$check('app kernel shutdown and reboot gives a fresh container', 200 === $s4 && 1 === ($j4['count'] ?? 0));
 $check('DXP kernel still usable', null !== $dxp->getContainer()->get('event_dispatcher'));
 $check('platform state restored at the end', $before === GlobalState::capture()->fingerprint());
 
