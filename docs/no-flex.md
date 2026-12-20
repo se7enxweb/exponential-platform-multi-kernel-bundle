@@ -60,3 +60,10 @@ steps above are the documented manual path.
 - Process: `isTtySupported()` only where it exists; Yaml: `DUMP_EMPTY_ARRAY_AS_SEQUENCE` only where
   it exists.
 - PHP 7.4 syntax, as on the `4.x` branch it is made from.
+
+## Composer audit on this branch
+
+Composer 2.9 refuses Symfony 3.4 packages because of published advisories, including the names
+Synergy 3.4 replaces. The 2.5 line runs on Synergy 3.4, which carries the fixes, so this branch's own
+`composer.json` sets `audit.block-insecure: false` for its development install (tests and CI), the
+same policy the 2.5 platform projects use. It does not change any site's Composer settings.

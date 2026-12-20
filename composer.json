@@ -62,7 +62,10 @@
     ],
     "config": {
         "sort-packages": true,
-        "allow-plugins": false
+        "allow-plugins": false,
+        "audit": {
+            "block-insecure": false
+        }
     },
     "extra": {
         "branch-alias": {
