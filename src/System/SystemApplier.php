@@ -15,7 +15,9 @@ use Exponential\MultiKernel\Add\AddStep;
  *    (refused when a file there was not written by these commands);
  * 2. run the master's config test (`php-fpm -t -y <master config>`): a failing test restores the
  *    previous file before anything is reloaded;
- * 3. reload the master gracefully (`systemctl reload <service>`), never restart it.
+ * 3. reload the master gracefully (`systemctl reload <service>`), never restart it, and wait until
+ *    the service is active and the pool's socket exists: `systemctl reload` returns before PHP-FPM
+ *    has read its configuration again, so a reload that fails later is caught here and undone.
  */
 final class SystemApplier
 {
@@ -24,6 +26,7 @@ final class SystemApplier
     public function __construct(
         private readonly CommandRunnerInterface $commands,
         private readonly string $root = '',
+        private readonly int $waitSeconds = 10,
     ) {
     }
 
@@ -51,6 +54,9 @@ final class SystemApplier
         $commands = $this->commands;
         $test = [$layout->binary, '-t', '-y', $layout->masterConfig];
         $reload = ['systemctl', 'reload', $layout->service];
+        $service = $layout->service;
+        $socketFile = $this->root . $socket;
+        $wait = $this->waitSeconds;
         $restore = static function () use ($real, $previous): void {
             if (null === $previous) {
                 @unlink($real);
@@ -64,7 +70,7 @@ final class SystemApplier
                 'system',
                 sprintf('install %s, test with %s, then %s', $target, implode(' ', $test), implode(' ', $reload)),
                 ['layout' => $layout->family, 'copy' => [$source => $target], 'test' => implode(' ', $test), 'reload' => implode(' ', $reload), 'replaces' => null !== $previous],
-                static function () use ($source, $real, $commands, $test, $reload, $restore): void {
+                static function () use ($source, $real, $commands, $test, $reload, $restore, $service, $socketFile, $wait): void {
                     // The pool is written by an earlier step of the same run.
                     if (!is_file($source) || !str_starts_with((string) file_get_contents($source), self::MARKER)) {
                         throw new \RuntimeException(sprintf('Generated pool %s is missing.', $source));
@@ -78,10 +84,10 @@ final class SystemApplier
                         throw new \RuntimeException('PHP-FPM config test failed, the previous pool file is back: ' . $result['output']);
                     }
                     $result = $commands->run($reload);
-                    if (0 !== $result['code']) {
+                    if (0 !== $result['code'] || !self::waitForPool($commands, $service, $socketFile, $wait)) {
                         $restore();
                         $commands->run($reload);
-                        throw new \RuntimeException('PHP-FPM reload failed, the previous pool file is back: ' . $result['output']);
+                        throw new \RuntimeException('PHP-FPM did not come back with the pool after the reload; the previous pool file is back: ' . $result['output']);
                     }
                 },
                 static function () use ($restore, $commands, $reload): void {
@@ -90,5 +96,19 @@ final class SystemApplier
                 },
             ),
         ];
+    }
+
+    /** Polls until the service is active and the pool's socket exists, at most $seconds seconds. */
+    private static function waitForPool(CommandRunnerInterface $commands, string $service, string $socket, int $seconds): bool
+    {
+        $deadline = microtime(true) + max(0, $seconds);
+        do {
+            if (0 === $commands->run(['systemctl', 'is-active', '--quiet', $service])['code'] && file_exists($socket)) {
+                return true;
+            }
+            usleep(250000);
+        } while (microtime(true) < $deadline);
+
+        return false;
     }
 }
