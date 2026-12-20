@@ -127,4 +127,44 @@ final class SystemApplierTest extends TestCase
         $this->expectExceptionMessage('Socket directory /run/php/x does not exist');
         $this->applier()->poolSteps($this->source, 'exp-mk-site-other', '/run/php/x/s.sock', '8.4');
     }
+
+    public function testPoolRemovalMovesTheFileToTheBackupAndUndoes(): void
+    {
+        copy($this->source, $this->target());
+        $backup = $this->root . '/project/var/multi-kernel/backup/x';
+        self::assertSame([], $this->applier()->poolRemoveSteps('exp-mk-site-none', '8.4', $backup), 'no pool file, no step');
+        self::assertSame([], $this->applier()->poolRemoveSteps('exp-mk-site-blog', '7.1', $backup), 'no such PHP, no step');
+
+        $steps = $this->applier()->poolRemoveSteps('exp-mk-site-blog', '8.4', $backup);
+        $steps[] = new \Exponential\MultiKernel\Add\AddStep('tables', 'fails', [], static function (): void {
+            throw new \RuntimeException('later failure');
+        });
+        $result = (new StepRunner())->run($steps);
+        self::assertTrue($result->rollbackComplete);
+        self::assertFileExists($this->target(), 'the pool is back after the rollback');
+        self::assertContains('/opt/plesk/php/8.4/sbin/php-fpm -t -y /opt/plesk/php/8.4/etc/php-fpm.conf', $this->ran);
+
+        $result = (new StepRunner())->run($this->applier()->poolRemoveSteps('exp-mk-site-blog', '8.4', $backup));
+        self::assertTrue($result->ok);
+        self::assertFileDoesNotExist($this->target());
+        self::assertFileExists($backup . '/system/exp-mk-site-blog.conf');
+        self::assertSame('systemctl reload plesk-php84-fpm', end($this->ran));
+    }
+
+    public function testPoolRemovalKeepsThePoolWhenTheConfigTestFails(): void
+    {
+        copy($this->source, $this->target());
+        $this->testCode = 1;
+        $result = (new StepRunner())->run($this->applier()->poolRemoveSteps('exp-mk-site-blog', '8.4', $this->root . '/b'));
+        self::assertFalse($result->ok);
+        self::assertFileExists($this->target());
+        self::assertNotContains('systemctl reload plesk-php84-fpm', $this->ran);
+    }
+
+    public function testPoolRemovalLeavesForeignFilesAlone(): void
+    {
+        file_put_contents($this->target(), "[someone-else]\n");
+        $this->expectExceptionMessage('was not written by exponential:kernel:add');
+        $this->applier()->poolRemoveSteps('exp-mk-site-blog', '8.4', $this->root . '/b');
+    }
 }
