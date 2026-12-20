@@ -9,6 +9,7 @@ use Exponential\MultiKernel\Compatibility\ModeRefusedException;
 use Exponential\MultiKernel\Compatibility\UnsupportedKernelException;
 use Exponential\MultiKernel\Compatibility\CompatibilityMatrix;
 use Exponential\MultiKernel\Doctor\AdvisoryDrift;
+use Exponential\MultiKernel\Doctor\AdvisoryReference;
 use Exponential\MultiKernel\Doctor\BundledVersions;
 use Exponential\MultiKernel\Run\PhpBinary;
 use Exponential\MultiKernel\Doctor\PrincipleCheck;
@@ -53,8 +54,8 @@ final class KernelDoctorCommand extends Command
             $report('error', sprintf('Platform package %s requires %s. No platform package may require a foreign kernel, the bundle or a bridge.', $package, implode(', ', $violations)));
         }
 
-        foreach (AdvisoryDrift::check($this->projectDir . '/composer.json') as $finding) {
-            $report('warning', sprintf('Composer advisory ignore %s (%s): %s. Fix: keep only entries that name the 7x fork release with the fix; refresh the reference list from the nexus projects.', $finding['id'], $finding['kind'], $finding['detail']));
+        foreach (AdvisoryDrift::check($this->projectDir . '/composer.json', AdvisoryReference::effective($this->projectDir)) as $finding) {
+            $report('warning', sprintf('Composer advisory ignore %s (%s): %s. Fix: keep only entries that name the 7x fork release with the fix; refresh the reference list from the nexus projects (exponential:kernel:advisories:refresh).', $finding['id'], $finding['kind'], $finding['detail']));
         }
 
         $section = $this->config->read();
