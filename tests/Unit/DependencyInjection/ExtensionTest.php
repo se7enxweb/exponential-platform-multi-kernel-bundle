@@ -74,8 +74,11 @@ final class ExtensionTest extends TestCase
             'transport' => ['address' => 'tcp://127.0.0.1:9000', 'script_filename' => '/srv/x/index.php'],
             'identity' => ['keys' => '%env(json:' . $env . ')%'],
         ];
-        $c = self::container(['instances' => ['broken' => $proxy('MKB_TEST_BROKEN_KEYS'), 'good' => $proxy('MKB_TEST_GOOD_KEYS')]]);
-        $registry = $c->get(InstanceRegistry::class);
+        // A dumped container, as in production: env references resolve when a service is built.
+        $builder = self::container(['instances' => ['broken' => $proxy('MKB_TEST_BROKEN_KEYS'), 'good' => $proxy('MKB_TEST_GOOD_KEYS')]]);
+        $class = 'MkbDumpedContainer' . bin2hex(random_bytes(4));
+        eval('?>' . (new \Symfony\Component\DependencyInjection\Dumper\PhpDumper($builder))->dump(['class' => $class]));
+        $registry = (new $class())->get(InstanceRegistry::class);
         self::assertInstanceOf(ProxyKernel::class, $registry->get('good'));
         try {
             $registry->get('broken');
