@@ -122,6 +122,13 @@ of the instance's own, are never touched. A failing step undoes the ones before 
 `--refuse-if-data` changes nothing and exits 2 while any of the instance's directories or tables
 exist.
 
+Bridges add what only they know (`Remove\RemoveStepProviderInterface`): WordPress with
+`--db-mode=separate`, Laravel (`.env`), Drupal (`EXP_MKB_<NAME>_DB_URL`) and Joomla
+(`configuration.php`) purge the tables of the instance's own database, dumped into the backup
+first, and take their companion out of a root outside the project. The platform's own database is
+never emptied. A purge also moves the instance's generated pool file and signing keys
+(`var/multi-kernel/system/<name>/`, `var/multi-kernel/secrets/<name>-*`) into the backup.
+
 `--kernel-version` stands for the planned `--version`, which the Symfony console reserves for itself.
 Exit codes: 0 OK, 1 error, 2 refused (nothing changed), 3 rolled back, 4 rollback incomplete,
 5 warnings.

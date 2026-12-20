@@ -67,3 +67,6 @@ Nothing is released yet. The first release of this branch will be `6.0.0.0`.
 - Added: WordPress 7 and Drupal 12 prepared in the compatibility matrix and off:
   `exponential_multi_kernel.extended_versions` (empty) names the prepared entries the owner enables
   when decision 11 is widened.
+- Added: Bridge steps for `kernel:remove --purge` (`RemoveStepProviderInterface`, `OwnDatabase`,
+  `MoveIntoBackup`): an instance's own database and a companion outside the project, backed up first
+  and undone on failure; the generated pool file and signing keys move into the backup too.
