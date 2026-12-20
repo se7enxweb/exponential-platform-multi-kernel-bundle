@@ -20,10 +20,12 @@ final class TreeScanner
     /**
      * @param list<string> $excludes       directory names skipped anywhere in the tree
      * @param list<string> $skipPatterns   files skipped by relative path, see {@see NonWebFiles}
+     * @param list<string> $bundledPatterns autoload-only third-party copies, see {@see BundledLibraries}
      */
     public function __construct(
         private readonly array $excludes = self::DEFAULT_EXCLUDES,
         private readonly array $skipPatterns = [],
+        private readonly array $bundledPatterns = [],
     ) {
         $this->extractor = new SymbolExtractor();
     }
@@ -81,8 +83,9 @@ final class TreeScanner
             return;
         }
         $set->countFile();
+        $bundled = [] !== $this->bundledPatterns && NonWebFiles::matches($this->bundledPatterns, $relative);
         foreach ($this->extractor->extract($code, $relative) as $symbol) {
-            $set->add($symbol);
+            $set->add($bundled && Symbol::CLASS_LIKE === $symbol->kind ? $symbol->withBundled(true) : $symbol);
         }
     }
 }

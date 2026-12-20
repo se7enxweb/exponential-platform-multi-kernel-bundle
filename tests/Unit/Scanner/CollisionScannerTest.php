@@ -103,7 +103,7 @@ final class CollisionScannerTest extends TestCase
         $report = (new CollisionScanner())->compare($older, $newer);
         self::assertTrue($report->hasClash());
         self::assertSame('laravel', $report->proxyCandidate());
-        self::assertSame([Collision::FATAL => 1, Collision::SHADOW => 1, Collision::BENIGN => 1], $report->counts());
+        self::assertSame([Collision::FATAL => 1, Collision::SHADOW => 1, Collision::BUNDLED => 0, Collision::BENIGN => 1], $report->counts());
         self::assertSame(Collision::FATAL, $report->collisions[0]->severity, 'fatal sorts first');
     }
 
@@ -147,5 +147,24 @@ final class CollisionScannerTest extends TestCase
         self::assertFalse(\Exponential\MultiKernel\Scanner\NonWebFiles::matches($p, 'wp-includes/l10n.php'));
         self::assertTrue(\Exponential\MultiKernel\Scanner\NonWebFiles::matches(\Exponential\MultiKernel\Scanner\NonWebFiles::patterns('legacy'), 'kernel/private/classes/commands/dfscleanup.php'));
         self::assertSame([], \Exponential\MultiKernel\Scanner\NonWebFiles::patterns(null));
+    }
+
+    public function testBundledLibraryClassesAreNotAClash(): void
+    {
+        $root = sys_get_temp_dir() . '/mkb-bundled-' . bin2hex(random_bytes(4));
+        mkdir($root . '/ThirdParty/PSR/Log', 0777, true);
+        file_put_contents($root . '/ThirdParty/PSR/Log/LoggerInterface.php', "<?php\nnamespace Psr\\Log;\ninterface LoggerInterface {}\n");
+        file_put_contents($root . '/ThirdParty/helpers.php', "<?php\nfunction dd() {}\n");
+        $ci = (new TreeScanner(TreeScanner::DEFAULT_EXCLUDES, [], \Exponential\MultiKernel\Scanner\BundledLibraries::patterns('codeigniter')))->scan('codeigniter', [$root]);
+        self::assertTrue($ci->get('class:psr\\log\\loggerinterface')->bundled);
+        self::assertFalse($ci->get('function:dd')->bundled, 'functions load eagerly; they are never "bundled"');
+
+        $platform = new SymbolSet('dxp');
+        $platform->add(new Symbol(Symbol::CLASS_LIKE, 'Psr\\Log\\LoggerInterface', 'psr/log/src/LoggerInterface.php', 20, false));
+        $report = (new CollisionScanner())->compare($platform, $ci);
+        self::assertSame(Collision::BUNDLED, $report->collisions[0]->severity);
+        self::assertFalse($report->hasClash());
+        self::assertTrue(SymbolSet::fromJson($ci->toJson())->get('class:psr\\log\\loggerinterface')->bundled);
+        (new \Symfony\Component\Filesystem\Filesystem())->remove($root);
     }
 }

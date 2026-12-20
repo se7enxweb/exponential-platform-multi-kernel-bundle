@@ -15,6 +15,7 @@
 
 declare(strict_types=1);
 
+use Exponential\MultiKernel\Scanner\BundledLibraries;
 use Exponential\MultiKernel\Scanner\CollisionScanner;
 use Exponential\MultiKernel\Scanner\NonWebFiles;
 use Exponential\MultiKernel\Scanner\SymbolSet;
@@ -42,7 +43,7 @@ $command = $args[0] ?? '';
 if ('symbols' === $command && count($args) >= 4) {
     $start = microtime(true);
     $kernel ??= explode('-', $args[1])[0];
-    $set = (new TreeScanner(TreeScanner::DEFAULT_EXCLUDES, $allFiles ? [] : NonWebFiles::patterns($kernel)))->scan($args[1], array_slice($args, 3));
+    $set = (new TreeScanner(TreeScanner::DEFAULT_EXCLUDES, $allFiles ? [] : NonWebFiles::patterns($kernel), BundledLibraries::patterns($kernel)))->scan($args[1], array_slice($args, 3));
     file_put_contents($args[2], $set->toJson());
     $c = $set->counts();
     fprintf(STDOUT, "%s: %d files (%d non-web skipped), %d functions, %d classes, %d constants (%.1fs)\n", $set->label, $set->files(), $set->skipped(), $c['function'], $c['class'], $c['constant'], microtime(true) - $start);
@@ -57,7 +58,7 @@ if ('compare' === $command && count($args) === 3) {
         echo json_encode($report->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE), "\n";
     } else {
         $c = $report->counts();
-        printf("%s (older) vs %s (newer): %d fatal, %d shadow, %d benign\n", $older->label, $newer->label, $c['fatal'], $c['shadow'], $c['benign']);
+        printf("%s (older) vs %s (newer): %d fatal, %d shadow, %d bundled, %d benign\n", $older->label, $newer->label, $c['fatal'], $c['shadow'], $c['bundled'], $c['benign']);
         foreach ($report->collisions as $col) {
             if (!$col->isClash()) {
                 continue;

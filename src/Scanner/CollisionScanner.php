@@ -11,6 +11,8 @@ namespace Exponential\MultiKernel\Scanner;
  * - fatal:   both declare it unguarded ("Cannot redeclare", "Cannot declare class")
  * - shadow:  one side guards it; the copy that loads first wins silently, so behaviour changes
  * - benign:  both sides guard it (polyfills of the same PHP function)
+ * - bundled: a class one side ships as an autoload-only copy ({@see BundledLibraries}); the
+ *            platform's copy loads, the kernel runs against it: a version check, not a clash
  *
  * Constants never fatal (PHP warns), so an unguarded double `define` is a shadow.
  * Fatal and shadow are clashes; any clash moves the newer kernel to proxy.
@@ -45,6 +47,9 @@ final class CollisionScanner
 
     public static function severity(Symbol $a, Symbol $b): string
     {
+        if (Symbol::CLASS_LIKE === $a->kind && ($a->bundled || $b->bundled)) {
+            return Collision::BUNDLED;
+        }
         if ($a->guarded && $b->guarded) {
             return Collision::BENIGN;
         }

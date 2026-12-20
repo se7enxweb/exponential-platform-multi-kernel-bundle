@@ -1,0 +1,12 @@
+PASS DXP kernel boots (Synergy 7.4.29)
+PASS Laravel request in-process: 200, 83.1 ms, "Hello from Laravel 13.48.0 inside Exponential"
+PASS Laravel cookies are its own: XSRF-TOKEN | laravel_session
+PASS platform state restored after Laravel
+PASS second Laravel request on the same app: 3.9 ms
+PASS __() is Laravel's helper: /srv/mkb/wp0/dxp5/vendor/laravel/framework/src/Illuminate/Foundation/helpers.php
+PASS a Laravel exception stays a Laravel 500
+PASS platform state restored after the failure
+PASS DXP kernel still usable
+PASS one Symfony copy (http-kernel from Synergy)
+PASS Laravel exception bootstrapper can be detached (flushState)
+GATE PASSED: 11 of 11 checks passed

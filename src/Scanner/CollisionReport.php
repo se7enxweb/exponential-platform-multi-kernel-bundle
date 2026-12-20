@@ -28,7 +28,7 @@ final class CollisionReport
     /** @return array<string, int> */
     public function counts(): array
     {
-        $counts = [Collision::FATAL => 0, Collision::SHADOW => 0, Collision::BENIGN => 0];
+        $counts = [Collision::FATAL => 0, Collision::SHADOW => 0, Collision::BUNDLED => 0, Collision::BENIGN => 0];
         foreach ($this->collisions as $c) {
             ++$counts[$c->severity];
         }
