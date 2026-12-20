@@ -1,0 +1,7 @@
+PASS legacy bridge kernel service present
+PASS runInside() ran inside the legacy root: /srv/mkb/wp0/dxp25/ezpublish_legacy
+PASS legacy code and settings reachable: eZINI loaded, charset utf-8, legacy 6.0.15stable
+PASS platform working directory back: /srv/mkb/wp0/dxp25
+PASS second call reuses the booted legacy kernel
+PASS platform state restored (the shared session aside): unchanged
+PASSED: 6 of 6 checks passed
