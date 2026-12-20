@@ -77,6 +77,19 @@ final class StateGuardTest extends TestCase
         self::assertFalse($guard->isInside());
     }
 
+    public function testASharedSessionIsLeftAsTheKernelWroteIt(): void
+    {
+        $GLOBALS['_SESSION'] = ['platform' => 1];
+        $guard = new StateGuard(null, null, false);
+        $guard->run(static function (): void {
+            $_SESSION['legacy'] = 2;
+            $_GET['x'] = 'y';
+        });
+        self::assertSame(['platform' => 1, 'legacy' => 2], $_SESSION);
+        self::assertArrayNotHasKey('x', $_GET, 'everything else is restored');
+        unset($GLOBALS['_SESSION']);
+    }
+
     public function testRecursionIsRefused(): void
     {
         $guard = new StateGuard();
