@@ -59,7 +59,7 @@ foreach ($onlyLines as $line) {
             'config' => [
                 'platform' => ['php' => $lines[$line]['php']],
                 'allow-plugins' => false,
-                'audit' => ['abandoned' => 'ignore', 'block-insecure' => false],
+                'audit' => ['abandoned' => 'ignore'],
             ],
         ];
         file_put_contents($dir . '/composer.json', json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
