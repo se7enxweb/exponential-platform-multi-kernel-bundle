@@ -153,6 +153,26 @@ exponential_multi_kernel:
         # joomla-global-state stays off: Joomla is proxy only
 ```
 
+## Prepared versions (off)
+
+WordPress 7 and Drupal 12 were released after decision 11 set the supported versions. Their rows
+are prepared in `CompatibilityMatrix::PENDING` and stay unused until the owner widens decision 11;
+until then `kernel:add` refuses them like any other version outside the matrix.
+
+```yaml
+exponential_multi_kernel:
+    extended_versions: []   # owner decision 11; prepared: wordpress:7, drupal:12
+```
+
+| Prepared | PHP | Symfony | Mode once enabled |
+|---|---|---|---|
+| `wordpress:7` (7.0 to 7.2) | 7.4+ | none | in-process on every line, as WordPress 6 |
+| `drupal:12` | 8.5+ | ^8.2 | in-process only on 6.x behind `drupal-session`; proxied elsewhere |
+
+Enabling one also needs the matching profile and bridge releases (profile branch `next`, bridge
+branch `next` with the widened Composer conflict), so the switch is one decision, not a config
+edit alone.
+
 ## Tests
 
 ```bash
