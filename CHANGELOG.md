@@ -32,3 +32,8 @@ Nothing is released yet. The first release of this branch will be `6.0.0.0`.
 - Updated: Each instance's configuration resolves on first use, so one broken secret fails only
   its own instance.
 - Updated: CodeIgniter on 2.5 and Drupal 10 are proxy-only (WP0).
+- Added: `--apply-system` and `exponential:kernel:system:apply`: install the generated PHP-FPM pool,
+  test the master config, reload gracefully, undo on failure; never without the explicit flag.
+- Added: Bundled-library rule in the scanner (CodeIgniter `ThirdParty/`, Joomla `libraries/vendor/`).
+- Added: Several FastCGI front controllers per upstream by path prefix (`transport.scripts`).
+- Updated: The scanner ignores `use function` / `use const` imports and sees fully qualified guards.

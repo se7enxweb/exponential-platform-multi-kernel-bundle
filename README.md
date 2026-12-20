@@ -28,7 +28,7 @@ bin/console exponential:kernel:add wordpress --path=/blog --dry-run
 | Mode selection (MKB-R01) | `Compatibility\CompatibilityChecker`, `Compatibility\CompatibilityMatrix` |
 | Process state containment (MKB-R03) | `Runtime\StateGuard`, `Runtime\GlobalState` |
 | Route table and matcher (MKB-R06, R07) | `Routing\RouteTable`, `Routing\RouteMatcher`, `EventListener\MultiKernelRequestListener` |
-| Collision scanner (decision 39) | `Scanner\TreeScanner`, `Scanner\CollisionScanner`, `Scanner\NonWebFiles` (skips CLI-only files, on by default), `bin/mkb-scan` |
+| Collision scanner (decision 39) | `Scanner\TreeScanner`, `Scanner\CollisionScanner`, `Scanner\NonWebFiles` (skips CLI-only files, on by default), `Scanner\BundledLibraries` (autoload-only third-party copies are "bundled", not a clash), `bin/mkb-scan` |
 | Proxy mode (decision 26) | `Proxy\ProxyKernel`, `Proxy\FastCgi\FastCgiTransport`, `Proxy\Http\HttpTransport` (keep-alive, chunked, mTLS options) |
 | Per-instance configuration (MKB-R33) | `Kernel\InstanceConfig`: env references resolve when that instance is first used |
 | Native sessions (MKB-R14) | `Runtime\NativeSessionSwitch` for kernels with their own PHP session (Drupal) |
@@ -38,7 +38,8 @@ bin/console exponential:kernel:add wordpress --path=/blog --dry-run
 | Identity (MKB-R15) | `Identity\AssertionSigner`, `Identity\AssertionVerifier`, `Identity\KeyRing` |
 | Rewriting, cookies, cache tags (decisions 50-52) | `Proxy\ResponseMapper` |
 | Failures (MKB-R33) | `Proxy\CircuitBreaker`, `Proxy\ErrorPageFactory` |
-| Console (decision 47) | `exponential:kernel:add`, `:list`, `:doctor`, `:route:list`, `:route:add`, `:route:remove`, `:route:match`, `:route:export` |
+| Console (decision 47) | `exponential:kernel:add`, `:list`, `:doctor`, `:route:list`, `:route:add`, `:route:remove`, `:route:match`, `:route:export`, `:system:apply` |
+| System changes (decision 23) | `System\SystemApplier`, `System\FpmLayout` |
 | Principle check (decision 13) | `Doctor\PrincipleCheck` |
 
 ## Configuration
@@ -78,8 +79,15 @@ bin/console exponential:kernel:route:export --server=nginx --check
 
 `route:export` writes routes marked `routing: edge` in the matcher's order, for Apache (mod_rewrite,
 also read by LiteSpeed), nginx, Caddy/FrankenPHP and Velocity (whole hosts over HTTP only). `--check`
-runs the server's own config test on a throwaway copy. `--apply-system` is not available yet;
-generated system files go to `var/multi-kernel/system/<instance>/` for review.
+runs the server's own config test on a throwaway copy.
+
+System configuration is changed only with an explicit flag. Generated files go to
+`var/multi-kernel/system/<instance>/` for review; `kernel:add --apply-system` (or
+`exponential:kernel:system:apply <name> --yes` later) installs the instance's PHP-FPM pool into the
+PHP version's pool directory (Plesk, Debian or RHEL layout), runs the master's config test and
+reloads it gracefully. A failing test puts the previous file back before anything is reloaded; a
+pool file not written by these commands is never replaced. `--dry-run` prints the files and
+commands.
 
 Scanner: `exponential_multi_kernel.scanner.skip_non_web_files` (default `true`) leaves out files that
 never load in a web request; the list per kernel is `Scanner\NonWebFiles::PATTERNS` and
