@@ -9,7 +9,7 @@ use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
 /**
- * The schema of config/packages/exponential_multi_kernel.yaml (MKB-R06). An invalid file refuses
+ * The schema of app/config/exponential_multi_kernel.yml (2.5; config/packages/exponential_multi_kernel.yaml on 3.3 and newer) (MKB-R06). An invalid file refuses
  * to load on cache warmup, and the error names the offending path (for example
  * "exponential_multi_kernel.routes.blog.routing").
  */
@@ -17,12 +17,13 @@ final class Configuration implements ConfigurationInterface
 {
     public function getConfigTreeBuilder(): TreeBuilder
     {
-        $tree = new TreeBuilder('exponential_multi_kernel');
-        $root = $tree->getRootNode();
+        // Symfony 3.4: the root is named by root(), not by the constructor.
+        $tree = new TreeBuilder();
+        $root = $tree->root('exponential_multi_kernel');
 
         $root
             ->children()
-                ->scalarNode('line')->defaultValue('4.6')->info('The platform line this install runs (2.5, 3.3, 4.6, 5.x, 6.x).')->end()
+                ->scalarNode('line')->defaultValue('2.5')->info('The platform line this install runs (2.5, 3.3, 4.6, 5.x, 6.x).')->end()
                 ->arrayNode('gates')
                     ->info('WP0 gate results: true passed, false failed; a missing gate is not proven yet.')
                     ->useAttributeAsKey('name')

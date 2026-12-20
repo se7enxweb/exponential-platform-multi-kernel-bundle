@@ -25,7 +25,7 @@ use Exponential\MultiKernel\Proxy\ProxyKernelFactory;
 use Exponential\MultiKernel\Routing\RouteMatcher;
 use Exponential\MultiKernel\Routing\RouteTable;
 use Exponential\MultiKernel\Kernel\InstanceConfig;
-use Symfony\Component\DependencyInjection\Argument\ServiceLocatorArgument;
+use Symfony\Component\DependencyInjection\Compiler\ServiceLocatorTagPass;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -105,7 +105,7 @@ final class ExponentialMultiKernelExtension extends Extension
         $container->registerForAutoconfiguration(\Exponential\MultiKernel\Run\RunProviderInterface::class)->addTag(self::RUN_TAG);
         $container->register(InstanceRegistry::class)
             ->setFactory([InstanceRegistryBuilder::class, 'buildLazy'])
-            ->setArguments([$types, new ServiceLocatorArgument($configs), new TaggedIteratorArgument(self::FACTORY_TAG)]);
+            ->setArguments([$types, ServiceLocatorTagPass::register($container, $configs), new TaggedIteratorArgument(self::FACTORY_TAG)]);
 
         $container->register(MultiKernelRequestListener::class)
             ->setArguments([
@@ -119,7 +119,7 @@ final class ExponentialMultiKernelExtension extends Extension
             ])
             ->addTag('kernel.event_subscriber');
 
-        $container->register(ConfigFile::class)->setArguments(['%kernel.project_dir%/config/packages/exponential_multi_kernel.yaml']);
+        $container->register(ConfigFile::class)->setArguments(['%kernel.project_dir%/' . ConfigFile::FILE_2X]);
         $container->register(PlanWriter::class)->setArguments(['%kernel.project_dir%/var/multi-kernel/plans']);
 
         $commands = [
@@ -141,7 +141,7 @@ final class ExponentialMultiKernelExtension extends Extension
             ],
             \Exponential\MultiKernel\Console\KernelRunCommand::class => [
                 new Reference(ConfigFile::class),
-                new ServiceLocatorArgument($configs),
+                ServiceLocatorTagPass::register($container, $configs),
                 new TaggedIteratorArgument(self::RUN_TAG),
                 new Reference(\Exponential\MultiKernel\Run\ProcessExecutor::class),
                 '%kernel.project_dir%',

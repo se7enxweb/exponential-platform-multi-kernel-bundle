@@ -13,8 +13,8 @@ use Exponential\MultiKernel\Routing\RouteMatcher;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Event\ExceptionEvent;
-use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\Event\GetResponseEvent;
+use Symfony\Component\HttpKernel\Event\GetResponseForExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
@@ -85,9 +85,9 @@ final class MultiKernelRequestListener implements EventSubscriberInterface
         ];
     }
 
-    public function onKernelRequest(RequestEvent $event): void
+    public function onKernelRequest(GetResponseEvent $event): void
     {
-        if (!$event->isMainRequest()) {
+        if (!$event->isMasterRequest()) {
             return;
         }
         $request = $event->getRequest();
@@ -108,9 +108,9 @@ final class MultiKernelRequestListener implements EventSubscriberInterface
         $event->setResponse($this->dispatch($request, $result->winner->upstream, $result->winner->name));
     }
 
-    public function onKernelException(ExceptionEvent $event): void
+    public function onKernelException(GetResponseForExceptionEvent $event): void
     {
-        if (!$event->isMainRequest() || [] === $this->fallback || !$event->getThrowable() instanceof NotFoundHttpException) {
+        if (!$event->isMasterRequest() || [] === $this->fallback || !$event->getException() instanceof NotFoundHttpException) {
             return;
         }
         $request = $event->getRequest();

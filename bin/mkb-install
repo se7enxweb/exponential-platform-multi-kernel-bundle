@@ -1,0 +1,60 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Registration without Symfony Flex (the 2.5 line): run it once after composer require, before
+ * the console knows the bundle.
+ *
+ *   vendor/bin/mkb-install register [--dry-run] [<BundleClass>...]   add bundles to app/AppKernel.php
+ *   vendor/bin/mkb-install unregister [--dry-run] [<BundleClass>...]  remove the lines this added
+ *   vendor/bin/mkb-install config [--dry-run]                         app/config/exponential_multi_kernel.yml + import
+ *
+ * Without classes, register adds the Multi-Kernel bundle itself; bridges pass theirs. The project
+ * is the current directory (or --project=<dir>).
+ */
+
+declare(strict_types=1);
+
+use Exponential\MultiKernel\Install\NoFlexInstaller;
+
+foreach ([__DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../autoload.php'] as $autoload) {
+    if (is_file($autoload)) {
+        require $autoload;
+        break;
+    }
+}
+
+$args = array_slice($argv, 1);
+$dry = in_array('--dry-run', $args, true);
+$project = getcwd();
+$rest = [];
+foreach ($args as $a) {
+    if (0 === strpos($a, '--project=')) {
+        $project = substr($a, 10);
+    } elseif ('--dry-run' !== $a) {
+        $rest[] = $a;
+    }
+}
+$action = array_shift($rest) ?? '';
+$installer = new NoFlexInstaller((string) $project);
+try {
+    switch ($action) {
+        case 'register':
+            $done = $installer->register([] === $rest ? ['Exponential\\MultiKernel\\ExponentialMultiKernelBundle'] : $rest, $dry);
+            echo ([] === $done ? 'Nothing to add: already registered.' : ($dry ? 'Would add: ' : 'Added: ') . implode(', ', $done)), "\n";
+            exit(0);
+        case 'unregister':
+            $done = $installer->unregister($rest, $dry);
+            echo ([] === $done ? 'Nothing to remove.' : ($dry ? 'Would remove: ' : 'Removed: ') . implode(', ', $done)), "\n";
+            exit(0);
+        case 'config':
+            $done = $installer->config('2.5', $dry);
+            echo ([] === $done ? 'Configuration already in place.' : ($dry ? 'Would have ' : '') . implode('; ', $done)), "\n";
+            exit(0);
+    }
+} catch (\RuntimeException | \InvalidArgumentException $e) {
+    fwrite(STDERR, 'FAIL ' . $e->getMessage() . "\n");
+    exit(2);
+}
+fwrite(STDERR, "usage: mkb-install register|unregister|config [--dry-run] [--project=<dir>] [<BundleClass>...]\n");
+exit(1);

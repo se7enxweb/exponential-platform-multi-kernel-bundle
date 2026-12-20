@@ -8,7 +8,7 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * Reads and writes config/packages/exponential_multi_kernel.yaml, the source of truth the commands
+ * Reads and writes app/config/exponential_multi_kernel.yml (2.5; config/packages/exponential_multi_kernel.yaml on 3.3 and newer), the source of truth the commands
  * own. Writes are atomic (temp file and rename) and always in the same canonical layout, so a
  * change followed by its inverse leaves the file byte-identical (MKB-R08).
  */
@@ -22,6 +22,9 @@ final class ConfigFile
      * @var string
      */
     public const ROOT = 'exponential_multi_kernel';
+
+    /** Without Flex (2.5) the file lives in app/config/ and is imported by app/config/config.yml. */
+    public const FILE_2X = 'app/config/exponential_multi_kernel.yml';
 
     public function __construct(string $path)
     {
@@ -61,7 +64,7 @@ final class ConfigFile
 
         return "# Exponential Platform Multi-Kernel Bridge. Edited by the exponential:kernel:* commands;\n"
             . "# hand edits are kept, but the file is rewritten in this layout.\n"
-            . Yaml::dump([self::ROOT => $section], 6, 4, Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE);
+            . Yaml::dump([self::ROOT => $section], 6, 4, \defined(Yaml::class . '::DUMP_EMPTY_ARRAY_AS_SEQUENCE') ? Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE : 0);
     }
 
     /** @param array<string, mixed> $section */
