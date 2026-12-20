@@ -55,6 +55,15 @@ final class ExtensionTest extends TestCase
         self::assertTrue($c->has('Exponential\\MultiKernel\\Console\\RouteMatchCommand'));
     }
 
+    public function testDashedNamesAreKept(): void
+    {
+        $c = self::container([
+            'instances' => ['blog-proxy' => ['kernel' => 'generic', 'mode' => 'proxy', 'identity' => ['mode' => 'none'], 'transport' => ['address' => 'tcp://127.0.0.1:9000', 'script_filename' => '/srv/x/index.php']]],
+            'routes' => ['blog-proxy' => ['upstream' => 'blog-proxy', 'path' => '/p']],
+        ]);
+        self::assertSame(['blog-proxy'], $c->get(InstanceRegistry::class)->names());
+    }
+
     public function testInvalidRouteRefusesToLoadAndNamesIt(): void
     {
         $this->expectException(InvalidRouteTableException::class);

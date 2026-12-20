@@ -1,0 +1,47 @@
+# WP0 proof: WordPress 6.x in-process inside an Exponential Platform DXP 6.x (Synergy 8.2) install.
+exponential_multi_kernel:
+    line: '6.x'
+    routing:
+        # The spike install has no content database; the route table answers before the platform router.
+        platform_routes_first: false
+    instances:
+        blog:
+            kernel: wordpress
+            version: '6'
+            mode: in-process
+            mode_reason: fits
+            root: '%env(MKB_WP_ROOT)%'
+            public_base_url: '%env(MKB_WP_HOME)%'
+            identity:
+                mode: none
+            options:
+                table_prefix: wp_blog_
+                constants:
+                    DB_NAME: '%env(MKB_WP_DB_NAME)%'
+                    DB_USER: '%env(MKB_WP_DB_USER)%'
+                    DB_PASSWORD: '%env(MKB_WP_DB_PASSWORD)%'
+                    DB_HOST: '%env(MKB_WP_DB_HOST)%'
+                    DB_CHARSET: utf8mb4
+                    DB_COLLATE: ''
+        blog-proxy:
+            kernel: wordpress
+            version: '6'
+            mode: proxy
+            mode_reason: forced
+            root: '%env(MKB_WP_ROOT)%'
+            public_base_url: '%env(MKB_WP_PROXY_HOME)%'
+            upstream_base_urls: ['http://wp0.local/blog']
+            transport:
+                address: '%env(MKB_WP_FPM_SOCKET)%'
+                script_filename: '%env(MKB_WP_FRONT)%'
+                script_name: /index.php
+            identity:
+                mode: assertion
+                keys: '%env(json:EXP_MKB_KEYS_BLOG_PROXY)%'
+    routes:
+        blog:
+            upstream: blog
+            path: /blog
+        blog-proxy:
+            upstream: blog-proxy
+            path: /proxied
