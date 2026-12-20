@@ -196,6 +196,47 @@ static nginx answer: keep-alive **p50 0.06 ms, p95 0.08 ms**; without keep-alive
 p95 0.22 ms. To a PHP built-in server script without keep-alive: p50 0.24 ms, p95 0.29 ms. Target
 (p95 <= 25 ms): met with a wide margin. Across the WireGuard mesh it still has to be measured.
 
+## 4e. Session 3: the 5.x line, Joomla and bundled libraries
+
+**5.x gates** (a DXP 5.x skeleton install, Synergy 7.4.29, PHP 8.4; the bundle loaded from a checkout
+because its 6.x branch needs Synergy 8; raw in `results/gates/*-on-5x.txt`):
+
+| Gate | Result |
+|---|---|
+| Laravel 11.57.2 in-process | PASSED 11/11 (78 ms first request) |
+| Laravel 12.77.0 in-process | PASSED 11/11 (78 ms) |
+| Laravel 13.48.0 in-process | PASSED 11/11 (83 ms) |
+| Symfony 7.4 app in-process | PASSED 10/10 (246 ms cold, 0.7 ms second request) |
+| Drupal 11 session (session 2) | PASSED 9/9 with the session switch |
+
+Finding: an app kernel's compiled container must not be shared between lines; the Symfony app's
+`var/cache` built on 6.x broke on 5.x. Each instance keeps its cache under its own directory per
+install, which `kernel:add` already does.
+
+**Joomla (proxy profile).** Joomla is not a Composer package; the 5.4.12 and 6.2.2 full packages
+were downloaded from the Joomla releases. Joomla 6.2.2 was installed with its CLI installer on
+MariaDB and served from its own PHP-FPM 8.4 pool through the bundle's FastCGI transport: front page
+**200** (p50 132 ms, Joomla's own render time), administrator **200**. Joomla has three front
+controllers (site, `administrator/`, `api/`), so the FastCGI transport now takes more front
+controllers by path prefix (`transport.scripts`).
+
+Joomla in-process is not proven: Joomla ships its own Composer tree (`libraries/vendor`, 89
+packages, 21 Symfony 7.4 packages) with its own autoloader. Against DXP 5.x the scanner finds no
+fatal, 884 bundled classes (the platform's copies would load, so Joomla would run on the
+platform's library versions) and 2 shadowed constants. **Joomla stays proxy** on every line until a
+runtime gate passes; the 5.x cell remains IP\* in name only.
+
+**Bundled-library rule.** `Scanner\BundledLibraries` lists third-party copies a kernel loads only
+through its own, later autoloader (CodeIgniter `ThirdParty/`, Joomla `libraries/vendor/`). Classes
+there that the platform also has are "bundled": no fatal, the platform's copy wins, a version
+check for `kernel:doctor` rather than a clash. Functions and constants count as bundled only where
+the tree's own Composer autoloader does not load their file eagerly (`composer/autoload_files.php`).
+WordPress's bundled libraries are not on the list: WordPress loads them with `require_once`.
+With the rule, DXP 6.x + CodeIgniter goes from 8 "fatal" to 8 bundled (CodeIgniter's `psr/log` copy).
+
+Scanner fixes from these runs: `use function` / `use const` imports are no longer read as
+declarations, and fully qualified guards (`\function_exists(...)`, `\defined(...)`) are recognised.
+
 ## 5. Matrix changes proposed by WP0
 
 | Cell | Plan | WP0 |
@@ -203,11 +244,11 @@ p95 0.22 ms. To a PHP built-in server script without keep-alive: p50 0.24 ms, p9
 | CodeIgniter 4 on 2.5 | IP if PHP >= 8.1 | PX (no supported release resolves); now in the matrix as proxy-only |
 | Drupal 10, all lines | PX | PX confirmed (3.3/4.6 only resolve to a 2022 pre-release); now marked proxy-only |
 | Laravel 13 on 6.x | IP\* | **IP**: resolution and runtime gate passed |
-| Laravel 11/12/13 on 5.x | IP\* | resolution passed; runtime gate to repeat on 5.x |
+| Laravel 11/12/13 on 5.x | IP\* | **IP**: resolution and runtime gates passed (session 3) |
 | Drupal 11 on 5.x | IP\* | **IP with the session switch**: resolution and session gate passed |
 | Symfony app 8 on 6.x | IP\* | **IP**: resolution and runtime gate passed |
-| Symfony app 7 on 5.x | IP\* | resolution passed; runtime gate to repeat on 5.x |
-| Joomla 6 on 5.x | IP\* | not probed; PX until a probe exists |
+| Symfony app 7 on 5.x | IP\* | **IP**: resolution and runtime gate passed (session 3) |
+| Joomla 6 on 5.x | IP\* | proxy works (200); in-process unproven (own vendor tree, 884 bundled classes): PX |
 
 ## 6. Still open in WP0
 
