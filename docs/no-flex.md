@@ -64,12 +64,16 @@ steps above are the documented manual path.
   it exists.
 - PHP 7.4 syntax, as on the `4.x` branch it is made from.
 
-## Composer audit on this branch
+## Composer advisories on this branch
 
-Composer 2.9 refuses Symfony 3.4 packages because of published advisories, including the names
-Synergy 3.4 replaces. The 2.5 line runs on Synergy 3.4, which carries the fixes, so this branch's own
-`composer.json` sets `audit.block-insecure: false` for its development install (tests and CI), the
-same policy the 2.5 platform projects use. It does not change any site's Composer settings.
+Composer blocks Symfony 3.4 packages, including the names Synergy 3.4 replaces, because of published
+advisories. The block stays on. Like the 2.5 projects, this branch's `composer.json` carries the
+documented fork-evidence list in `config.policy.advisories.ignore-id` and `config.audit.ignore`:
+each entry names the advisory, the package and the 7x fork release that fixes it (for example
+"Fixed in se7enxweb/synergy 3.4.61, which backports the upstream fix to the 3.4 line"). The list is
+copied unchanged from `se7enxweb/cjw-exponential-platform-nexus` (master, 171 entries; the
+`exponential-platform-nexus` 1.0.0.x list is the same minus one) and must be refreshed from there,
+never extended here without the same evidence.
 
 ## Verified in a 2.5 project (2026-12-20)
 
