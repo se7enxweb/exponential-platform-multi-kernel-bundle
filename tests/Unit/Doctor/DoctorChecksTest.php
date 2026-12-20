@@ -66,6 +66,8 @@ final class DoctorChecksTest extends TestCase
         self::assertContains('differs', $kinds);
         self::assertContains('split', $kinds);
         self::assertSame([['kind' => 'undocumented', 'id' => 'PKSA-x', 'detail' => 'not in the fork-evidence list: ']], AdvisoryDrift::check($this->project([], ['PKSA-x'])), 'the list form of audit.ignore');
+        $late = AdvisoryDrift::check($this->project([], ['PKSA-new' => 'CVE-1 on symfony/x: Fixed in se7enxweb/synergy 3.4.63, which backports the fix']));
+        self::assertSame('not-in-reference', $late[0]['kind'], 'evidence present, reference lagging');
     }
 
     public function testPoolPhp(): void
