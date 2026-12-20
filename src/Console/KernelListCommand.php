@@ -24,9 +24,15 @@ final class KernelListCommand extends Command
      * @readonly
      */
     private ConfigFile $config;
-    public function __construct(ConfigFile $config)
+    /**
+     * @readonly
+     */
+    private bool $legacy;
+
+    public function __construct(ConfigFile $config, bool $legacy = false)
     {
         $this->config = $config;
+        $this->legacy = $legacy;
         parent::__construct();
     }
     protected function configure(): void
@@ -56,6 +62,10 @@ final class KernelListCommand extends Command
                 'identity' => $i['identity']['mode'] ?? 'assertion',
             ];
         }
+        if ($this->legacy) {
+            $rows[] = ['name' => 'legacy', 'kernel' => 'legacy', 'version' => '-', 'mode' => 'in-process (legacy bridge)', 'mounts' => '-', 'fallback' => 'last', 'transport' => '-', 'identity' => 'shared session'];
+        }
+
 
         switch ($input->getOption('format')) {
             case 'json':
