@@ -22,6 +22,7 @@ final class StateGuard
     public function __construct(
         private readonly ?string $workingDirectory = null,
         private readonly ?\Closure $enter = null,
+        private readonly bool $restoreSession = true,
     ) {
     }
 
@@ -50,7 +51,7 @@ final class StateGuard
 
             return $callback();
         } finally {
-            $this->lastLeakedOutput = $state->restore();
+            $this->lastLeakedOutput = $state->restore($this->restoreSession);
             $this->inside = false;
         }
     }

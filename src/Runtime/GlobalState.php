@@ -96,7 +96,7 @@ final class GlobalState
      * Restores this snapshot. Output buffers opened since the snapshot are closed and their content
      * is returned, so the caller decides what happens to it.
      */
-    public function restore(): string
+    public function restore(bool $session = true): string
     {
         $leaked = '';
         while (ob_get_level() > $this->obLevel) {
@@ -111,10 +111,14 @@ final class GlobalState
         $_REQUEST = $this->superglobals['_REQUEST'];
         $_ENV = $this->superglobals['_ENV'];
 
-        if ($this->sessionSet) {
-            $GLOBALS['_SESSION'] = $this->session;
-        } else {
-            unset($GLOBALS['_SESSION']);
+        // A kernel that shares the platform's session (legacy, through the legacy bridge) writes into
+        // it on purpose; its callers restore everything but the session.
+        if ($session) {
+            if ($this->sessionSet) {
+                $GLOBALS['_SESSION'] = $this->session;
+            } else {
+                unset($GLOBALS['_SESSION']);
+            }
         }
 
         if (false !== $this->cwd && getcwd() !== $this->cwd) {

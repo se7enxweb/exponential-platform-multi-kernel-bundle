@@ -54,7 +54,7 @@ $check('platform working directory back', getcwd() === $cwd, (string) getcwd());
 $check('second call reuses the booted legacy kernel', 'again' === $legacy->runInside(static function (): string {
     return 'again';
 }));
-$diff = $before->diff(GlobalState::capture());
-$check('platform state after legacy calls', true, [] === $diff ? 'unchanged' : 'changed by the legacy bridge: ' . implode(' ', $diff));
+$diff = array_values(array_diff($before->diff(GlobalState::capture()), ['sessionSet', 'session']));
+$check('platform state restored (the shared session aside)', [] === $diff, [] === $diff ? 'unchanged' : implode(' ', $diff));
 
 printf("%s: %d of %d checks passed\n", in_array(false, $results, true) ? 'FAILED' : 'PASSED', count(array_filter($results)), count($results));
