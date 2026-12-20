@@ -59,6 +59,8 @@ final class ExponentialMultiKernelExtension extends Extension
         $container->registerForAutoconfiguration(KernelFactoryInterface::class)->addTag(self::FACTORY_TAG);
         $container->registerForAutoconfiguration(\Exponential\MultiKernel\Add\AddStepProviderInterface::class)->addTag(self::ADD_STEP_TAG);
         $container->register(\Exponential\MultiKernel\System\ProcessComposerRunner::class);
+        $container->register(\Exponential\MultiKernel\System\PdoTablePrefixChecker::class);
+        $container->setAlias(\Exponential\MultiKernel\System\TablePrefixCheckerInterface::class, \Exponential\MultiKernel\System\PdoTablePrefixChecker::class)->setPublic(true);
         $container->setAlias(\Exponential\MultiKernel\System\ComposerRunnerInterface::class, \Exponential\MultiKernel\System\ProcessComposerRunner::class)->setPublic(true);
 
         $container->register(RouteTable::class)
