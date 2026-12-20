@@ -43,5 +43,7 @@ exponential_multi_kernel:
             upstream: blog
             path: /blog
         blog-proxy:
+            # Same WordPress, reached through its own PHP-FPM pool when the request names wp0.local.
             upstream: blog-proxy
-            path: /proxied
+            host: wp0.local
+            path: /blog
