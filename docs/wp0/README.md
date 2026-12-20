@@ -244,6 +244,19 @@ console commands run in the DXP 5.x console; `kernel:add` there reports Laravel 
 Joomla 6 as "proxy until the gate is set", since the passed gates are not yet in the default
 configuration (owner decision).
 
+## 4f. Session 4: run passthrough, bundled versions, Joomla bridge
+
+- **WordPress in-process on 5.x**: the WordPress bridge's 5.x branch served `/blog/` at 200 inside the
+  DXP 5.x kernel (Synergy 7.4.29).
+- **`exponential:kernel:run`** works against real kernels: `kernel:run blog -- option get blogname`
+  through wp-cli in the DXP 6.x and 5.x consoles, artisan through the generated shim on Laravel 13,
+  `drush status` on Drupal 11.5.1, Joomla's `cli/joomla.php`. `wp plugin install` is refused (exit 2).
+- **Bundled versions** (`kernel:doctor`): Joomla 6.2.2's own vendor tree against DXP 5.x has six
+  libraries on another major: lcobucci/jwt 4.3 vs 5.7, psr/link 1.1 vs 2.0, symfony/uid, validator,
+  web-link and yaml 6.4 vs 7.4. That settles Joomla as proxy only.
+- **Joomla companion plugin** on a real Joomla 6.2.2 behind its pool: a signed identity for an
+  administrator opens the administrator dashboard; the same assertion replayed gets the login form.
+
 ## 5. Matrix changes proposed by WP0
 
 | Cell | Plan | WP0 |
@@ -255,7 +268,7 @@ configuration (owner decision).
 | Drupal 11 on 5.x | IP\* | **IP with the session switch**: resolution and session gate passed |
 | Symfony app 8 on 6.x | IP\* | **IP**: resolution and runtime gate passed |
 | Symfony app 7 on 5.x | IP\* | **IP**: resolution and runtime gate passed (session 3) |
-| Joomla 6 on 5.x | IP\* | proxy works (200); in-process unproven (own vendor tree, 884 bundled classes): PX |
+| Joomla 6 on 5.x | IP\* | **PX**: proxy works (200, identity verified); its own vendor tree has six libraries on other majors |
 
 ## 6. Still open in WP0
 
