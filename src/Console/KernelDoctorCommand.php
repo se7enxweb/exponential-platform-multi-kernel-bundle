@@ -19,23 +19,40 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /** Report only: it never changes anything, and prints the command that would fix each item. */
-#[AsCommand(name: 'exponential:kernel:doctor', description: 'Checks the multi-kernel setup and prints how to fix each finding')]
 final class KernelDoctorCommand extends Command
 {
+    /**
+     * @readonly
+     */
+    private ConfigFile $config;
+    /**
+     * @readonly
+     */
+    private CompatibilityChecker $checker;
+    /**
+     * @readonly
+     */
+    private string $line;
+    /**
+     * @readonly
+     */
+    private string $projectDir;
     public function __construct(
-        private readonly ConfigFile $config,
-        private readonly CompatibilityChecker $checker,
-        private readonly string $line,
-        private readonly string $projectDir,
+        ConfigFile $config,
+        CompatibilityChecker $checker,
+        string $line,
+        string $projectDir
     ) {
+        $this->config = $config;
+        $this->checker = $checker;
+        $this->line = $line;
+        $this->projectDir = $projectDir;
         parent::__construct();
     }
-
     protected function configure(): void
     {
         $this->addArgument('name', InputArgument::OPTIONAL, 'Only this instance');
     }
-
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $errors = 0;

@@ -24,20 +24,44 @@ use Symfony\Component\Console\Output\OutputInterface;
  * pool's PHP and, when this runs as root, their pool's user. The foreign exit code is returned
  * unchanged. Commands that would install or update code outside Composer are refused (exit 2).
  */
-#[AsCommand(name: 'exponential:kernel:run', description: 'Runs the instance\'s own command line (wp-cli, artisan, drush) with its environment')]
 final class KernelRunCommand extends Command
 {
+    /**
+     * @readonly
+     */
+    private ConfigFile $config;
+    /**
+     * @readonly
+     */
+    private ContainerInterface $configs;
+    /**
+     * @var iterable<RunProviderInterface>
+     * @readonly
+     */
+    private iterable $providers;
+    /**
+     * @readonly
+     */
+    private ProcessExecutorInterface $executor;
+    /**
+     * @readonly
+     */
+    private string $projectDir;
     /** @param iterable<RunProviderInterface> $providers */
     public function __construct(
-        private readonly ConfigFile $config,
-        private readonly ContainerInterface $configs,
-        private readonly iterable $providers,
-        private readonly ProcessExecutorInterface $executor,
-        private readonly string $projectDir,
+        ConfigFile $config,
+        ContainerInterface $configs,
+        iterable $providers,
+        ProcessExecutorInterface $executor,
+        string $projectDir
     ) {
+        $this->config = $config;
+        $this->configs = $configs;
+        $this->providers = $providers;
+        $this->executor = $executor;
+        $this->projectDir = $projectDir;
         parent::__construct();
     }
-
     protected function configure(): void
     {
         $this
@@ -48,7 +72,6 @@ final class KernelRunCommand extends Command
             ->addOption('site', null, InputOption::VALUE_REQUIRED, 'Site name for the timer units (default: the project directory name)')
             ->addOption('print', null, InputOption::VALUE_NONE, 'Print the command line instead of running it');
     }
-
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $name = (string) $input->getArgument('name');

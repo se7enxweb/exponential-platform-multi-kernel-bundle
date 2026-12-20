@@ -14,17 +14,38 @@ use Exponential\MultiKernel\Proxy\TransportInterface;
 final class FastCgiTransport implements TransportInterface
 {
     /**
+     * @readonly
+     */
+    private Client $client;
+    /**
+     * @readonly
+     */
+    private string $scriptFilename;
+    /**
+     * @readonly
+     */
+    private string $documentRoot;
+    /**
+     * @readonly
+     */
+    private string $scriptName = '/index.php';
+    /**
+     * @var array<string, string>
+     * @readonly
+     */
+    private array $scripts = [];
+    /**
      * @param array<string, string> $scripts more front controllers by path prefix, for kernels with
      *                                       several (Joomla: "/administrator" => "administrator/index.php");
      *                                       relative paths are under the document root
      */
-    public function __construct(
-        private readonly Client $client,
-        private readonly string $scriptFilename,
-        private readonly string $documentRoot,
-        private readonly string $scriptName = '/index.php',
-        private readonly array $scripts = [],
-    ) {
+    public function __construct(Client $client, string $scriptFilename, string $documentRoot, string $scriptName = '/index.php', array $scripts = [])
+    {
+        $this->client = $client;
+        $this->scriptFilename = $scriptFilename;
+        $this->documentRoot = $documentRoot;
+        $this->scriptName = $scriptName;
+        $this->scripts = $scripts;
     }
 
     /** @return array{string, string} script filename and script name for a request path */
@@ -33,7 +54,7 @@ final class FastCgiTransport implements TransportInterface
         $best = null;
         foreach ($this->scripts as $prefix => $script) {
             $prefix = '/' . trim($prefix, '/');
-            if (($path === $prefix || str_starts_with($path, $prefix . '/')) && (null === $best || \strlen($prefix) > \strlen($best))) {
+            if (($path === $prefix || strncmp($path, $prefix . '/', strlen($prefix . '/')) === 0) && (null === $best || \strlen($prefix) > \strlen($best))) {
                 $best = $prefix;
             }
         }
@@ -41,9 +62,9 @@ final class FastCgiTransport implements TransportInterface
             return [$this->scriptFilename, $this->scriptName];
         }
         $script = $this->scripts[ltrim($best, '/')] ?? $this->scripts[$best];
-        $file = str_starts_with($script, '/') ? $script : rtrim($this->documentRoot, '/') . '/' . $script;
+        $file = strncmp($script, '/', strlen('/')) === 0 ? $script : rtrim($this->documentRoot, '/') . '/' . $script;
 
-        return [$file, '/' . ltrim(substr($file, \strlen(rtrim($this->documentRoot, '/'))), '/')];
+        return [$file, '/' . ltrim((string) substr($file, \strlen(rtrim($this->documentRoot, '/'))), '/')];
     }
 
     public function send(string $method, string $path, string $query, array $headers, string $body, ProxyRequestInfo $info): array
@@ -92,7 +113,7 @@ final class FastCgiTransport implements TransportInterface
                 continue;
             }
             // CGI cannot tell "a-b" from "a_b"; refuse underscores so no header can impersonate another.
-            if (str_contains($name, '_')) {
+            if (strpos($name, '_') !== false) {
                 continue;
             }
             $params['HTTP_' . strtoupper(str_replace('-', '_', $name))] = $value;

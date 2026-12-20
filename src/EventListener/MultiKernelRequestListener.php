@@ -31,18 +31,48 @@ use Symfony\Component\Routing\Matcher\RequestMatcherInterface;
 final class MultiKernelRequestListener implements EventSubscriberInterface
 {
     /**
+     * @readonly
+     */
+    private RouteMatcher $matcher;
+    /**
+     * @readonly
+     */
+    private InstanceRegistry $registry;
+    /**
+     * @readonly
+     */
+    private ErrorPageFactory $errors;
+    /**
+     * @readonly
+     */
+    private ?RequestMatcherInterface $platformRouter = null;
+    /**
+     * @readonly
+     */
+    private bool $platformRoutesFirst = true;
+    /**
+     * @var list<string>
+     * @readonly
+     */
+    private array $catchAllRoutes = [];
+    /**
+     * @var list<string>
+     * @readonly
+     */
+    private array $fallback = [];
+    /**
      * @param list<string> $catchAllRoutes
      * @param list<string> $fallback
      */
-    public function __construct(
-        private readonly RouteMatcher $matcher,
-        private readonly InstanceRegistry $registry,
-        private readonly ErrorPageFactory $errors,
-        private readonly ?RequestMatcherInterface $platformRouter = null,
-        private readonly bool $platformRoutesFirst = true,
-        private readonly array $catchAllRoutes = [],
-        private readonly array $fallback = [],
-    ) {
+    public function __construct(RouteMatcher $matcher, InstanceRegistry $registry, ErrorPageFactory $errors, ?RequestMatcherInterface $platformRouter = null, bool $platformRoutesFirst = true, array $catchAllRoutes = [], array $fallback = [])
+    {
+        $this->matcher = $matcher;
+        $this->registry = $registry;
+        $this->errors = $errors;
+        $this->platformRouter = $platformRouter;
+        $this->platformRoutesFirst = $platformRoutesFirst;
+        $this->catchAllRoutes = $catchAllRoutes;
+        $this->fallback = $fallback;
     }
 
     public static function getSubscribedEvents(): array
@@ -110,7 +140,7 @@ final class MultiKernelRequestListener implements EventSubscriberInterface
         } catch (UpstreamException $e) {
             return $this->errors->create($e->statusCode(), $correlationId, $instanceName, $route, $e->kind . ': ' . $e->getMessage());
         } catch (\Throwable $e) {
-            return $this->errors->create(500, $correlationId, $instanceName, $route, $e::class . ': ' . $e->getMessage());
+            return $this->errors->create(500, $correlationId, $instanceName, $route, get_class($e) . ': ' . $e->getMessage());
         }
     }
 
@@ -121,7 +151,7 @@ final class MultiKernelRequestListener implements EventSubscriberInterface
         }
         try {
             $match = $this->platformRouter->matchRequest($request);
-        } catch (RoutingException|NotFoundHttpException) {
+        } catch (RoutingException|NotFoundHttpException $exception) {
             return false;
         }
 

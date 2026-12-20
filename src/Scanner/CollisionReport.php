@@ -6,12 +6,25 @@ namespace Exponential\MultiKernel\Scanner;
 
 final class CollisionReport
 {
+    /**
+     * @readonly
+     */
+    public string $older;
+    /**
+     * @readonly
+     */
+    public string $newer;
+    /**
+     * @var list<Collision>
+     * @readonly
+     */
+    public array $collisions;
     /** @param list<Collision> $collisions */
-    public function __construct(
-        public readonly string $older,
-        public readonly string $newer,
-        public readonly array $collisions,
-    ) {
+    public function __construct(string $older, string $newer, array $collisions)
+    {
+        $this->older = $older;
+        $this->newer = $newer;
+        $this->collisions = $collisions;
     }
 
     public function hasClash(): bool

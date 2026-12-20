@@ -13,7 +13,9 @@ use PHPUnit\Framework\TestCase;
 /** MKB-R03: 1,000 alternating platform and foreign calls leave the process state identical. */
 final class StateGuardTest extends TestCase
 {
-    #[RunInSeparateProcess]
+    /**
+     * @runInSeparateProcess
+     */
     public function testThousandAlternatingCallsLeaveNoTrace(): void
     {
         $_GET = ['platform' => '1'];
@@ -22,7 +24,6 @@ final class StateGuardTest extends TestCase
         $platformHandler = static fn (): bool => true;
         set_error_handler($platformHandler);
         $before = GlobalState::capture()->fingerprint();
-
         $tmp = sys_get_temp_dir();
         $guard = new StateGuard($tmp);
         for ($i = 0; $i < 1000; ++$i) {
@@ -53,9 +54,9 @@ final class StateGuardTest extends TestCase
             self::assertSame($i, $result);
             self::assertSame('leaked', $guard->lastLeakedOutput());
         }
-
         self::assertSame($before, GlobalState::capture()->fingerprint());
-        restore_error_handler(); // the platform handler this test pushed; the stack is balanced again
+        restore_error_handler();
+        // the platform handler this test pushed; the stack is balanced again
         self::assertSame('Europe/Berlin', date_default_timezone_get());
         self::assertSame(['platform' => '1'], $_GET);
         self::assertArrayNotHasKey('_SESSION', $GLOBALS);
@@ -70,7 +71,7 @@ final class StateGuardTest extends TestCase
                 date_default_timezone_set('Pacific/Auckland');
                 throw new \RuntimeException('foreign failure');
             });
-        } catch (\RuntimeException) {
+        } catch (\RuntimeException $exception) {
         }
         self::assertSame($tz, date_default_timezone_get());
         self::assertFalse($guard->isInside());

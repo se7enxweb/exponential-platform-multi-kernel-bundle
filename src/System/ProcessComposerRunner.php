@@ -9,13 +9,26 @@ use Symfony\Component\Process\Process;
 
 final class ProcessComposerRunner implements ComposerRunnerInterface
 {
-    public function __construct(private readonly ?string $composer = null, private readonly int $timeout = 1800)
+    /**
+     * @readonly
+     */
+    private ?string $composer = null;
+    /**
+     * @readonly
+     */
+    private int $timeout = 1800;
+    public function __construct(?string $composer = null, int $timeout = 1800)
     {
+        $this->composer = $composer;
+        $this->timeout = $timeout;
     }
 
     public function run(string $projectDir, array $arguments): void
     {
-        $composer = $this->composer ?? (new ExecutableFinder())->find('composer') ?? throw new \RuntimeException('composer was not found on the PATH.');
+        $composer = $this->composer ?? (new ExecutableFinder())->find('composer');
+        if ($composer === null) {
+            throw new \RuntimeException('composer was not found on the PATH.');
+        }
         $process = new Process(array_merge([$composer], $arguments, ['--no-interaction']), $projectDir);
         $process->setTimeout($this->timeout);
         $process->run();

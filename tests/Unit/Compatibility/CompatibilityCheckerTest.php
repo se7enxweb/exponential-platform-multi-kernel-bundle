@@ -23,7 +23,7 @@ final class CompatibilityCheckerTest extends TestCase
      *
      * @var array<string, array<string, string>>
      */
-    private const array MATRIX = [
+    private const MATRIX = [
         'legacy/*' => ['2.5' => 'IP', '3.3' => 'IP', '4.6' => 'IP', '5.x' => 'IP', '6.x' => 'IP'],
         'wordpress/6' => ['2.5' => 'IP', '3.3' => 'IP', '4.6' => 'IP', '5.x' => 'IP', '6.x' => 'IP'],
         'laravel/11' => ['2.5' => 'PX', '3.3' => 'PX', '4.6' => 'PX', '5.x' => 'IP*', '6.x' => 'PX'],
@@ -53,7 +53,9 @@ final class CompatibilityCheckerTest extends TestCase
         }
     }
 
-    #[DataProvider('cells')]
+    /**
+     * @dataProvider
+     */
     public function testMatrixCell(string $kernel, string $version, string $line, string $expected): void
     {
         $decision = (new CompatibilityChecker())->decide($line, $kernel, $version);
@@ -62,13 +64,13 @@ final class CompatibilityCheckerTest extends TestCase
 
     public function testCodeIgniterOnNewerPhpFits(): void
     {
-        $d = (new CompatibilityChecker())->decide('4.6', 'codeigniter', '4', sitePhp: '8.1.30');
+        $d = (new CompatibilityChecker())->decide('4.6', 'codeigniter', '4', 'auto', 'mysql', '8.1.30');
         self::assertSame('IP', $d->cell());
     }
 
     public function testCodeIgniterOn25IsProxyEvenOnNewerPhp(): void
     {
-        $d = (new CompatibilityChecker())->decide('2.5', 'codeigniter', '4', sitePhp: '8.1.30');
+        $d = (new CompatibilityChecker())->decide('2.5', 'codeigniter', '4', 'auto', 'mysql', '8.1.30');
         self::assertSame('PX', $d->cell());
         self::assertSame(ModeDecision::REASON_RESOLUTION, $d->reason);
     }
@@ -98,7 +100,7 @@ final class CompatibilityCheckerTest extends TestCase
     public function testWordPressOnPostgresqlIsProxyAndInProcessIsRefused(): void
     {
         $checker = new CompatibilityChecker();
-        $d = $checker->decide('6.x', 'wordpress', '6', databaseEngine: 'postgresql');
+        $d = $checker->decide('6.x', 'wordpress', '6', 'auto', 'postgresql');
         self::assertSame(KernelMode::Proxy, $d->mode);
         self::assertSame(ModeDecision::REASON_DATABASE, $d->reason);
 
@@ -115,8 +117,8 @@ final class CompatibilityCheckerTest extends TestCase
     public function testSecondInstanceAndCollisionGoToProxy(): void
     {
         $checker = new CompatibilityChecker();
-        self::assertSame(ModeDecision::REASON_SECOND_INSTANCE, $checker->decide('6.x', 'wordpress', '6', secondInstance: true)->reason);
-        self::assertSame(ModeDecision::REASON_COLLISION, $checker->decide('6.x', 'codeigniter', '4', collidesWith: 'wordpress')->reason);
+        self::assertSame(ModeDecision::REASON_SECOND_INSTANCE, $checker->decide('6.x', 'wordpress', '6', 'auto', 'mysql', null, true)->reason);
+        self::assertSame(ModeDecision::REASON_COLLISION, $checker->decide('6.x', 'codeigniter', '4', 'auto', 'mysql', null, false, 'wordpress')->reason);
     }
 
     public function testForcedProxyIsAlwaysAllowed(): void

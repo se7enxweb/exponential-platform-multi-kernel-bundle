@@ -13,11 +13,20 @@ use Symfony\Component\Yaml\Yaml;
  */
 final class PlanWriter
 {
+    /**
+     * @readonly
+     */
+    private string $directory;
+    /**
+     * @var \Closure(): \DateTimeImmutable|null
+     * @readonly
+     */
+    private ?\Closure $clock = null;
     /** @param (\Closure(): \DateTimeImmutable)|null $clock */
-    public function __construct(
-        private readonly string $directory,
-        private readonly ?\Closure $clock = null,
-    ) {
+    public function __construct(string $directory, ?\Closure $clock = null)
+    {
+        $this->directory = $directory;
+        $this->clock = $clock;
     }
 
     /**

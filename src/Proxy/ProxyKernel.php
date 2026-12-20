@@ -19,28 +19,86 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class ProxyKernel implements ForeignKernelInterface
 {
-    public const string HEADER_IDENTITY = 'x-exp-kernel-identity';
-    public const string HEADER_CHAIN = 'x-exp-kernel-chain';
-    public const string ATTR_CORRELATION_ID = '_exp_mkb_correlation_id';
-    public const string ATTR_SITEACCESS = '_exp_mkb_siteaccess';
+    /**
+     * @readonly
+     */
+    private string $name;
+    /**
+     * @readonly
+     */
+    private string $kernelType;
+    /**
+     * @readonly
+     */
+    private TransportInterface $transport;
+    /**
+     * @readonly
+     */
+    private ForwardedHeaders $forwarded;
+    /**
+     * @readonly
+     */
+    private ResponseMapper $mapper;
+    /**
+     * @readonly
+     */
+    private CircuitBreaker $breaker;
+    /**
+     * @readonly
+     */
+    private ?AssertionSigner $signer = null;
+    /**
+     * @var \Closure(Request): Identity|null
+     * @readonly
+     */
+    private ?\Closure $identity = null;
+    /**
+     * @readonly
+     */
+    private ?string $mountPrefix = null;
+    /**
+     * @readonly
+     */
+    private bool $stripPrefix = false;
+    /**
+     * @var list<string>
+     * @readonly
+     */
+    private array $platformCookies = ['PHPSESSID', 'eZSESSID*', 'REMEMBERME', 'is_logged_in'];
+    /**
+     * @var string
+     */
+    public const HEADER_IDENTITY = 'x-exp-kernel-identity';
+    /**
+     * @var string
+     */
+    public const HEADER_CHAIN = 'x-exp-kernel-chain';
+    /**
+     * @var string
+     */
+    public const ATTR_CORRELATION_ID = '_exp_mkb_correlation_id';
+    /**
+     * @var string
+     */
+    public const ATTR_SITEACCESS = '_exp_mkb_siteaccess';
 
     /**
      * @param list<string>                     $platformCookies cookie names (or "prefix*") never sent upstream
      * @param (\Closure(Request): Identity)|null $identity
      */
-    public function __construct(
-        private readonly string $name,
-        private readonly string $kernelType,
-        private readonly TransportInterface $transport,
-        private readonly ForwardedHeaders $forwarded,
-        private readonly ResponseMapper $mapper,
-        private readonly CircuitBreaker $breaker,
-        private readonly ?AssertionSigner $signer = null,
-        private readonly ?\Closure $identity = null,
-        private readonly ?string $mountPrefix = null,
-        private readonly bool $stripPrefix = false,
-        private readonly array $platformCookies = ['PHPSESSID', 'eZSESSID*', 'REMEMBERME', 'is_logged_in'],
-    ) {
+    public function __construct(string $name, string $kernelType, TransportInterface $transport, ForwardedHeaders $forwarded, ResponseMapper $mapper, CircuitBreaker $breaker, ?AssertionSigner $signer = null, ?\Closure $identity = null, ?string $mountPrefix = null, bool $stripPrefix = false, array $platformCookies = ['PHPSESSID', 'eZSESSID*', 'REMEMBERME', 'is_logged_in'])
+    {
+        $this->name = $name;
+        $this->kernelType = $kernelType;
+        $this->transport = $transport;
+        $this->forwarded = $forwarded;
+        $this->mapper = $mapper;
+        $this->breaker = $breaker;
+        $this->signer = $signer;
+        $this->identity = $identity;
+        $this->mountPrefix = $mountPrefix;
+        $this->stripPrefix = $stripPrefix;
+        $this->platformCookies = $platformCookies;
     }
 
     public function getName(): string
@@ -58,7 +116,10 @@ final class ProxyKernel implements ForeignKernelInterface
         return KernelMode::Proxy;
     }
 
-    public function runInside(callable $callback): mixed
+    /**
+     * @return mixed
+     */
+    public function runInside(callable $callback)
     {
         throw new \LogicException(sprintf('Instance "%s" runs in proxy mode; code cannot run inside it. Use the facade or REST.', $this->name));
     }
@@ -160,7 +221,7 @@ final class ProxyKernel implements ForeignKernelInterface
     private function isPlatformCookie(string $name): bool
     {
         foreach ($this->platformCookies as $pattern) {
-            if (str_ends_with($pattern, '*') ? str_starts_with($name, substr($pattern, 0, -1)) : $name === $pattern) {
+            if (substr_compare($pattern, '*', -strlen('*')) === 0 ? strncmp($name, (string) substr($pattern, 0, -1), strlen((string) substr($pattern, 0, -1))) === 0 : $name === $pattern) {
                 return true;
             }
         }

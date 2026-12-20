@@ -13,14 +13,35 @@ namespace Exponential\MultiKernel\Identity;
  */
 final class AssertionSigner
 {
-    public const string TYPE = 'exp-mkb-identity+jwt';
-    public const int MAX_TTL = 30;
+    /**
+     * @readonly
+     */
+    private KeyRing $keys;
+    /**
+     * @readonly
+     */
+    private int $ttl = 30;
+    /**
+     * @readonly
+     */
+    private string $issuer = 'exponential';
+    /**
+     * @var string
+     */
+    public const TYPE = 'exp-mkb-identity+jwt';
+    /**
+     * @var int
+     */
+    public const MAX_TTL = 30;
 
     public function __construct(
-        private readonly KeyRing $keys,
-        private readonly int $ttl = 30,
-        private readonly string $issuer = 'exponential',
+        KeyRing $keys,
+        int $ttl = 30,
+        string $issuer = 'exponential'
     ) {
+        $this->keys = $keys;
+        $this->ttl = $ttl;
+        $this->issuer = $issuer;
         if ($ttl < 1 || $ttl > self::MAX_TTL) {
             throw new \InvalidArgumentException(sprintf('The assertion lifetime must be 1 to %d seconds.', self::MAX_TTL));
         }
@@ -33,7 +54,7 @@ final class AssertionSigner
         string $path,
         string $body,
         string $correlationId,
-        ?int $now = null,
+        ?int $now = null
     ): string {
         $now ??= time();
         $header = ['alg' => 'HS256', 'typ' => self::TYPE, 'kid' => $this->keys->currentId()];

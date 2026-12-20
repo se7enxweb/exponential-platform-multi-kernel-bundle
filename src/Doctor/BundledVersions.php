@@ -13,8 +13,11 @@ use Exponential\MultiKernel\Scanner\BundledLibraries;
  */
 final class BundledVersions
 {
-    /** Bundled directories without Composer metadata, mapped to the package they copy. */
-    public const array KNOWN_COPIES = [
+    /**
+     * Bundled directories without Composer metadata, mapped to the package they copy.
+     * @var mixed[]
+     */
+    public const KNOWN_COPIES = [
         'codeigniter' => [
             'ThirdParty/PSR/Log' => 'psr/log',
             'ThirdParty/Escaper' => 'laminas/laminas-escaper',

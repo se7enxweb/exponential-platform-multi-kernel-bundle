@@ -18,7 +18,10 @@ use PHPUnit\Framework\TestCase;
 /** MKB-R09: edge configuration per server, golden files, and the server's own config test. */
 final class EdgeExporterTest extends TestCase
 {
-    private const array INSTANCES = [
+    /**
+     * @var mixed[]
+     */
+    private const INSTANCES = [
         'docs' => [
             'kernel' => 'generic', 'mode' => 'proxy', 'identity' => ['mode' => 'none'],
             'transport' => ['type' => 'http', 'address' => 'http://10.77.0.5:8080'],
@@ -33,7 +36,10 @@ final class EdgeExporterTest extends TestCase
         ],
     ];
 
-    private const array ROUTES = [
+    /**
+     * @var mixed[]
+     */
+    private const ROUTES = [
         'blog' => ['upstream' => 'blog', 'path' => '/blog'],
         'shop' => ['upstream' => 'shop', 'path' => '/shop', 'routing' => 'edge'],
         'shop-api' => ['upstream' => 'shop', 'path' => '/shop/api', 'methods' => ['GET', 'POST'], 'routing' => 'edge'],
@@ -54,7 +60,9 @@ final class EdgeExporterTest extends TestCase
         }
     }
 
-    #[DataProvider('servers')]
+    /**
+     * @dataProvider
+     */
     public function testGolden(string $server): void
     {
         $text = (new EdgeExporter())->export($server, self::routes());
@@ -89,7 +97,7 @@ final class EdgeExporterTest extends TestCase
         $matcher = new RouteMatcher(RouteTable::fromConfig(self::ROUTES));
         // For every request the first exported route that matches is the matcher's winner.
         foreach ([['/shop/api/cart', 'docs.example.com'], ['/shop/api/cart', 'www.example.com'], ['/shop/x', 'www.example.com']] as [$path, $host]) {
-            $winner = $matcher->match(new RequestContext($path, $host, 'GET'))->winner?->name;
+            $winner = ($nullsafeVariable1 = $matcher->match(new RequestContext($path, $host, 'GET'))->winner) ? $nullsafeVariable1->name : null;
             $first = null;
             foreach (self::routes() as $r) {
                 $single = new RouteMatcher(new RouteTable([$r->route]));
@@ -109,7 +117,9 @@ final class EdgeExporterTest extends TestCase
         self::routes(['blog' => ['upstream' => 'blog', 'path' => '/blog', 'routing' => 'edge']]);
     }
 
-    #[DataProvider('servers')]
+    /**
+     * @dataProvider
+     */
     public function testServerConfigTest(string $server): void
     {
         $result = (new ConfigCheck())->check($server, self::routes());

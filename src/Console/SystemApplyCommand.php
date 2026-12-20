@@ -21,18 +21,36 @@ use Symfony\Component\Console\Question\ConfirmationQuestion;
  * `kernel:add --apply-system` runs. It changes system configuration only with --yes or an
  * interactive confirmation; --dry-run prints the files and commands.
  */
-#[AsCommand(name: 'exponential:kernel:system:apply', description: 'Installs an instance\'s generated PHP-FPM pool, tests the master config and reloads it')]
 final class SystemApplyCommand extends Command
 {
+    /**
+     * @readonly
+     */
+    private ConfigFile $config;
+    /**
+     * @readonly
+     */
+    private PlanWriter $plans;
+    /**
+     * @readonly
+     */
+    private SystemApplier $system;
+    /**
+     * @readonly
+     */
+    private string $projectDir;
     public function __construct(
-        private readonly ConfigFile $config,
-        private readonly PlanWriter $plans,
-        private readonly SystemApplier $system,
-        private readonly string $projectDir,
+        ConfigFile $config,
+        PlanWriter $plans,
+        SystemApplier $system,
+        string $projectDir
     ) {
+        $this->config = $config;
+        $this->plans = $plans;
+        $this->system = $system;
+        $this->projectDir = $projectDir;
         parent::__construct();
     }
-
     protected function configure(): void
     {
         $this
@@ -43,7 +61,6 @@ final class SystemApplyCommand extends Command
             ->addOption('yes', 'y', InputOption::VALUE_NONE, 'Do not ask for confirmation')
             ->addOption('plan-file', null, InputOption::VALUE_REQUIRED, 'Where to write the plan');
     }
-
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $name = (string) $input->getArgument('name');

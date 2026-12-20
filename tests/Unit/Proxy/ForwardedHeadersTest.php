@@ -12,7 +12,10 @@ use PHPUnit\Framework\TestCase;
 /** MKB-R12: spoofed client values never reach an upstream in the default mode. */
 final class ForwardedHeadersTest extends TestCase
 {
-    private const array SPOOF = [
+    /**
+     * @var mixed[]
+     */
+    private const SPOOF = [
         'X-Forwarded-For' => ['6.6.6.6'],
         'X-Forwarded-Proto' => ['http'],
         'X-Forwarded-Host' => ['evil.example'],
@@ -73,8 +76,10 @@ final class ForwardedHeadersTest extends TestCase
         yield 'quoted comma' => ['for="a,b";proto=https, for=c', [['for' => 'a,b', 'proto' => 'https'], ['for' => 'c']]];
     }
 
-    /** @param list<array<string, string>> $expected */
-    #[DataProvider('rfcExamples')]
+    /**
+     * @param list<array<string, string>> $expected
+     * @dataProvider
+     */
     public function testParseForwarded(string $value, array $expected): void
     {
         self::assertSame($expected, ForwardedHeaders::parseForwarded($value));

@@ -23,16 +23,24 @@ use Symfony\Component\Filesystem\Filesystem;
  * same route the bundle would. Nothing is installed: --output writes a file, --check runs the
  * server's own config test on a throwaway copy.
  */
-#[AsCommand(name: 'exponential:kernel:route:export', description: 'Generates Apache, nginx, Caddy or Velocity configuration for edge routes')]
 final class RouteExportCommand extends Command
 {
+    /**
+     * @readonly
+     */
+    private ConfigFile $config;
+    /**
+     * @readonly
+     */
+    private PlanWriter $plans;
     public function __construct(
-        private readonly ConfigFile $config,
-        private readonly PlanWriter $plans,
+        ConfigFile $config,
+        PlanWriter $plans
     ) {
+        $this->config = $config;
+        $this->plans = $plans;
         parent::__construct();
     }
-
     protected function configure(): void
     {
         $this
@@ -41,7 +49,6 @@ final class RouteExportCommand extends Command
             ->addOption('check', null, InputOption::VALUE_NONE, 'Run the server\'s config test on the result')
             ->addOption('plan-file', null, InputOption::VALUE_REQUIRED, 'Where to write the plan');
     }
-
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $server = (string) $input->getOption('server');
@@ -74,7 +81,6 @@ final class RouteExportCommand extends Command
 
         return ExitCode::OK;
     }
-
     /**
      * The edge routes in match order.
      *

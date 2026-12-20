@@ -15,7 +15,10 @@ use PHPUnit\Framework\TestCase;
 
 final class AssertionTest extends TestCase
 {
-    private const int NOW = 1_800_000_000;
+    /**
+     * @var int
+     */
+    private const NOW = 1_800_000_000;
 
     private static function ring(string ...$ids): KeyRing
     {
@@ -84,8 +87,10 @@ final class AssertionTest extends TestCase
         yield 'garbage' => [static fn (): string => 'x.y', 'POST', '/', '', self::NOW, 'Malformed'];
     }
 
-    /** @param \Closure(string): string $mutate */
-    #[\PHPUnit\Framework\Attributes\DataProvider('attacks')]
+    /**
+     * @param \Closure(string): string $mutate
+     * @dataProvider
+     */
     public function testRefusals(\Closure $mutate, string $method, string $path, string $body, int $now, string $message): void
     {
         $this->expectException(InvalidAssertionException::class);

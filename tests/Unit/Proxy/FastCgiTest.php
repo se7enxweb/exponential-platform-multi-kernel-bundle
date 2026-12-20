@@ -39,7 +39,7 @@ final class FastCgiTest extends TestCase
         if (\is_resource(self::$server)) {
             try {
                 (new Client('unix://' . self::$socket, 500, 500))->request(['REQUEST_URI' => '/stop']);
-            } catch (\Throwable) {
+            } catch (\Throwable $exception) {
             }
             proc_close(self::$server);
         }

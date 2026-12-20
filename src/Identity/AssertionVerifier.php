@@ -11,12 +11,28 @@ namespace Exponential\MultiKernel\Identity;
  */
 final class AssertionVerifier
 {
-    public function __construct(
-        private readonly KeyRing $keys,
-        private readonly string $audience,
-        private readonly NonceStore $nonces,
-        private readonly int $leeway = 5,
-    ) {
+    /**
+     * @readonly
+     */
+    private KeyRing $keys;
+    /**
+     * @readonly
+     */
+    private string $audience;
+    /**
+     * @readonly
+     */
+    private NonceStore $nonces;
+    /**
+     * @readonly
+     */
+    private int $leeway = 5;
+    public function __construct(KeyRing $keys, string $audience, NonceStore $nonces, int $leeway = 5)
+    {
+        $this->keys = $keys;
+        $this->audience = $audience;
+        $this->nonces = $nonces;
+        $this->leeway = $leeway;
     }
 
     /** @return array<string, mixed> the verified claims */

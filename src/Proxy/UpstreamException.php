@@ -10,23 +10,47 @@ namespace Exponential\MultiKernel\Proxy;
  */
 class UpstreamException extends \RuntimeException
 {
-    public const string CONNECT = 'connect';
-    public const string TIMEOUT = 'timeout';
-    public const string PROTOCOL = 'protocol';
-    public const string OVERLOADED = 'overloaded';
-    public const string CIRCUIT_OPEN = 'circuit-open';
+    /**
+     * @readonly
+     */
+    public string $kind = self::PROTOCOL;
+    /**
+     * @var string
+     */
+    public const CONNECT = 'connect';
+    /**
+     * @var string
+     */
+    public const TIMEOUT = 'timeout';
+    /**
+     * @var string
+     */
+    public const PROTOCOL = 'protocol';
+    /**
+     * @var string
+     */
+    public const OVERLOADED = 'overloaded';
+    /**
+     * @var string
+     */
+    public const CIRCUIT_OPEN = 'circuit-open';
 
-    public function __construct(string $message, public readonly string $kind = self::PROTOCOL, ?\Throwable $previous = null)
+    public function __construct(string $message, string $kind = self::PROTOCOL, ?\Throwable $previous = null)
     {
+        $this->kind = $kind;
         parent::__construct($message, 0, $previous);
     }
 
     public function statusCode(): int
     {
-        return match ($this->kind) {
-            self::TIMEOUT => 504,
-            self::CIRCUIT_OPEN, self::OVERLOADED => 503,
-            default => 502,
-        };
+        switch ($this->kind) {
+            case self::TIMEOUT:
+                return 504;
+            case self::CIRCUIT_OPEN:
+            case self::OVERLOADED:
+                return 503;
+            default:
+                return 502;
+        }
     }
 }

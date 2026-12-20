@@ -41,8 +41,12 @@ final class SystemApplierTest extends TestCase
         $ran = &$this->ran;
         $code = &$this->testCode;
         $runner = new class ($ran, $code) implements CommandRunnerInterface {
-            public function __construct(private array &$ran, private int &$code)
+            private array $ran;
+            private int $code;
+            public function __construct(array &$ran, int &$code)
             {
+                $this->ran = $ran;
+                $this->code = $code;
             }
 
             public function run(array $command): array
@@ -64,7 +68,7 @@ final class SystemApplierTest extends TestCase
     public function testLayoutDetection(): void
     {
         $layout = FpmLayout::detect('8.4', $this->root);
-        self::assertSame('plesk', $layout?->family);
+        self::assertSame('plesk', ($nullsafeVariable1 = $layout) ? $nullsafeVariable1->family : null);
         self::assertSame('plesk-php84-fpm', $layout->service);
         self::assertNull(FpmLayout::detect('7.1', $this->root));
     }

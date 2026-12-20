@@ -11,8 +11,11 @@ namespace Exponential\MultiKernel\Doctor;
  */
 final class PrincipleCheck
 {
-    /** Package name patterns a platform package must never require. */
-    public const array FORBIDDEN = [
+    /**
+     * Package name patterns a platform package must never require.
+     * @var mixed[]
+     */
+    public const FORBIDDEN = [
         '#^johnpbloch/wordpress#',
         '#^roots/wordpress#',
         '#^wordpress/#',
@@ -26,8 +29,11 @@ final class PrincipleCheck
         '#^se7enxweb/exponential-platform-multi-kernel-profile-#',
     ];
 
-    /** Packages that belong to the multi-kernel family themselves, so they may depend on each other. */
-    private const string FAMILY = '#^se7enxweb/exponential-platform-(multi-kernel-|[a-z-]+-bridge$)#';
+    /**
+     * Packages that belong to the multi-kernel family themselves, so they may depend on each other.
+     * @var string
+     */
+    private const FAMILY = '#^se7enxweb/exponential-platform-(multi-kernel-|[a-z-]+-bridge$)#';
 
     /**
      * @param array<string, mixed> $composer a decoded composer.json
@@ -70,7 +76,7 @@ final class PrincipleCheck
         $out = [];
         foreach ($packages as $package) {
             $name = (string) ($package['name'] ?? '');
-            if (!str_starts_with($name, 'se7enxweb/')) {
+            if (strncmp($name, 'se7enxweb/', strlen('se7enxweb/')) !== 0) {
                 continue;
             }
             $violations = self::violations($package);

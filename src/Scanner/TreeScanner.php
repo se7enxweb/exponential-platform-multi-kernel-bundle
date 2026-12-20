@@ -10,12 +10,33 @@ namespace Exponential\MultiKernel\Scanner;
  */
 final class TreeScanner
 {
-    public const array DEFAULT_EXCLUDES = [
+    /**
+     * @var list<string>
+     * @readonly
+     */
+    private array $excludes = self::DEFAULT_EXCLUDES;
+    /**
+     * @var list<string>
+     * @readonly
+     */
+    private array $skipPatterns = [];
+    /**
+     * @var list<string>
+     * @readonly
+     */
+    private array $bundledPatterns = [];
+    /**
+     * @var mixed[]
+     */
+    public const DEFAULT_EXCLUDES = [
         '.git', 'node_modules', 'tests', 'Tests', 'test', 'Test', 'fixtures', 'Fixtures',
         'docs', 'doc', 'stubs', 'examples', 'example', 'var', 'cache',
     ];
 
-    private readonly SymbolExtractor $extractor;
+    /**
+     * @readonly
+     */
+    private SymbolExtractor $extractor;
 
     /**
      * @param list<string> $excludes       directory names skipped anywhere in the tree
@@ -23,10 +44,13 @@ final class TreeScanner
      * @param list<string> $bundledPatterns autoload-only third-party copies, see {@see BundledLibraries}
      */
     public function __construct(
-        private readonly array $excludes = self::DEFAULT_EXCLUDES,
-        private readonly array $skipPatterns = [],
-        private readonly array $bundledPatterns = [],
+        array $excludes = self::DEFAULT_EXCLUDES,
+        array $skipPatterns = [],
+        array $bundledPatterns = []
     ) {
+        $this->excludes = $excludes;
+        $this->skipPatterns = $skipPatterns;
+        $this->bundledPatterns = $bundledPatterns;
         $this->extractor = new SymbolExtractor();
     }
 
@@ -85,10 +109,10 @@ final class TreeScanner
     private function readEagerFiles(string $root): void
     {
         foreach ($this->bundledPatterns as $pattern) {
-            if (!str_ends_with($pattern, '/*')) {
+            if (substr_compare($pattern, '/*', -strlen('/*')) !== 0) {
                 continue;
             }
-            $dir = substr($pattern, 0, -2);
+            $dir = (string) substr($pattern, 0, -2);
             $file = rtrim($root, '/') . '/' . $dir . '/composer/autoload_files.php';
             if (!is_file($file)) {
                 continue;
@@ -111,7 +135,7 @@ final class TreeScanner
             return true;
         }
         foreach (array_keys($this->knowsEager) as $dir) {
-            if (str_starts_with($relative, $dir . '/')) {
+            if (strncmp($relative, $dir . '/', strlen($dir . '/')) === 0) {
                 return !isset($this->eager[$relative]);
             }
         }
@@ -122,10 +146,10 @@ final class TreeScanner
     private function scanFile(SymbolSet $set, string $path, string $root): void
     {
         $code = @file_get_contents($path);
-        if (false === $code || !str_contains($code, '<?')) {
+        if (false === $code || strpos($code, '<?') === false) {
             return;
         }
-        $relative = ltrim(substr($path, \strlen(rtrim($root, '/'))), '/');
+        $relative = ltrim((string) substr($path, \strlen(rtrim($root, '/'))), '/');
         if ([] !== $this->skipPatterns && NonWebFiles::matches($this->skipPatterns, $relative)) {
             $set->countSkipped();
 

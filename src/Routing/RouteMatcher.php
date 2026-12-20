@@ -13,8 +13,13 @@ namespace Exponential\MultiKernel\Routing;
  */
 final class RouteMatcher
 {
-    public function __construct(private readonly RouteTable $table)
+    /**
+     * @readonly
+     */
+    private RouteTable $table;
+    public function __construct(RouteTable $table)
     {
+        $this->table = $table;
     }
 
     public function match(RequestContext $context): MatchResult
@@ -83,14 +88,14 @@ final class RouteMatcher
             return true;
         }
 
-        return $path === $prefix || str_starts_with($path, $prefix . '/');
+        return $path === $prefix || strncmp($path, $prefix . '/', strlen($prefix . '/')) === 0;
     }
 
     public static function hostMatches(string $pattern, string $host): bool
     {
         $host = strtolower($host);
-        if (str_starts_with($pattern, '*.')) {
-            return str_ends_with($host, substr($pattern, 1)) && \strlen($host) > \strlen($pattern) - 1;
+        if (strncmp($pattern, '*.', strlen('*.')) === 0) {
+            return substr_compare($host, (string) substr($pattern, 1), -strlen((string) substr($pattern, 1))) === 0 && \strlen($host) > \strlen($pattern) - 1;
         }
 
         return $host === $pattern;

@@ -12,19 +12,21 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Yaml;
 
-#[AsCommand(name: 'exponential:kernel:list', description: 'Lists the kernel instances of this site')]
 final class KernelListCommand extends Command
 {
-    public function __construct(private readonly ConfigFile $config)
+    /**
+     * @readonly
+     */
+    private ConfigFile $config;
+    public function __construct(ConfigFile $config)
     {
+        $this->config = $config;
         parent::__construct();
     }
-
     protected function configure(): void
     {
         $this->addOption('format', null, InputOption::VALUE_REQUIRED, 'table, json or yaml', 'table');
     }
-
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $section = $this->config->read();
@@ -49,13 +51,19 @@ final class KernelListCommand extends Command
             ];
         }
 
-        match ($input->getOption('format')) {
-            'json' => $output->writeln((string) json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)),
-            'yaml' => $output->write(Yaml::dump($rows, 3, 4)),
-            default => [] === $rows
-                ? $output->writeln('No kernel instances. Add one with exponential:kernel:add <kernel>.')
-                : (new Table($output))->setHeaders(array_keys($rows[0]))->setRows(array_map('array_values', $rows))->render(),
-        };
+        switch ($input->getOption('format')) {
+            case 'json':
+                $output->writeln((string) json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+                break;
+            case 'yaml':
+                $output->write(Yaml::dump($rows, 3, 4));
+                break;
+            default:
+                [] === $rows
+                    ? $output->writeln('No kernel instances. Add one with exponential:kernel:add <kernel>.')
+                    : (new Table($output))->setHeaders(array_keys($rows[0]))->setRows(array_map('array_values', $rows))->render();
+                break;
+        }
 
         return ExitCode::OK;
     }

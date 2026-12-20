@@ -24,7 +24,7 @@ final class PdoTablePrefixChecker implements TablePrefixCheckerInterface
             $stmt->execute([addcslashes($prefix, '\\_%') . '%']);
 
             return array_map('strval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
-        } catch (\PDOException) {
+        } catch (\PDOException $exception) {
             return null;
         }
     }

@@ -13,14 +13,30 @@ use Exponential\MultiKernel\Proxy\UpstreamException;
  */
 final class Client
 {
+    /**
+     * @readonly
+     */
+    private string $address;
+    /**
+     * @readonly
+     */
+    private int $connectTimeoutMs = 1000;
+    /**
+     * @readonly
+     */
+    private int $readTimeoutMs = 15000;
+    /**
+     * @readonly
+     */
+    private int $maxResponseBytes = 64 * 1024 * 1024;
     private int $nextRequestId = 1;
 
-    public function __construct(
-        private readonly string $address,
-        private readonly int $connectTimeoutMs = 1000,
-        private readonly int $readTimeoutMs = 15000,
-        private readonly int $maxResponseBytes = 64 * 1024 * 1024,
-    ) {
+    public function __construct(string $address, int $connectTimeoutMs = 1000, int $readTimeoutMs = 15000, int $maxResponseBytes = 64 * 1024 * 1024)
+    {
+        $this->address = $address;
+        $this->connectTimeoutMs = $connectTimeoutMs;
+        $this->readTimeoutMs = $readTimeoutMs;
+        $this->maxResponseBytes = $maxResponseBytes;
     }
 
     /**
@@ -49,7 +65,7 @@ final class Client
     private function connect()
     {
         $address = $this->address;
-        if (str_starts_with($address, '/')) {
+        if (strncmp($address, '/', strlen('/')) === 0) {
             $address = 'unix://' . $address;
         }
         $errno = 0;
@@ -69,7 +85,7 @@ final class Client
         $length = \strlen($data);
         $written = 0;
         while ($written < $length) {
-            $n = @fwrite($socket, substr($data, $written, 65536));
+            $n = @fwrite($socket, (string) substr($data, $written, 65536));
             if (false === $n || 0 === $n) {
                 $meta = stream_get_meta_data($socket);
                 throw new FastCgiException(

@@ -14,10 +14,18 @@ use Symfony\Component\Yaml\Yaml;
  */
 final class ConfigFile
 {
-    public const string ROOT = 'exponential_multi_kernel';
+    /**
+     * @readonly
+     */
+    private string $path;
+    /**
+     * @var string
+     */
+    public const ROOT = 'exponential_multi_kernel';
 
-    public function __construct(private readonly string $path)
+    public function __construct(string $path)
     {
+        $this->path = $path;
     }
 
     public function path(): string

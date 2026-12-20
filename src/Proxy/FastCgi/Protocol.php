@@ -9,26 +9,74 @@ namespace Exponential\MultiKernel\Proxy\FastCgi;
  */
 final class Protocol
 {
-    public const int VERSION = 1;
+    /**
+     * @var int
+     */
+    public const VERSION = 1;
 
-    public const int BEGIN_REQUEST = 1;
-    public const int ABORT_REQUEST = 2;
-    public const int END_REQUEST = 3;
-    public const int PARAMS = 4;
-    public const int STDIN = 5;
-    public const int STDOUT = 6;
-    public const int STDERR = 7;
+    /**
+     * @var int
+     */
+    public const BEGIN_REQUEST = 1;
+    /**
+     * @var int
+     */
+    public const ABORT_REQUEST = 2;
+    /**
+     * @var int
+     */
+    public const END_REQUEST = 3;
+    /**
+     * @var int
+     */
+    public const PARAMS = 4;
+    /**
+     * @var int
+     */
+    public const STDIN = 5;
+    /**
+     * @var int
+     */
+    public const STDOUT = 6;
+    /**
+     * @var int
+     */
+    public const STDERR = 7;
 
-    public const int ROLE_RESPONDER = 1;
-    public const int FLAG_KEEP_CONN = 1;
+    /**
+     * @var int
+     */
+    public const ROLE_RESPONDER = 1;
+    /**
+     * @var int
+     */
+    public const FLAG_KEEP_CONN = 1;
 
-    public const int REQUEST_COMPLETE = 0;
-    public const int CANT_MPX_CONN = 1;
-    public const int OVERLOADED = 2;
-    public const int UNKNOWN_ROLE = 3;
+    /**
+     * @var int
+     */
+    public const REQUEST_COMPLETE = 0;
+    /**
+     * @var int
+     */
+    public const CANT_MPX_CONN = 1;
+    /**
+     * @var int
+     */
+    public const OVERLOADED = 2;
+    /**
+     * @var int
+     */
+    public const UNKNOWN_ROLE = 3;
 
-    public const int MAX_CONTENT = 65535;
-    public const int HEADER_LENGTH = 8;
+    /**
+     * @var int
+     */
+    public const MAX_CONTENT = 65535;
+    /**
+     * @var int
+     */
+    public const HEADER_LENGTH = 8;
 
     public static function record(int $type, int $requestId, string $content = ''): string
     {
@@ -81,7 +129,7 @@ final class Protocol
         while ($offset < $length) {
             $nameLength = self::decodeLength($data, $offset);
             $valueLength = self::decodeLength($data, $offset);
-            $params[substr($data, $offset, $nameLength)] = substr($data, $offset + $nameLength, $valueLength);
+            $params[substr($data, $offset, $nameLength)] = (string) substr($data, $offset + $nameLength, $valueLength);
             $offset += $nameLength + $valueLength;
         }
 
@@ -101,7 +149,7 @@ final class Protocol
 
             return $first;
         }
-        $value = unpack('N', substr($data, $offset, 4))[1] & 0x7FFFFFFF;
+        $value = unpack('N', (string) substr($data, $offset, 4))[1] & 0x7FFFFFFF;
         $offset += 4;
 
         return $value;

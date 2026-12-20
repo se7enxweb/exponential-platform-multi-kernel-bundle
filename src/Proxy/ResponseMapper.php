@@ -19,21 +19,49 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class ResponseMapper
 {
-    public const string ATTR_CACHE_TAGS = '_exp_mkb_cache_tags';
-    private const array TAG_HEADERS = ['cache-tag', 'surrogate-key', 'xkey'];
-    private const int MAX_TAGS = 500;
+    /**
+     * @var string
+     * @readonly
+     */
+    private string $instance;
+    /**
+     * @var string
+     * @readonly
+     */
+    private string $publicBase;
+    /**
+     * @var list<string>
+     * @readonly
+     */
+    private array $upstreamBases = [];
+    /**
+     * @readonly
+     */
+    private bool $prefixCookieNames = false;
+    /**
+     * @var string
+     */
+    public const ATTR_CACHE_TAGS = '_exp_mkb_cache_tags';
+    /**
+     * @var mixed[]
+     */
+    private const TAG_HEADERS = ['cache-tag', 'surrogate-key', 'xkey'];
+    /**
+     * @var int
+     */
+    private const MAX_TAGS = 500;
 
     /**
      * @param string      $instance        instance name, used as tag namespace and cookie prefix
      * @param string      $publicBase      public base URL of the upstream, e.g. "https://www.example.com/blog"
      * @param list<string> $upstreamBases  base URLs the upstream believes it lives at
      */
-    public function __construct(
-        private readonly string $instance,
-        private readonly string $publicBase,
-        private readonly array $upstreamBases = [],
-        private readonly bool $prefixCookieNames = false,
-    ) {
+    public function __construct(string $instance, string $publicBase, array $upstreamBases = [], bool $prefixCookieNames = false)
+    {
+        $this->instance = $instance;
+        $this->publicBase = $publicBase;
+        $this->upstreamBases = $upstreamBases;
+        $this->prefixCookieNames = $prefixCookieNames;
     }
 
     /** @param array<string, list<string>> $headers lower-case names */
@@ -107,11 +135,11 @@ final class ResponseMapper
         $public = rtrim($this->publicBase, '/');
         foreach ($this->upstreamBases as $base) {
             $base = rtrim($base, '/');
-            if ($url === $base || str_starts_with($url, $base . '/') || str_starts_with($url, $base . '?')) {
+            if ($url === $base || strncmp($url, $base . '/', strlen($base . '/')) === 0 || strncmp($url, $base . '?', strlen($base . '?')) === 0) {
                 return $public . substr($url, \strlen($base));
             }
         }
-        if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
+        if (strncmp($url, '/', strlen('/')) === 0 && strncmp($url, '//', strlen('//')) !== 0) {
             $publicPath = rtrim((string) parse_url($public, PHP_URL_PATH), '/');
             if ('' !== $publicPath && !RoutePath::under($publicPath, $url)) {
                 return $publicPath . $url;
@@ -125,7 +153,7 @@ final class ResponseMapper
     {
         try {
             $cookie = Cookie::fromString($header);
-        } catch (\InvalidArgumentException) {
+        } catch (\InvalidArgumentException $exception) {
             return null;
         }
         $publicPath = rtrim((string) parse_url($this->publicBase, PHP_URL_PATH), '/');

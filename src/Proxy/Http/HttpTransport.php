@@ -18,26 +18,69 @@ use Exponential\MultiKernel\Proxy\UpstreamException;
  */
 final class HttpTransport implements TransportInterface
 {
+    /**
+     * @readonly
+     */
+    private string $address;
+    /**
+     * @readonly
+     */
+    private int $connectTimeoutMs = 1000;
+    /**
+     * @readonly
+     */
+    private int $readTimeoutMs = 15000;
+    /**
+     * @var array{cafile?: string, local_cert?: string, local_pk?: string, peer_name?: string}
+     * @readonly
+     */
+    private array $tls = [];
+    /**
+     * @readonly
+     */
+    private int $maxResponseBytes = 64 * 1024 * 1024;
+    /**
+     * @readonly
+     */
+    private bool $keepAlive = true;
     /** @var array<string, resource> idle keep-alive connections by address */
     private static array $idle = [];
 
-    private readonly string $socketAddress;
-    private readonly string $hostHeader;
-    private readonly bool $secure;
-    private readonly string $basePath;
+    /**
+     * @readonly
+     */
+    private string $socketAddress;
+    /**
+     * @readonly
+     */
+    private string $hostHeader;
+    /**
+     * @readonly
+     */
+    private bool $secure;
+    /**
+     * @readonly
+     */
+    private string $basePath;
 
     /**
      * @param array{cafile?: string, local_cert?: string, local_pk?: string, peer_name?: string} $tls
      */
     public function __construct(
-        private readonly string $address,
-        private readonly int $connectTimeoutMs = 1000,
-        private readonly int $readTimeoutMs = 15000,
-        private readonly array $tls = [],
-        private readonly int $maxResponseBytes = 64 * 1024 * 1024,
-        private readonly bool $keepAlive = true,
+        string $address,
+        int $connectTimeoutMs = 1000,
+        int $readTimeoutMs = 15000,
+        array $tls = [],
+        int $maxResponseBytes = 64 * 1024 * 1024,
+        bool $keepAlive = true
     ) {
-        if (str_starts_with($address, 'unix://') || str_starts_with($address, 'unix:')) {
+        $this->address = $address;
+        $this->connectTimeoutMs = $connectTimeoutMs;
+        $this->readTimeoutMs = $readTimeoutMs;
+        $this->tls = $tls;
+        $this->maxResponseBytes = $maxResponseBytes;
+        $this->keepAlive = $keepAlive;
+        if (strncmp($address, 'unix://', strlen('unix://')) === 0 || strncmp($address, 'unix:', strlen('unix:')) === 0) {
             $this->socketAddress = 'unix://' . preg_replace('#^unix:(//)?#', '', $address);
             $this->hostHeader = 'localhost';
             $this->secure = false;
@@ -107,7 +150,7 @@ final class HttpTransport implements TransportInterface
         $status = (int) $m[1];
         $headers = [];
         while ('' !== ($line = $this->readLine($socket, $deadline))) {
-            if (!str_contains($line, ':')) {
+            if (strpos($line, ':') === false) {
                 continue;
             }
             [$name, $value] = explode(':', $line, 2);
@@ -115,10 +158,10 @@ final class HttpTransport implements TransportInterface
         }
 
         $body = '';
-        $close = 'close' === strtolower($headers['connection'][0] ?? '') || str_starts_with($statusLine, 'HTTP/1.0');
+        $close = 'close' === strtolower($headers['connection'][0] ?? '') || strncmp($statusLine, 'HTTP/1.0', strlen('HTTP/1.0')) === 0;
         if ('HEAD' === $method || 204 === $status || 304 === $status || ($status >= 100 && $status < 200)) {
             // no body
-        } elseif (str_contains(strtolower(implode(',', $headers['transfer-encoding'] ?? [])), 'chunked')) {
+        } elseif (strpos(strtolower(implode(',', $headers['transfer-encoding'] ?? [])), 'chunked') !== false) {
             while (true) {
                 $size = hexdec(trim(explode(';', $this->readLine($socket, $deadline))[0]));
                 if (0 === $size) {
@@ -192,7 +235,7 @@ final class HttpTransport implements TransportInterface
         $written = 0;
         $length = \strlen($data);
         while ($written < $length) {
-            $n = @fwrite($socket, substr($data, $written, 65536));
+            $n = @fwrite($socket, (string) substr($data, $written, 65536));
             if (false === $n || 0 === $n) {
                 @fclose($socket);
                 throw new UpstreamException(sprintf('Writing to upstream %s failed.', $this->address));
@@ -205,7 +248,7 @@ final class HttpTransport implements TransportInterface
     private function readLine($socket, float $deadline): string
     {
         $line = '';
-        while (!str_ends_with($line, "\n")) {
+        while (substr_compare($line, "\n", -strlen("\n")) !== 0) {
             $this->checkDeadline($socket, $deadline);
             $chunk = fgets($socket, 8192);
             if (false === $chunk) {
@@ -252,8 +295,11 @@ final class HttpTransport implements TransportInterface
         }
     }
 
-    /** @param resource $socket */
-    private function failRead($socket): never
+    /**
+     * @param resource $socket
+     * @return never
+     */
+    private function failRead($socket)
     {
         $meta = stream_get_meta_data($socket);
         @fclose($socket);

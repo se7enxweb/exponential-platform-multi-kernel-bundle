@@ -8,17 +8,43 @@ namespace Exponential\MultiKernel\Run;
 final class RunContext
 {
     /**
+     * @readonly
+     */
+    public string $name;
+    /**
+     * @readonly
+     */
+    public string $kernel;
+    /**
+     * @var array<string, mixed>
+     * @readonly
+     */
+    public array $instance;
+    /**
+     * @readonly
+     */
+    public string $projectDir;
+    /**
+     * @var list<string>
+     * @readonly
+     */
+    public array $args;
+    /**
+     * @readonly
+     */
+    public bool $cron = false;
+    /**
      * @param array<string, mixed> $instance the instance's configuration, env references resolved
      * @param list<string>         $args     the arguments after `--`
      */
-    public function __construct(
-        public readonly string $name,
-        public readonly string $kernel,
-        public readonly array $instance,
-        public readonly string $projectDir,
-        public readonly array $args,
-        public readonly bool $cron = false,
-    ) {
+    public function __construct(string $name, string $kernel, array $instance, string $projectDir, array $args, bool $cron = false)
+    {
+        $this->name = $name;
+        $this->kernel = $kernel;
+        $this->instance = $instance;
+        $this->projectDir = $projectDir;
+        $this->args = $args;
+        $this->cron = $cron;
     }
 
     public function isProxy(): bool

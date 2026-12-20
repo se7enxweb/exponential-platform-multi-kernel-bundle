@@ -17,10 +17,19 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class ErrorPageFactory
 {
-    public function __construct(
-        private readonly ?string $templateFile = null,
-        private readonly LoggerInterface $logger = new NullLogger(),
-    ) {
+    /**
+     * @readonly
+     */
+    private ?string $templateFile = null;
+    /**
+     * @readonly
+     */
+    private LoggerInterface $logger;
+    public function __construct(?string $templateFile = null, ?LoggerInterface $logger = null)
+    {
+        $logger ??= new NullLogger();
+        $this->templateFile = $templateFile;
+        $this->logger = $logger;
     }
 
     public function create(int $status, string $correlationId, string $target, ?string $route, string $reason): Response
@@ -33,11 +42,17 @@ final class ErrorPageFactory
             'reason' => $reason,
         ]);
 
-        $title = match ($status) {
-            503 => 'Service temporarily unavailable',
-            504 => 'The page took too long to answer',
-            default => 'This page could not be loaded',
-        };
+        switch ($status) {
+            case 503:
+                $title = 'Service temporarily unavailable';
+                break;
+            case 504:
+                $title = 'The page took too long to answer';
+                break;
+            default:
+                $title = 'This page could not be loaded';
+                break;
+        }
         $template = null !== $this->templateFile && is_file($this->templateFile)
             ? (string) file_get_contents($this->templateFile)
             : self::DEFAULT_TEMPLATE;
@@ -57,7 +72,10 @@ final class ErrorPageFactory
         return $response;
     }
 
-    private const string DEFAULT_TEMPLATE = <<<'HTML'
+    /**
+     * @var string
+     */
+    private const DEFAULT_TEMPLATE = <<<'HTML'
         <!DOCTYPE html>
         <html lang="en">
         <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ status }} {{ title }}</title></head>

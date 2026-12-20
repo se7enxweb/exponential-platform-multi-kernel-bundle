@@ -28,7 +28,7 @@ final class HttpTransportTest extends TestCase
         HttpTransport::closeIdle();
         try {
             self::transport(500)->send('GET', '/stop', '', [], '', self::info());
-        } catch (\Throwable) {
+        } catch (\Throwable $exception) {
         }
         if (\is_resource(self::$server)) {
             proc_close(self::$server);

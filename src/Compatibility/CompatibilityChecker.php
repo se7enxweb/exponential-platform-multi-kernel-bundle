@@ -21,9 +21,15 @@ use Exponential\MultiKernel\Kernel\KernelMode;
  */
 final class CompatibilityChecker
 {
+    /**
+     * @var array<string, bool|null>
+     * @readonly
+     */
+    private array $gates = [];
     /** @param array<string, bool|null> $gates gate id => true passed, false failed, null open */
-    public function __construct(private readonly array $gates = [])
+    public function __construct(array $gates = [])
     {
+        $this->gates = $gates;
     }
 
     /**
@@ -39,7 +45,7 @@ final class CompatibilityChecker
         string $databaseEngine = 'mysql',
         ?string $sitePhp = null,
         bool $secondInstance = false,
-        ?string $collidesWith = null,
+        ?string $collidesWith = null
     ): ModeDecision {
         if (!isset(CompatibilityMatrix::LINES[$line])) {
             throw new UnsupportedKernelException(sprintf('Unknown platform line "%s". Known: %s.', $line, implode(', ', CompatibilityMatrix::lines())));
@@ -71,7 +77,7 @@ final class CompatibilityChecker
         string $databaseEngine,
         ?string $sitePhp,
         bool $secondInstance,
-        ?string $collidesWith,
+        ?string $collidesWith
     ): ModeDecision {
         $facts = CompatibilityMatrix::kernelVersion($kernel, $version);
         $lineFacts = CompatibilityMatrix::LINES[$line];
@@ -133,13 +139,27 @@ final class CompatibilityChecker
 
     public static function normalizeEngine(string $engine): string
     {
-        return match (strtolower($engine)) {
-            'mysql', 'mariadb', 'mysqli', 'pdo_mysql' => 'mysql',
-            'pgsql', 'postgres', 'postgresql', 'pdo_pgsql' => 'postgresql',
-            'sqlite', 'sqlite3', 'pdo_sqlite' => 'sqlite',
-            'oci8', 'oracle' => 'oracle',
-            default => strtolower($engine),
-        };
+        switch (strtolower($engine)) {
+            case 'mysql':
+            case 'mariadb':
+            case 'mysqli':
+            case 'pdo_mysql':
+                return 'mysql';
+            case 'pgsql':
+            case 'postgres':
+            case 'postgresql':
+            case 'pdo_pgsql':
+                return 'postgresql';
+            case 'sqlite':
+            case 'sqlite3':
+            case 'pdo_sqlite':
+                return 'sqlite';
+            case 'oci8':
+            case 'oracle':
+                return 'oracle';
+            default:
+                return strtolower($engine);
+        }
     }
 
     private static function majorMinor(string $php): string

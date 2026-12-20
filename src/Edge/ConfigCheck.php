@@ -16,8 +16,14 @@ use Symfony\Component\Process\Process;
  */
 final class ConfigCheck
 {
-    public function __construct(private readonly EdgeExporter $exporter = new EdgeExporter())
+    /**
+     * @readonly
+     */
+    private EdgeExporter $exporter;
+    public function __construct(?EdgeExporter $exporter = null)
     {
+        $exporter ??= new EdgeExporter();
+        $this->exporter = $exporter;
     }
 
     /**
@@ -31,13 +37,18 @@ final class ConfigCheck
         $fs = new Filesystem();
         $fs->mkdir($dir);
         try {
-            return match ($server) {
-                'nginx' => $this->nginx($dir, $routes, $binary),
-                'apache' => $this->apache($dir, $routes, $binary),
-                'caddy' => $this->caddy($dir, $routes, $binary),
-                'velocity' => $this->velocity($routes),
-                default => ['status' => 'FAIL', 'detail' => 'unknown server ' . $server],
-            };
+            switch ($server) {
+                case 'nginx':
+                    return $this->nginx($dir, $routes, $binary);
+                case 'apache':
+                    return $this->apache($dir, $routes, $binary);
+                case 'caddy':
+                    return $this->caddy($dir, $routes, $binary);
+                case 'velocity':
+                    return $this->velocity($routes);
+                default:
+                    return ['status' => 'FAIL', 'detail' => 'unknown server ' . $server];
+            }
         } finally {
             $fs->remove($dir);
         }

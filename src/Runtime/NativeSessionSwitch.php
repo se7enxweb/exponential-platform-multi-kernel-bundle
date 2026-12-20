@@ -18,12 +18,18 @@ namespace Exponential\MultiKernel\Runtime;
  */
 final class NativeSessionSwitch
 {
+    /**
+     * @var \Closure(): void|null
+     * @readonly
+     */
+    private ?\Closure $restoreHandler = null;
     /** @var array{name: string, id: string, handler: string|false, path: string|false, cookie: array<string, mixed>}|null */
     private ?array $saved = null;
 
     /** @param (\Closure(): void)|null $restoreHandler */
-    public function __construct(private readonly ?\Closure $restoreHandler = null)
+    public function __construct(?\Closure $restoreHandler = null)
     {
+        $this->restoreHandler = $restoreHandler;
     }
 
     /** Closes the platform session, if one is open. */
@@ -82,7 +88,7 @@ final class NativeSessionSwitch
      *
      * @return T
      */
-    public function around(callable $callback): mixed
+    public function around(callable $callback)
     {
         $this->enter();
         try {

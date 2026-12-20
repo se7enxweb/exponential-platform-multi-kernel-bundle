@@ -15,23 +15,29 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\Question;
 
-#[AsCommand(name: 'exponential:kernel:route:add', description: 'Adds a route to the multi-kernel route table')]
 final class RouteAddCommand extends Command
 {
+    /**
+     * @readonly
+     */
+    private ConfigFile $config;
+    /**
+     * @readonly
+     */
+    private PlanWriter $plans;
     use SiteaccessOptionTrait;
-
     protected function siteaccessIsArray(): bool
     {
         return true;
     }
-
     public function __construct(
-        private readonly ConfigFile $config,
-        private readonly PlanWriter $plans,
+        ConfigFile $config,
+        PlanWriter $plans
     ) {
+        $this->config = $config;
+        $this->plans = $plans;
         parent::__construct();
     }
-
     protected function configure(): void
     {
         $this
@@ -47,7 +53,6 @@ final class RouteAddCommand extends Command
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Print the change, write nothing')
             ->addOption('plan-file', null, InputOption::VALUE_REQUIRED, 'Where to write the plan');
     }
-
     protected function interact(InputInterface $input, OutputInterface $output): void
     {
         $helper = $this->getHelper('question');
@@ -60,7 +65,6 @@ final class RouteAddCommand extends Command
             $input->setOption('path', $helper->ask($input, $output, new Question('Path prefix (for example /blog): ')));
         }
     }
-
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $name = (string) $input->getArgument('name');

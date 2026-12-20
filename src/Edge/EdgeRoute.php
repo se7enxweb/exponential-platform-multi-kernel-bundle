@@ -11,23 +11,52 @@ use Exponential\MultiKernel\Routing\Route;
  */
 final class EdgeRoute
 {
-    public const string FASTCGI = 'fastcgi';
-    public const string HTTP = 'http';
+    /**
+     * @readonly
+     */
+    public Route $route;
+    /**
+     * @readonly
+     */
+    public string $transport;
+    /**
+     * @readonly
+     */
+    public string $address;
+    /**
+     * @readonly
+     */
+    public ?string $scriptFilename = null;
+    /**
+     * @readonly
+     */
+    public ?string $documentRoot = null;
+    /**
+     * @var string
+     */
+    public const FASTCGI = 'fastcgi';
+    /**
+     * @var string
+     */
+    public const HTTP = 'http';
 
-    /** Request headers a client may never send upstream; removed or overwritten at the edge. */
-    public const array STRIPPED_HEADERS = [
+    /**
+     * Request headers a client may never send upstream; removed or overwritten at the edge.
+     * @var mixed[]
+     */
+    public const STRIPPED_HEADERS = [
         'X-Exp-Kernel-Identity', 'X-Exp-Kernel-Signature', 'X-Exp-Kernel-Chain', 'X-Exp-Siteaccess',
         'Forwarded', 'X-Forwarded-For', 'X-Forwarded-Proto', 'X-Forwarded-Host', 'X-Forwarded-Port',
         'X-Request-Id', 'X-Correlation-Id', 'X-Real-IP', 'Client-IP', 'True-Client-IP',
     ];
 
-    public function __construct(
-        public readonly Route $route,
-        public readonly string $transport,
-        public readonly string $address,
-        public readonly ?string $scriptFilename = null,
-        public readonly ?string $documentRoot = null,
-    ) {
+    public function __construct(Route $route, string $transport, string $address, ?string $scriptFilename = null, ?string $documentRoot = null)
+    {
+        $this->route = $route;
+        $this->transport = $transport;
+        $this->address = $address;
+        $this->scriptFilename = $scriptFilename;
+        $this->documentRoot = $documentRoot;
     }
 
     /**
@@ -49,7 +78,7 @@ final class EdgeRoute
         if ('' === $address) {
             throw new EdgeExportException(sprintf('Route "%s": instance "%s" has no transport address.', $route->name, $route->upstream));
         }
-        $type = (string) ($t['type'] ?? (str_starts_with($address, 'http') ? self::HTTP : self::FASTCGI));
+        $type = (string) ($t['type'] ?? (strncmp($address, 'http', strlen('http')) === 0 ? self::HTTP : self::FASTCGI));
         if (self::FASTCGI === $type && empty($t['script_filename'])) {
             throw new EdgeExportException(sprintf('Route "%s": FastCGI instance "%s" has no script_filename.', $route->name, $route->upstream));
         }
@@ -67,12 +96,12 @@ final class EdgeRoute
     public function socketPath(): ?string
     {
         foreach (['unix://', 'unix:'] as $prefix) {
-            if (str_starts_with($this->address, $prefix)) {
-                return substr($this->address, \strlen($prefix));
+            if (strncmp($this->address, $prefix, strlen($prefix)) === 0) {
+                return (string) substr($this->address, \strlen($prefix));
             }
         }
 
-        return str_starts_with($this->address, '/') ? $this->address : null;
+        return strncmp($this->address, '/', strlen('/')) === 0 ? $this->address : null;
     }
 
     public function tcpAddress(): ?string

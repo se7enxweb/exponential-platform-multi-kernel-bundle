@@ -23,7 +23,7 @@ namespace Exponential\MultiKernel\Scanner;
 final class BundledLibraries
 {
     /** @var array<string, list<string>> */
-    public const array PATTERNS = [
+    public const PATTERNS = [
         'codeigniter' => ['ThirdParty/*'],
         'joomla' => ['libraries/vendor/*'],
     ];

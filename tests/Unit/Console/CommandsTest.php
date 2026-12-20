@@ -159,10 +159,12 @@ final class CommandsTest extends TestCase
     {
         $trace = [];
         $provider = new class ($trace) implements \Exponential\MultiKernel\Add\AddStepProviderInterface {
+            private array $trace;
             public bool $fail = false;
 
-            public function __construct(private array &$trace)
+            public function __construct(array &$trace)
             {
+                $this->trace = $trace;
             }
 
             public function supports(string $kernel): bool

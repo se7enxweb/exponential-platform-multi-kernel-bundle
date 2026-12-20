@@ -11,7 +11,10 @@ namespace Exponential\MultiKernel\Edge;
  */
 final class EdgeExporter
 {
-    public const array SERVERS = ['apache', 'nginx', 'caddy', 'velocity'];
+    /**
+     * @var mixed[]
+     */
+    public const SERVERS = ['apache', 'nginx', 'caddy', 'velocity'];
 
     /** @param list<EdgeRoute> $routes in match order */
     public function export(string $server, array $routes): string
@@ -23,13 +26,18 @@ final class EdgeExporter
             1 === \count($routes) ? '' : 's',
         );
 
-        return match ($server) {
-            'apache' => $this->apache($header, $routes),
-            'nginx' => $this->nginx($header, $routes),
-            'caddy' => $this->caddy($header, $routes),
-            'velocity' => $this->velocity($header, $routes),
-            default => throw new EdgeExportException(sprintf('Unknown server "%s". Known: %s.', $server, implode(', ', self::SERVERS))),
-        };
+        switch ($server) {
+            case 'apache':
+                return $this->apache($header, $routes);
+            case 'nginx':
+                return $this->nginx($header, $routes);
+            case 'caddy':
+                return $this->caddy($header, $routes);
+            case 'velocity':
+                return $this->velocity($header, $routes);
+            default:
+                throw new EdgeExportException(sprintf('Unknown server "%s". Known: %s.', $server, implode(', ', self::SERVERS)));
+        }
     }
 
     /**
@@ -56,8 +64,8 @@ final class EdgeExporter
             $out[] = '';
             $out[] = sprintf('# route "%s" -> instance "%s" (%s)', $r->route->name, $r->route->upstream, $r->transport);
             if (null !== $r->route->host) {
-                $out[] = str_starts_with($r->route->host, '*.')
-                    ? sprintf('RewriteCond %%{HTTP_HOST} %s$ [NC]', preg_quote(substr($r->route->host, 1), null))
+                $out[] = strncmp($r->route->host, '*.', strlen('*.')) === 0
+                    ? sprintf('RewriteCond %%{HTTP_HOST} %s$ [NC]', preg_quote((string) substr($r->route->host, 1), null))
                     : sprintf('RewriteCond %%{HTTP_HOST} =%s [NC]', $r->route->host);
             }
             if ([] !== $r->route->methods) {
@@ -110,7 +118,7 @@ final class EdgeExporter
             if (null === $r->route->host) {
                 $locations[] = $block;
             } else {
-                $servers[] = sprintf("server {\n    # route \"%s\"\n    server_name %s;\n%s}", $r->route->name, str_starts_with($r->route->host, '*.') ? substr($r->route->host, 1) : $r->route->host, $block);
+                $servers[] = sprintf("server {\n    # route \"%s\"\n    server_name %s;\n%s}", $r->route->name, strncmp($r->route->host, '*.', strlen('*.')) === 0 ? (string) substr($r->route->host, 1) : $r->route->host, $block);
             }
         }
 
@@ -186,7 +194,7 @@ final class EdgeExporter
             $out[] = '}';
             $out[] = sprintf('handle @mkb_%s {', $id);
             foreach (EdgeRoute::STRIPPED_HEADERS as $h) {
-                if (!str_starts_with($h, 'X-Forwarded-')) {
+                if (strncmp($h, 'X-Forwarded-', strlen('X-Forwarded-')) !== 0) {
                     $out[] = sprintf('    request_header -%s', $h);
                 }
             }
@@ -224,7 +232,7 @@ final class EdgeExporter
             if (EdgeRoute::HTTP !== $r->transport) {
                 throw new EdgeExportException(sprintf('Route "%s": Velocity upstreams speak HTTP only; instance "%s" uses %s.', $r->route->name, $r->route->upstream, $r->transport));
             }
-            if (str_starts_with($r->route->host, '*.')) {
+            if (strncmp($r->route->host, '*.', strlen('*.')) === 0) {
                 throw new EdgeExportException(sprintf('Route "%s": Velocity upstreams need an exact host.', $r->route->name));
             }
             $upstreams[$r->route->host] = (string) $r->tcpAddress();

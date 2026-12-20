@@ -23,7 +23,7 @@ final class FpmPoolGenerator
         string $listenOwner,
         array $openBasedir,
         array $env = [],
-        int $maxChildren = 4,
+        int $maxChildren = 4
     ): string {
         if (!preg_match('/^[a-z0-9][a-z0-9_.-]{0,63}$/i', $pool)) {
             throw new \InvalidArgumentException(sprintf('Invalid pool name "%s".', $pool));

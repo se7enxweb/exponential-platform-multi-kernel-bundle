@@ -11,6 +11,15 @@ namespace Exponential\MultiKernel\Runtime;
  */
 final class StateGuard
 {
+    /**
+     * @readonly
+     */
+    private ?string $workingDirectory = null;
+    /**
+     * @var callable(): void|null
+     * @readonly
+     */
+    private ?\Closure $enter = null;
     private bool $inside = false;
 
     private string $lastLeakedOutput = '';
@@ -19,10 +28,10 @@ final class StateGuard
      * @param (callable(): void)|null $enter called after the snapshot, before the callback: chdir,
      *                                       set the foreign superglobals, timezone, ...
      */
-    public function __construct(
-        private readonly ?string $workingDirectory = null,
-        private readonly ?\Closure $enter = null,
-    ) {
+    public function __construct(?string $workingDirectory = null, ?\Closure $enter = null)
+    {
+        $this->workingDirectory = $workingDirectory;
+        $this->enter = $enter;
     }
 
     /**
@@ -32,7 +41,7 @@ final class StateGuard
      *
      * @return T
      */
-    public function run(callable $callback): mixed
+    public function run(callable $callback)
     {
         if ($this->inside) {
             throw new RecursionException('runInside() was re-entered for the same kernel instance.');

@@ -7,10 +7,28 @@ namespace Exponential\MultiKernel\Console;
 /** Exit codes shared by every `exponential:kernel:*` command. */
 final class ExitCode
 {
-    public const int OK = 0;
-    public const int ERROR = 1;
-    public const int REFUSED = 2;
-    public const int ROLLED_BACK = 3;
-    public const int ROLLBACK_INCOMPLETE = 4;
-    public const int WARNINGS = 5;
+    /**
+     * @var int
+     */
+    public const OK = 0;
+    /**
+     * @var int
+     */
+    public const ERROR = 1;
+    /**
+     * @var int
+     */
+    public const REFUSED = 2;
+    /**
+     * @var int
+     */
+    public const ROLLED_BACK = 3;
+    /**
+     * @var int
+     */
+    public const ROLLBACK_INCOMPLETE = 4;
+    /**
+     * @var int
+     */
+    public const WARNINGS = 5;
 }

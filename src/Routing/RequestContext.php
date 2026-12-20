@@ -12,12 +12,28 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class RequestContext
 {
-    public function __construct(
-        public readonly string $path,
-        public readonly string $host = 'localhost',
-        public readonly string $method = 'GET',
-        public readonly ?string $siteaccess = null,
-    ) {
+    /**
+     * @readonly
+     */
+    public string $path;
+    /**
+     * @readonly
+     */
+    public string $host = 'localhost';
+    /**
+     * @readonly
+     */
+    public string $method = 'GET';
+    /**
+     * @readonly
+     */
+    public ?string $siteaccess = null;
+    public function __construct(string $path, string $host = 'localhost', string $method = 'GET', ?string $siteaccess = null)
+    {
+        $this->path = $path;
+        $this->host = $host;
+        $this->method = $method;
+        $this->siteaccess = $siteaccess;
     }
 
     public static function fromRequest(Request $request, ?string $siteaccess = null): self
@@ -61,7 +77,7 @@ final class RequestContext
             $out[] = $segment;
         }
         $normalized = '/' . implode('/', $out);
-        if ('/' !== $normalized && str_ends_with($path, '/')) {
+        if ('/' !== $normalized && substr_compare($path, '/', -strlen('/')) === 0) {
             $normalized .= '/';
         }
 

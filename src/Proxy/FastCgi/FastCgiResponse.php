@@ -7,14 +7,35 @@ namespace Exponential\MultiKernel\Proxy\FastCgi;
 /** A parsed CGI response: status, headers (names kept, values as lists) and body. */
 final class FastCgiResponse
 {
+    /**
+     * @readonly
+     */
+    public int $status;
+    /**
+     * @var array<string, list<string>>
+     * @readonly
+     */
+    public array $headers;
+    /**
+     * @readonly
+     */
+    public string $body;
+    /**
+     * @readonly
+     */
+    public string $stderr = '';
+    /**
+     * @readonly
+     */
+    public int $appStatus = 0;
     /** @param array<string, list<string>> $headers keyed by lower-case name */
-    public function __construct(
-        public readonly int $status,
-        public readonly array $headers,
-        public readonly string $body,
-        public readonly string $stderr = '',
-        public readonly int $appStatus = 0,
-    ) {
+    public function __construct(int $status, array $headers, string $body, string $stderr = '', int $appStatus = 0)
+    {
+        $this->status = $status;
+        $this->headers = $headers;
+        $this->body = $body;
+        $this->stderr = $stderr;
+        $this->appStatus = $appStatus;
     }
 
     public static function fromCgiOutput(string $stdout, string $stderr = '', int $appStatus = 0): self
@@ -28,14 +49,14 @@ final class FastCgiResponse
         if (false === $split) {
             return new self(502 === $appStatus ? 502 : 200, [], $stdout, $stderr, $appStatus);
         }
-        $head = substr($stdout, 0, $split);
-        $body = substr($stdout, $split + $separatorLength);
+        $head = (string) substr($stdout, 0, $split);
+        $body = (string) substr($stdout, $split + $separatorLength);
 
         $status = 200;
         $statusSeen = false;
         $headers = [];
         foreach (preg_split('/\r?\n/', $head) ?: [] as $line) {
-            if ('' === $line || !str_contains($line, ':')) {
+            if ('' === $line || strpos($line, ':') === false) {
                 continue;
             }
             [$name, $value] = explode(':', $line, 2);

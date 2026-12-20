@@ -33,7 +33,7 @@ interface ForeignKernelInterface
      *
      * @return T
      */
-    public function runInside(callable $callback): mixed;
+    public function runInside(callable $callback);
 
     /** A full foreign request: body, status, headers and cookies are captured into the response. */
     public function handle(Request $request): Response;

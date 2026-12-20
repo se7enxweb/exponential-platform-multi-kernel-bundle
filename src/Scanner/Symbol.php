@@ -7,18 +7,51 @@ namespace Exponential\MultiKernel\Scanner;
 /** A global symbol a code tree declares: a function, a class-like or a constant. */
 final class Symbol
 {
-    public const string FUNCTION = 'function';
-    public const string CLASS_LIKE = 'class';
-    public const string CONSTANT = 'constant';
+    /**
+     * @readonly
+     */
+    public string $kind;
+    /**
+     * @readonly
+     */
+    public string $name;
+    /**
+     * @readonly
+     */
+    public string $file;
+    /**
+     * @readonly
+     */
+    public int $line;
+    /**
+     * @readonly
+     */
+    public bool $guarded;
+    /**
+     * @readonly
+     */
+    public bool $bundled = false;
+    /**
+     * @var string
+     */
+    public const FUNCTION = 'function';
+    /**
+     * @var string
+     */
+    public const CLASS_LIKE = 'class';
+    /**
+     * @var string
+     */
+    public const CONSTANT = 'constant';
 
-    public function __construct(
-        public readonly string $kind,
-        public readonly string $name,
-        public readonly string $file,
-        public readonly int $line,
-        public readonly bool $guarded,
-        public readonly bool $bundled = false,
-    ) {
+    public function __construct(string $kind, string $name, string $file, int $line, bool $guarded, bool $bundled = false)
+    {
+        $this->kind = $kind;
+        $this->name = $name;
+        $this->file = $file;
+        $this->line = $line;
+        $this->guarded = $guarded;
+        $this->bundled = $bundled;
     }
 
     /** Functions and classes are case-insensitive in PHP, constants are not. */

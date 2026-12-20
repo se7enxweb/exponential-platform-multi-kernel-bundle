@@ -20,13 +20,19 @@ namespace Exponential\MultiKernel\Scanner;
 final class CollisionScanner
 {
     /**
+     * @var list<string>
+     * @readonly
+     */
+    private array $ignore = [];
+    /**
      * Symbols that are expected to exist on both sides with the same meaning and that PHP
      * itself provides polyfills for; listed by key.
      *
      * @param list<string> $ignore
      */
-    public function __construct(private readonly array $ignore = [])
+    public function __construct(array $ignore = [])
     {
+        $this->ignore = $ignore;
     }
 
     public function compare(SymbolSet $older, SymbolSet $newer): CollisionReport

@@ -15,7 +15,7 @@ namespace Exponential\MultiKernel\Scanner;
 final class NonWebFiles
 {
     /** @var array<string, list<string>> */
-    public const array PATTERNS = [
+    public const PATTERNS = [
         // Exponential legacy: CLI scripts and the command classes only bin/php/*.php and ezpm.php include.
         'legacy' => [
             'bin/*',
@@ -56,7 +56,7 @@ final class NonWebFiles
     public static function matches(array $patterns, string $relativePath): bool
     {
         foreach ($patterns as $pattern) {
-            if (fnmatch($pattern, $relativePath, FNM_PATHNAME) || (str_ends_with($pattern, '/*') && str_starts_with($relativePath, substr($pattern, 0, -1)))) {
+            if (fnmatch($pattern, $relativePath, FNM_PATHNAME) || (substr_compare($pattern, '/*', -strlen('/*')) === 0 && strncmp($relativePath, (string) substr($pattern, 0, -1), strlen((string) substr($pattern, 0, -1))) === 0)) {
                 return true;
             }
         }

@@ -9,25 +9,73 @@ namespace Exponential\MultiKernel\Routing;
  */
 final class Route
 {
-    public const string ROUTING_BUNDLE = 'bundle';
-    public const string ROUTING_EDGE = 'edge';
+    /**
+     * @readonly
+     */
+    public string $name;
+    /**
+     * @readonly
+     */
+    public string $upstream;
+    /**
+     * @readonly
+     */
+    public ?string $path = null;
+    /**
+     * @readonly
+     */
+    public ?string $pathPattern = null;
+    /**
+     * @readonly
+     */
+    public ?string $host = null;
+    /**
+     * @var list<string>
+     * @readonly
+     */
+    public array $methods = [];
+    /**
+     * @var list<string>
+     * @readonly
+     */
+    public array $siteaccess = [];
+    /**
+     * @readonly
+     */
+    public int $priority = 0;
+    /**
+     * @readonly
+     */
+    public string $routing = self::ROUTING_BUNDLE;
+    /**
+     * @readonly
+     */
+    public bool $stripPrefix = false;
+    /**
+     * @var string
+     */
+    public const ROUTING_BUNDLE = 'bundle';
+    /**
+     * @var string
+     */
+    public const ROUTING_EDGE = 'edge';
 
     /**
      * @param list<string> $methods     upper case; empty means every method
      * @param list<string> $siteaccess  empty means every siteaccess
      */
-    public function __construct(
-        public readonly string $name,
-        public readonly string $upstream,
-        public readonly ?string $path = null,
-        public readonly ?string $pathPattern = null,
-        public readonly ?string $host = null,
-        public readonly array $methods = [],
-        public readonly array $siteaccess = [],
-        public readonly int $priority = 0,
-        public readonly string $routing = self::ROUTING_BUNDLE,
-        public readonly bool $stripPrefix = false,
-    ) {
+    public function __construct(string $name, string $upstream, ?string $path = null, ?string $pathPattern = null, ?string $host = null, array $methods = [], array $siteaccess = [], int $priority = 0, string $routing = self::ROUTING_BUNDLE, bool $stripPrefix = false)
+    {
+        $this->name = $name;
+        $this->upstream = $upstream;
+        $this->path = $path;
+        $this->pathPattern = $pathPattern;
+        $this->host = $host;
+        $this->methods = $methods;
+        $this->siteaccess = $siteaccess;
+        $this->priority = $priority;
+        $this->routing = $routing;
+        $this->stripPrefix = $stripPrefix;
     }
 
     /**
@@ -89,7 +137,7 @@ final class Route
     {
         $score = 0;
         if (null !== $this->host) {
-            $score += str_starts_with($this->host, '*.') ? 5000 : 10000;
+            $score += strncmp($this->host, '*.', strlen('*.')) === 0 ? 5000 : 10000;
         }
         if (null !== $this->path) {
             $score += 10 * \strlen(rtrim($this->path, '/'));
@@ -111,7 +159,7 @@ final class Route
     public static function literalPrefix(string $pattern): string
     {
         $delimiter = $pattern[0] ?? '#';
-        $body = substr($pattern, 1, (int) strrpos($pattern, $delimiter) - 1);
+        $body = (string) substr($pattern, 1, (int) strrpos($pattern, $delimiter) - 1);
         $body = ltrim($body, '^');
         if (preg_match('~^(?:[^\\\\.\[\](){}*+?|^$]|\\\\/)*~', $body, $m)) {
             return str_replace('\\/', '/', $m[0]);

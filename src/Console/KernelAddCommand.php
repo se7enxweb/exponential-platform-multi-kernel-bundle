@@ -32,23 +32,61 @@ use Symfony\Component\Console\Question\ConfirmationQuestion;
  * routes in the configuration. The Composer, database, companion and system steps belong to the
  * bridge of the kernel type; until a bridge provides them they are listed in the plan as pending.
  */
-#[AsCommand(name: 'exponential:kernel:add', description: 'Adds a foreign kernel instance (in-process where it fits, proxied otherwise)')]
 final class KernelAddCommand extends Command
 {
+    /**
+     * @readonly
+     */
+    private ConfigFile $config;
+    /**
+     * @readonly
+     */
+    private PlanWriter $plans;
+    /**
+     * @readonly
+     */
+    private CompatibilityChecker $checker;
+    /**
+     * @readonly
+     */
+    private string $line;
+    /**
+     * @readonly
+     */
+    private string $databaseEngine = 'mysql';
+    /**
+     * @readonly
+     */
+    private iterable $providers = [];
+    /**
+     * @readonly
+     */
+    private ?string $projectDir = null;
+    /**
+     * @readonly
+     */
+    private ?SystemApplier $system = null;
     public function __construct(
-        private readonly ConfigFile $config,
-        private readonly PlanWriter $plans,
-        private readonly CompatibilityChecker $checker,
-        private readonly string $line,
-        private readonly string $databaseEngine = 'mysql',
-        /** @var iterable<AddStepProviderInterface> */
-        private readonly iterable $providers = [],
-        private readonly ?string $projectDir = null,
-        private readonly ?SystemApplier $system = null,
+        ConfigFile $config,
+        PlanWriter $plans,
+        CompatibilityChecker $checker,
+        string $line,
+        string $databaseEngine = 'mysql',
+        iterable $providers = [],
+        ?string $projectDir = null,
+        ?SystemApplier $system = null
     ) {
+        $this->config = $config;
+        $this->plans = $plans;
+        $this->checker = $checker;
+        $this->line = $line;
+        $this->databaseEngine = $databaseEngine;
+        /** @var iterable<AddStepProviderInterface> */
+        $this->providers = $providers;
+        $this->projectDir = $projectDir;
+        $this->system = $system;
         parent::__construct();
     }
-
     protected function configure(): void
     {
         $this
@@ -80,7 +118,6 @@ final class KernelAddCommand extends Command
             ->addOption('yes', 'y', InputOption::VALUE_NONE, 'Do not ask for confirmation')
             ->addOption('plan-file', null, InputOption::VALUE_REQUIRED, 'Where to write the plan');
     }
-
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $kernel = strtolower((string) $input->getArgument('kernel'));
@@ -141,7 +178,7 @@ final class KernelAddCommand extends Command
         if (KernelMode::Proxy === $decision->mode) {
             $address = $input->getOption('upstream-url') ?? sprintf('unix:///run/php-fpm/exp-mk-%s.sock', $name);
             $instance['transport'] = array_filter([
-                'type' => str_starts_with((string) $address, 'http') ? 'http' : 'fastcgi',
+                'type' => strncmp((string) $address, 'http', strlen('http')) === 0 ? 'http' : 'fastcgi',
                 'address' => (string) $address,
                 'script_filename' => $input->getOption('script-filename'),
             ]);
@@ -335,7 +372,6 @@ final class KernelAddCommand extends Command
 
         return ExitCode::OK;
     }
-
     /**
      * The command's options plus the --set key=value pairs, which bridges read like options.
      *
@@ -346,7 +382,7 @@ final class KernelAddCommand extends Command
     public static function bridgeOptions(array $options): array
     {
         foreach ((array) ($options['set'] ?? []) as $pair) {
-            if (!str_contains((string) $pair, '=')) {
+            if (strpos((string) $pair, '=') === false) {
                 throw new \InvalidArgumentException(sprintf('--set takes key=value, not "%s".', $pair));
             }
             [$key, $value] = explode('=', (string) $pair, 2);
@@ -356,20 +392,25 @@ final class KernelAddCommand extends Command
 
         return $options;
     }
-
     public static function defaultVersion(string $kernel): string
     {
         $versions = CompatibilityMatrix::versions($kernel);
 
         return [] === $versions ? '*' : (string) end($versions);
     }
-
     /** @return list<string> */
     public static function packagesFor(string $kernel): array
     {
-        return match ($kernel) {
-            'wordpress', 'laravel', 'drupal', 'symfony-app', 'joomla', 'codeigniter' => ['se7enxweb/exponential-platform-' . $kernel . '-bridge'],
-            default => ['se7enxweb/exponential-platform-multi-kernel-profile-' . $kernel],
-        };
+        switch ($kernel) {
+            case 'wordpress':
+            case 'laravel':
+            case 'drupal':
+            case 'symfony-app':
+            case 'joomla':
+            case 'codeigniter':
+                return ['se7enxweb/exponential-platform-' . $kernel . '-bridge'];
+            default:
+                return ['se7enxweb/exponential-platform-multi-kernel-profile-' . $kernel];
+        }
     }
 }

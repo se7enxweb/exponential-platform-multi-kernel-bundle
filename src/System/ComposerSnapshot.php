@@ -11,9 +11,20 @@ namespace Exponential\MultiKernel\System;
  */
 final class ComposerSnapshot
 {
+    /**
+     * @readonly
+     */
+    private string $projectDir;
+    /**
+     * @var array<string, string|null>
+     * @readonly
+     */
+    private array $files;
     /** @param array<string, string|null> $files path => content (null: the file did not exist) */
-    private function __construct(private readonly string $projectDir, private readonly array $files)
+    private function __construct(string $projectDir, array $files)
     {
+        $this->projectDir = $projectDir;
+        $this->files = $files;
     }
 
     public static function take(string $projectDir): self

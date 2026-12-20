@@ -15,7 +15,7 @@ namespace Exponential\MultiKernel\Compatibility;
 final class CompatibilityMatrix
 {
     /** @var array<string, array{synergy: array{int, int}, php: string}> */
-    public const array LINES = [
+    public const LINES = [
         '2.5' => ['synergy' => [3, 4], 'php' => '7.4'],
         '3.3' => ['synergy' => [5, 4], 'php' => '8.0'],
         '4.6' => ['synergy' => [5, 4], 'php' => '7.4'],
@@ -26,7 +26,7 @@ final class CompatibilityMatrix
     /**
      * @var array<string, array<string, array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool, proxy_lines?: array<string, string>}>>
      */
-    public const array KERNELS = [
+    public const KERNELS = [
         'legacy' => [
             '*' => ['symfony' => null, 'php' => null, 'gate' => null],
         ],
@@ -64,8 +64,11 @@ final class CompatibilityMatrix
         'rack' => ['*' => ['symfony' => null, 'php' => null, 'gate' => null, 'proxy_only' => true]],
     ];
 
-    /** Database engines a kernel can use; `null` means whatever the kernel's own config says. */
-    public const array DATABASE_ENGINES = [
+    /**
+     * Database engines a kernel can use; `null` means whatever the kernel's own config says.
+     * @var mixed[]
+     */
+    public const DATABASE_ENGINES = [
         'wordpress' => ['mysql'],
         'laravel' => ['mysql', 'postgresql', 'sqlite'],
         'drupal' => ['mysql', 'postgresql', 'sqlite'],

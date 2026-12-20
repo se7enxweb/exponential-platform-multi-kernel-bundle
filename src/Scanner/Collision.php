@@ -6,17 +6,41 @@ namespace Exponential\MultiKernel\Scanner;
 
 final class Collision
 {
-    public const string FATAL = 'fatal';
-    public const string SHADOW = 'shadow';
-    public const string BENIGN = 'benign';
-    /** A class only one side ships as an autoload-only copy; the platform's copy wins. */
-    public const string BUNDLED = 'bundled';
+    /**
+     * @readonly
+     */
+    public Symbol $a;
+    /**
+     * @readonly
+     */
+    public Symbol $b;
+    /**
+     * @readonly
+     */
+    public string $severity;
+    /**
+     * @var string
+     */
+    public const FATAL = 'fatal';
+    /**
+     * @var string
+     */
+    public const SHADOW = 'shadow';
+    /**
+     * @var string
+     */
+    public const BENIGN = 'benign';
+    /**
+     * A class only one side ships as an autoload-only copy; the platform's copy wins.
+     * @var string
+     */
+    public const BUNDLED = 'bundled';
 
-    public function __construct(
-        public readonly Symbol $a,
-        public readonly Symbol $b,
-        public readonly string $severity,
-    ) {
+    public function __construct(Symbol $a, Symbol $b, string $severity)
+    {
+        $this->a = $a;
+        $this->b = $b;
+        $this->severity = $severity;
     }
 
     public function isClash(): bool
@@ -26,11 +50,15 @@ final class Collision
 
     public function rank(): int
     {
-        return match ($this->severity) {
-            self::FATAL => 0,
-            self::SHADOW => 1,
-            self::BUNDLED => 2,
-            default => 3,
-        };
+        switch ($this->severity) {
+            case self::FATAL:
+                return 0;
+            case self::SHADOW:
+                return 1;
+            case self::BUNDLED:
+                return 2;
+            default:
+                return 3;
+        }
     }
 }

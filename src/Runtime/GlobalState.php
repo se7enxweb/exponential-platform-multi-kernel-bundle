@@ -11,8 +11,58 @@ namespace Exponential\MultiKernel\Runtime;
  */
 final class GlobalState
 {
-    /** Ini values a foreign kernel commonly changes. */
-    public const array WATCHED_INI = [
+    /**
+     * @var array<string, array<mixed>>
+     * @readonly
+     */
+    public array $superglobals;
+    /**
+     * @readonly
+     * @var string|false
+     */
+    public $cwd;
+    /**
+     * @var mixed
+     * @readonly
+     */
+    public $errorHandler;
+    /**
+     * @var mixed
+     * @readonly
+     */
+    public $exceptionHandler;
+    /**
+     * @var array<int, string|false>
+     * @readonly
+     */
+    public array $locale;
+    /**
+     * @readonly
+     */
+    public string $timezone;
+    /**
+     * @readonly
+     */
+    public int $obLevel;
+    /**
+     * @var array<string, string|false>
+     * @readonly
+     */
+    public array $ini;
+    /**
+     * @readonly
+     */
+    public bool $sessionSet;
+    /**
+     * @readonly
+     * @var mixed
+     */
+    public $session;
+    /**
+     * Ini values a foreign kernel commonly changes.
+     * @var mixed[]
+     */
+    public const WATCHED_INI = [
         'display_errors',
         'error_reporting',
         'memory_limit',
@@ -36,19 +86,21 @@ final class GlobalState
      * @param array<int, string|false>    $locale
      * @param mixed                       $errorHandler
      * @param mixed                       $exceptionHandler
+     * @param string|false $cwd
+     * @param mixed $session
      */
-    private function __construct(
-        public readonly array $superglobals,
-        public readonly string|false $cwd,
-        public readonly mixed $errorHandler,
-        public readonly mixed $exceptionHandler,
-        public readonly array $locale,
-        public readonly string $timezone,
-        public readonly int $obLevel,
-        public readonly array $ini,
-        public readonly bool $sessionSet,
-        public readonly mixed $session,
-    ) {
+    private function __construct(array $superglobals, $cwd, $errorHandler, $exceptionHandler, array $locale, string $timezone, int $obLevel, array $ini, bool $sessionSet, $session)
+    {
+        $this->superglobals = $superglobals;
+        $this->cwd = $cwd;
+        $this->errorHandler = $errorHandler;
+        $this->exceptionHandler = $exceptionHandler;
+        $this->locale = $locale;
+        $this->timezone = $timezone;
+        $this->obLevel = $obLevel;
+        $this->ini = $ini;
+        $this->sessionSet = $sessionSet;
+        $this->session = $session;
     }
 
     public static function capture(): self
@@ -124,25 +176,25 @@ final class GlobalState
         // Pop the handlers the foreign code pushed, so the stacks stay balanced in long-running
         // workers; push the platform's own back only if the foreign code popped below it.
         self::unwind(
-            static function (): mixed {
+            static function () {
                 $current = set_error_handler(static fn (): bool => false);
                 restore_error_handler();
 
                 return $current;
             },
             static fn (): bool => restore_error_handler(),
-            fn (): mixed => set_error_handler($this->errorHandler),
+            fn () => set_error_handler($this->errorHandler),
             $this->errorHandler,
         );
         self::unwind(
-            static function (): mixed {
+            static function () {
                 $current = set_exception_handler(null);
                 restore_exception_handler();
 
                 return $current;
             },
             static fn (): bool => restore_exception_handler(),
-            fn (): mixed => set_exception_handler($this->exceptionHandler),
+            fn () => set_exception_handler($this->exceptionHandler),
             $this->exceptionHandler,
         );
 
@@ -162,9 +214,15 @@ final class GlobalState
         return $leaked;
     }
 
-    private const int MAX_UNWIND = 64;
+    /**
+     * @var int
+     */
+    private const MAX_UNWIND = 64;
 
-    private static function unwind(\Closure $current, \Closure $pop, \Closure $push, mixed $saved): void
+    /**
+     * @param mixed $saved
+     */
+    private static function unwind(\Closure $current, \Closure $pop, \Closure $push, $saved): void
     {
         for ($i = 0; $i < self::MAX_UNWIND; ++$i) {
             $now = $current();
@@ -222,7 +280,7 @@ final class GlobalState
      */
     public function fingerprint(): string
     {
-        $handler = static function (mixed $h): string {
+        $handler = static function ($h): string {
             if (null === $h) {
                 return 'null';
             }
@@ -230,10 +288,10 @@ final class GlobalState
                 return 'closure#' . spl_object_id($h);
             }
             if (\is_array($h)) {
-                return (\is_object($h[0]) ? $h[0]::class . '#' . spl_object_id($h[0]) : (string) $h[0]) . '::' . $h[1];
+                return (\is_object($h[0]) ? get_class($h[0]) . '#' . spl_object_id($h[0]) : (string) $h[0]) . '::' . $h[1];
             }
 
-            return \is_object($h) ? $h::class . '#' . spl_object_id($h) : (string) $h;
+            return \is_object($h) ? get_class($h) . '#' . spl_object_id($h) : (string) $h;
         };
 
         return hash('sha256', serialize([

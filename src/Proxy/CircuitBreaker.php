@@ -11,9 +11,35 @@ namespace Exponential\MultiKernel\Proxy;
  */
 final class CircuitBreaker
 {
-    public const string CLOSED = 'closed';
-    public const string OPEN = 'open';
-    public const string HALF_OPEN = 'half-open';
+    /**
+     * @readonly
+     */
+    private int $threshold = 5;
+    /**
+     * @readonly
+     */
+    private int $window = 30;
+    /**
+     * @readonly
+     */
+    private int $open = 60;
+    /**
+     * @var \Closure(): float|null
+     * @readonly
+     */
+    private ?\Closure $clock = null;
+    /**
+     * @var string
+     */
+    public const CLOSED = 'closed';
+    /**
+     * @var string
+     */
+    public const OPEN = 'open';
+    /**
+     * @var string
+     */
+    public const HALF_OPEN = 'half-open';
 
     /** @var list<float> failure times inside the window */
     private array $failures = [];
@@ -23,12 +49,12 @@ final class CircuitBreaker
     private bool $trialInFlight = false;
 
     /** @param (\Closure(): float)|null $clock */
-    public function __construct(
-        private readonly int $threshold = 5,
-        private readonly int $window = 30,
-        private readonly int $open = 60,
-        private readonly ?\Closure $clock = null,
-    ) {
+    public function __construct(int $threshold = 5, int $window = 30, int $open = 60, ?\Closure $clock = null)
+    {
+        $this->threshold = $threshold;
+        $this->window = $window;
+        $this->open = $open;
+        $this->clock = $clock;
     }
 
     /** "5/30/60" as given to `kernel:add --breaker`. */
@@ -53,11 +79,14 @@ final class CircuitBreaker
     /** Whether a request may go to the target now. */
     public function allow(): bool
     {
-        return match ($this->state()) {
-            self::CLOSED => true,
-            self::OPEN => false,
-            self::HALF_OPEN => !$this->trialInFlight && ($this->trialInFlight = true),
-        };
+        switch ($this->state()) {
+            case self::CLOSED:
+                return true;
+            case self::OPEN:
+                return false;
+            case self::HALF_OPEN:
+                return !$this->trialInFlight && ($this->trialInFlight = true);
+        }
     }
 
     public function success(): void

@@ -10,9 +10,15 @@ namespace Exponential\MultiKernel\Identity;
  */
 final class KeyRing
 {
+    /**
+     * @var array<string, string>
+     * @readonly
+     */
+    private array $keys;
     /** @param array<string, string> $keys key id => raw secret, current key first */
-    public function __construct(private readonly array $keys)
+    public function __construct(array $keys)
     {
+        $this->keys = $keys;
         if ([] === $keys) {
             throw new \InvalidArgumentException('A key ring needs at least one key.');
         }

@@ -61,7 +61,10 @@ final class RouteTable
 
     public function get(string $name): Route
     {
-        return $this->routes[$name] ?? throw new InvalidRouteTableException(sprintf('Route "%s" does not exist.', $name));
+        if (!isset($this->routes[$name])) {
+            throw new InvalidRouteTableException(sprintf('Route "%s" does not exist.', $name));
+        }
+        return $this->routes[$name];
     }
 
     /** @return list<Route> in declaration order */
@@ -98,7 +101,7 @@ final class RouteTable
             if (null !== $route->path && null !== $route->pathPattern) {
                 throw new InvalidRouteTableException(sprintf('Route "%s": path and path_pattern exclude each other.', $name));
             }
-            if (null !== $route->path && !str_starts_with($route->path, '/')) {
+            if (null !== $route->path && strncmp($route->path, '/', strlen('/')) !== 0) {
                 throw new InvalidRouteTableException(sprintf('Route "%s": path must start with "/".', $name));
             }
             if (null !== $route->pathPattern && false === @preg_match($route->pathPattern, '')) {

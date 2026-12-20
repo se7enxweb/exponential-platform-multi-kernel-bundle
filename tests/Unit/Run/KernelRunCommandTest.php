@@ -45,8 +45,10 @@ final class KernelRunCommandTest extends TestCase
         $executed = &$this->executed;
         $context = &$this->context;
         $provider = new class ($context) implements RunProviderInterface {
-            public function __construct(private ?RunContext &$context)
+            private ?RunContext $context;
+            public function __construct(?RunContext &$context)
             {
+                $this->context = $context;
             }
 
             public function supports(string $kernel): bool
@@ -68,12 +70,16 @@ final class KernelRunCommandTest extends TestCase
             {
                 $this->context = $context;
 
-                return new RunSpec(['/opt/wp-cli.phar', '--path=' . ($context->instance['root'] ?? '/x'), ...$context->args], '/srv', ['WP_CONFIG_PATH' => '/srv/run/wp-config.php']);
+                return new RunSpec(array_merge(['/opt/wp-cli.phar', '--path=' . ($context->instance['root'] ?? '/x')], $context->args), '/srv', ['WP_CONFIG_PATH' => '/srv/run/wp-config.php']);
             }
         };
         $executor = new class ($executed, $exit) implements ProcessExecutorInterface {
-            public function __construct(private array &$executed, private int $exit)
+            private array $executed;
+            private int $exit;
+            public function __construct(array &$executed, int $exit)
             {
+                $this->executed = $executed;
+                $this->exit = $exit;
             }
 
             public function execute(array $command, string $cwd, array $env, callable $output): int
@@ -85,7 +91,10 @@ final class KernelRunCommandTest extends TestCase
             }
         };
         $configs = new class implements ContainerInterface {
-            public function get(string $id): mixed
+            /**
+             * @return mixed
+             */
+            public function get(string $id)
             {
                 return new InstanceConfig(['kernel' => 'wordpress', 'mode' => 'in-process', 'root' => '/srv/wp-resolved']);
             }
@@ -113,7 +122,7 @@ final class KernelRunCommandTest extends TestCase
     {
         $t = $this->tester();
         $t->execute(['name' => 'blog', '--cron' => true]);
-        self::assertSame(['cron', 'event', 'run', '--due-now'], $this->context?->args);
+        self::assertSame(['cron', 'event', 'run', '--due-now'], ($nullsafeVariable1 = $this->context) ? $nullsafeVariable1->args : null);
         self::assertTrue($this->context->cron);
         self::assertSame(ExitCode::REFUSED, $t->execute(['name' => 'blog', 'args' => ['plugin', 'install', 'akismet']]));
         self::assertCount(1, $this->executed, 'a refused command never starts');

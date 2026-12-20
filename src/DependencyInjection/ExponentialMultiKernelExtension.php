@@ -35,9 +35,18 @@ use Symfony\Component\DependencyInjection\Reference;
 
 final class ExponentialMultiKernelExtension extends Extension
 {
-    public const string FACTORY_TAG = 'exponential_multi_kernel.kernel_factory';
-    public const string ADD_STEP_TAG = 'exponential_multi_kernel.add_step_provider';
-    public const string RUN_TAG = 'exponential_multi_kernel.run_provider';
+    /**
+     * @var string
+     */
+    public const FACTORY_TAG = 'exponential_multi_kernel.kernel_factory';
+    /**
+     * @var string
+     */
+    public const ADD_STEP_TAG = 'exponential_multi_kernel.add_step_provider';
+    /**
+     * @var string
+     */
+    public const RUN_TAG = 'exponential_multi_kernel.run_provider';
 
     public function getAlias(): string
     {

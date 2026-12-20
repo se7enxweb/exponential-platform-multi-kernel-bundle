@@ -15,22 +15,51 @@ namespace Exponential\MultiKernel\Proxy\Header;
  */
 final class ForwardedHeaders
 {
-    public const string MODE_STRIP_SET = 'strip-set';
-    public const string MODE_APPEND = 'append';
-    public const string MODE_RFC7239 = 'rfc7239';
+    /**
+     * @readonly
+     */
+    private string $mode = self::MODE_STRIP_SET;
+    /**
+     * @var list<string>
+     * @readonly
+     */
+    private array $trustedProxies = [];
+    /**
+     * @var string
+     */
+    public const MODE_STRIP_SET = 'strip-set';
+    /**
+     * @var string
+     */
+    public const MODE_APPEND = 'append';
+    /**
+     * @var string
+     */
+    public const MODE_RFC7239 = 'rfc7239';
 
-    /** Prefixes and names a client may never set on its own. */
-    private const array STRIPPED_PREFIXES = ['x-forwarded-', 'x-exp-'];
-    private const array STRIPPED_NAMES = ['forwarded', 'x-request-id', 'x-correlation-id', 'x-real-ip', 'client-ip', 'true-client-ip'];
+    /**
+     * Prefixes and names a client may never set on its own.
+     * @var mixed[]
+     */
+    private const STRIPPED_PREFIXES = ['x-forwarded-', 'x-exp-'];
+    /**
+     * @var mixed[]
+     */
+    private const STRIPPED_NAMES = ['forwarded', 'x-request-id', 'x-correlation-id', 'x-real-ip', 'client-ip', 'true-client-ip'];
 
-    /** Hop-by-hop headers (RFC 9110 7.6.1) are never forwarded either way. */
-    public const array HOP_BY_HOP = ['connection', 'keep-alive', 'proxy-connection', 'te', 'trailer', 'transfer-encoding', 'upgrade', 'proxy-authorization', 'proxy-authenticate'];
+    /**
+     * Hop-by-hop headers (RFC 9110 7.6.1) are never forwarded either way.
+     * @var mixed[]
+     */
+    public const HOP_BY_HOP = ['connection', 'keep-alive', 'proxy-connection', 'te', 'trailer', 'transfer-encoding', 'upgrade', 'proxy-authorization', 'proxy-authenticate'];
 
     /** @param list<string> $trustedProxies IPs or CIDR ranges (IPv4 and IPv6) */
     public function __construct(
-        private readonly string $mode = self::MODE_STRIP_SET,
-        private readonly array $trustedProxies = [],
+        string $mode = self::MODE_STRIP_SET,
+        array $trustedProxies = []
     ) {
+        $this->mode = $mode;
+        $this->trustedProxies = $trustedProxies;
         if (!\in_array($mode, [self::MODE_STRIP_SET, self::MODE_APPEND, self::MODE_RFC7239], true)) {
             throw new \InvalidArgumentException(sprintf('Forwarded mode must be strip-set, append or rfc7239, not "%s".', $mode));
         }
@@ -49,7 +78,7 @@ final class ForwardedHeaders
         string $host,
         int $port,
         string $correlationId,
-        ?string $siteaccess = null,
+        ?string $siteaccess = null
     ): array {
         $out = [];
         $connectionTokens = [];
@@ -120,7 +149,7 @@ final class ForwardedHeaders
             return true;
         }
         foreach (self::STRIPPED_PREFIXES as $prefix) {
-            if (str_starts_with($lowerName, $prefix)) {
+            if (strncmp($lowerName, $prefix, strlen($prefix)) === 0) {
                 return true;
             }
         }
@@ -143,7 +172,7 @@ final class ForwardedHeaders
     /** RFC 7239 section 6: IPv6 nodes are bracketed and quoted. */
     private static function quoteNode(string $address): string
     {
-        return str_contains($address, ':') ? '"[' . $address . ']"' : $address;
+        return strpos($address, ':') !== false ? '"[' . $address . ']"' : $address;
     }
 
     private static function quoteValue(string $value): string
@@ -175,7 +204,7 @@ final class ForwardedHeaders
             if (false === $eq) {
                 break;
             }
-            $name = strtolower(trim(substr($value, $i, $eq - $i)));
+            $name = strtolower(trim((string) substr($value, $i, $eq - $i)));
             $i = $eq + 1;
             if ($i < $length && '"' === $value[$i]) {
                 ++$i;
@@ -193,7 +222,7 @@ final class ForwardedHeaders
                 while ($i < $length && !\in_array($value[$i], [';', ','], true)) {
                     ++$i;
                 }
-                $v = trim(substr($value, $start, $i - $start));
+                $v = trim((string) substr($value, $start, $i - $start));
             }
             $current[$name] = $v;
             while ($i < $length && (' ' === $value[$i] || "\t" === $value[$i])) {

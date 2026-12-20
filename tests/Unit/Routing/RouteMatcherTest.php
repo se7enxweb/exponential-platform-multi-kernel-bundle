@@ -49,12 +49,14 @@ final class RouteMatcherTest extends TestCase
         yield 'nothing' => ['/', 'GET', 'www.example.com', null, null];
     }
 
-    #[DataProvider('requests')]
+    /**
+     * @dataProvider
+     */
     public function testMatch(string $path, string $method, string $host, ?string $siteaccess, ?string $expected): void
     {
         $matcher = new RouteMatcher(RouteTable::fromConfig(self::config()));
         $result = $matcher->match(new RequestContext(RequestContext::normalizePath($path), $host, $method, $siteaccess));
-        self::assertSame($expected, $result->winner?->name);
+        self::assertSame($expected, ($nullsafeVariable1 = $result->winner) ? $nullsafeVariable1->name : null);
         self::assertCount(\count(self::config()) - ($expected ? 1 : 0), $result->losers, 'every other route is listed with a reason');
         foreach ($result->losers as $loser) {
             self::assertNotSame('', $loser->reason);
@@ -105,8 +107,10 @@ final class RouteMatcherTest extends TestCase
         yield 'unknown upstream' => [['x' => ['upstream' => 'nope', 'path' => '/a']], 'not a registered kernel instance'];
     }
 
-    /** @param array<string, array<string, mixed>> $config */
-    #[DataProvider('invalid')]
+    /**
+     * @param array<string, array<string, mixed>> $config
+     * @dataProvider
+     */
     public function testInvalidTableNamesTheRoute(array $config, string $message): void
     {
         $this->expectException(InvalidRouteTableException::class);

@@ -10,6 +10,10 @@ namespace Exponential\MultiKernel\Scanner;
  */
 final class SymbolSet
 {
+    /**
+     * @readonly
+     */
+    public string $label;
     /** @var array<string, Symbol> first declaration per key */
     private array $symbols = [];
 
@@ -17,8 +21,9 @@ final class SymbolSet
 
     private int $skipped = 0;
 
-    public function __construct(public readonly string $label)
+    public function __construct(string $label)
     {
+        $this->label = $label;
     }
 
     public function add(Symbol $symbol): void

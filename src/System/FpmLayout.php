@@ -11,13 +11,33 @@ namespace Exponential\MultiKernel\System;
  */
 final class FpmLayout
 {
-    public function __construct(
-        public readonly string $family,
-        public readonly string $poolDir,
-        public readonly string $binary,
-        public readonly string $service,
-        public readonly string $masterConfig,
-    ) {
+    /**
+     * @readonly
+     */
+    public string $family;
+    /**
+     * @readonly
+     */
+    public string $poolDir;
+    /**
+     * @readonly
+     */
+    public string $binary;
+    /**
+     * @readonly
+     */
+    public string $service;
+    /**
+     * @readonly
+     */
+    public string $masterConfig;
+    public function __construct(string $family, string $poolDir, string $binary, string $service, string $masterConfig)
+    {
+        $this->family = $family;
+        $this->poolDir = $poolDir;
+        $this->binary = $binary;
+        $this->service = $service;
+        $this->masterConfig = $masterConfig;
     }
 
     public static function detect(string $phpVersion, string $root = ''): ?self

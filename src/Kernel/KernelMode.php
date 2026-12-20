@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Exponential\MultiKernel\Kernel;
 
-enum KernelMode: string
+class KernelMode
 {
-    case InProcess = 'in-process';
-    case Proxy = 'proxy';
+    public const InProcess = 'in-process';
+    public const Proxy = 'proxy';
 }

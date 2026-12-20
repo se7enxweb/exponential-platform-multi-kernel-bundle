@@ -26,11 +26,17 @@ final class ProxyKernelTest extends TestCase
     private static function transport(int $status = 200, array $headers = [], ?\Throwable $fail = null): TransportInterface
     {
         return new class ($status, $headers, $fail) implements TransportInterface {
+            private int $status;
+            private array $headers;
+            private ?\Throwable $fail;
             /** @var list<array<string, mixed>> */
             public array $sent = [];
 
-            public function __construct(private int $status, private array $headers, private ?\Throwable $fail)
+            public function __construct(int $status, array $headers, ?\Throwable $fail)
             {
+                $this->status = $status;
+                $this->headers = $headers;
+                $this->fail = $fail;
             }
 
             public function send(string $method, string $path, string $query, array $headers, string $body, ProxyRequestInfo $info): array
@@ -111,11 +117,11 @@ final class ProxyKernelTest extends TestCase
         $breaker = new CircuitBreaker(2, 30, 60, static function () use (&$now): float {
             return $now;
         });
-        $kernel = self::kernel(self::transport(fail: new UpstreamException('down', UpstreamException::CONNECT)), $breaker);
+        $kernel = self::kernel(self::transport(200, [], new UpstreamException('down', UpstreamException::CONNECT)), $breaker);
         for ($i = 0; $i < 2; ++$i) {
             try {
                 $kernel->handle(self::request());
-            } catch (UpstreamException) {
+            } catch (UpstreamException $exception) {
             }
         }
         self::assertSame(CircuitBreaker::OPEN, $breaker->state());
@@ -140,7 +146,10 @@ final class ProxyKernelTest extends TestCase
             /** @var list<array<string, mixed>> */
             public array $records = [];
 
-            public function log($level, \Stringable|string $message, array $context = []): void
+            /**
+             * @param string|\Stringable $message
+             */
+            public function log($level, $message, array $context = []): void
             {
                 $this->records[] = $context;
             }

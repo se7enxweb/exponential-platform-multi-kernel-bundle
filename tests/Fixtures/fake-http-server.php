@@ -53,7 +53,7 @@ while (true) {
         if (false === $end) {
             continue;
         }
-        $head = substr($data, 0, $end);
+        $head = (string) substr($data, 0, $end);
         $lines = explode("\r\n", $head);
         [$method, $target] = explode(' ', array_shift($lines));
         $headers = [];
@@ -65,8 +65,8 @@ while (true) {
         if (strlen($data) < $end + 4 + $len) {
             continue;
         }
-        $body = substr($data, $end + 4, $len);
-        $buffers[$id]['data'] = substr($data, $end + 4 + $len);
+        $body = (string) substr($data, $end + 4, $len);
+        $buffers[$id]['data'] = (string) substr($data, $end + 4 + $len);
         $path = parse_url($target, PHP_URL_PATH);
         if ('/slow' === $path) {
             sleep(2);

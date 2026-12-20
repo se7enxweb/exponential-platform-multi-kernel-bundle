@@ -33,11 +33,11 @@ $json = in_array('--json', $args, true);
 $allFiles = in_array('--all-files', $args, true);
 $kernel = null;
 foreach ($args as $a) {
-    if (str_starts_with($a, '--kernel=')) {
-        $kernel = substr($a, 9);
+    if (strncmp($a, '--kernel=', strlen('--kernel=')) === 0) {
+        $kernel = (string) substr($a, 9);
     }
 }
-$args = array_values(array_filter($args, static fn (string $a): bool => !str_starts_with($a, '--')));
+$args = array_values(array_filter($args, static fn (string $a): bool => strncmp($a, '--', strlen('--')) !== 0));
 $command = $args[0] ?? '';
 
 if ('symbols' === $command && count($args) >= 4) {

@@ -13,19 +13,21 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Yaml;
 
-#[AsCommand(name: 'exponential:kernel:route:list', description: 'Lists the multi-kernel routes in match order')]
 final class RouteListCommand extends Command
 {
-    public function __construct(private readonly ConfigFile $config)
+    /**
+     * @readonly
+     */
+    private ConfigFile $config;
+    public function __construct(ConfigFile $config)
     {
+        $this->config = $config;
         parent::__construct();
     }
-
     protected function configure(): void
     {
         $this->addOption('format', null, InputOption::VALUE_REQUIRED, 'table, json or yaml', 'table');
     }
-
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $section = $this->config->read();

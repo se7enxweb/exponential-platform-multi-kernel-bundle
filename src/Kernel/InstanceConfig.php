@@ -11,8 +11,14 @@ namespace Exponential\MultiKernel\Kernel;
  */
 final class InstanceConfig
 {
+    /**
+     * @var array<string, mixed>
+     * @readonly
+     */
+    public array $config;
     /** @param array<string, mixed> $config */
-    public function __construct(public readonly array $config)
+    public function __construct(array $config)
     {
+        $this->config = $config;
     }
 }

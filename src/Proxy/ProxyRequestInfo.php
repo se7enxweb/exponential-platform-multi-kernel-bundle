@@ -7,13 +7,37 @@ namespace Exponential\MultiKernel\Proxy;
 /** What the transport needs to know about the public request besides the headers. */
 final class ProxyRequestInfo
 {
-    public function __construct(
-        public readonly string $scheme,
-        public readonly string $host,
-        public readonly int $port,
-        public readonly string $remoteAddr,
-        public readonly string $serverAddr = '127.0.0.1',
-        public readonly string $protocol = 'HTTP/1.1',
-    ) {
+    /**
+     * @readonly
+     */
+    public string $scheme;
+    /**
+     * @readonly
+     */
+    public string $host;
+    /**
+     * @readonly
+     */
+    public int $port;
+    /**
+     * @readonly
+     */
+    public string $remoteAddr;
+    /**
+     * @readonly
+     */
+    public string $serverAddr = '127.0.0.1';
+    /**
+     * @readonly
+     */
+    public string $protocol = 'HTTP/1.1';
+    public function __construct(string $scheme, string $host, int $port, string $remoteAddr, string $serverAddr = '127.0.0.1', string $protocol = 'HTTP/1.1')
+    {
+        $this->scheme = $scheme;
+        $this->host = $host;
+        $this->port = $port;
+        $this->remoteAddr = $remoteAddr;
+        $this->serverAddr = $serverAddr;
+        $this->protocol = $protocol;
     }
 }

@@ -11,7 +11,9 @@ use PHPUnit\Framework\TestCase;
 /** MKB-R14: the platform's native session and a foreign kernel's native session never mix. */
 final class NativeSessionSwitchTest extends TestCase
 {
-    #[RunInSeparateProcess]
+    /**
+     * @runInSeparateProcess
+     */
     public function testForeignSessionRunsBesideThePlatformSession(): void
     {
         $dir = sys_get_temp_dir() . '/mkb-session-' . bin2hex(random_bytes(4));
@@ -20,12 +22,10 @@ final class NativeSessionSwitchTest extends TestCase
         ini_set('session.save_path', $dir);
         ini_set('session.use_cookies', '0');
         ini_set('session.cache_limiter', '');
-
         session_name('eZSESSID');
         session_id('platformsession0001');
         session_start();
         $_SESSION['platform'] = 'yes';
-
         $switch = new NativeSessionSwitch();
         $foreignId = $switch->around(static function (): string {
             self::assertSame(\PHP_SESSION_NONE, session_status(), 'the platform session is closed while foreign code runs');
@@ -36,7 +36,6 @@ final class NativeSessionSwitchTest extends TestCase
 
             return session_id();
         });
-
         self::assertSame(\PHP_SESSION_ACTIVE, session_status());
         self::assertSame('eZSESSID', session_name());
         self::assertSame('platformsession0001', session_id());
@@ -47,7 +46,9 @@ final class NativeSessionSwitchTest extends TestCase
         session_write_close();
     }
 
-    #[RunInSeparateProcess]
+    /**
+     * @runInSeparateProcess
+     */
     public function testNoPlatformSessionLeavesNoneOpen(): void
     {
         ini_set('session.use_cookies', '0');

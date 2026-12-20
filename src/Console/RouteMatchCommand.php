@@ -15,16 +15,18 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Yaml;
 
-#[AsCommand(name: 'exponential:kernel:route:match', description: 'Shows which route and upstream would serve a URL (no side effects)')]
 final class RouteMatchCommand extends Command
 {
+    /**
+     * @readonly
+     */
+    private ConfigFile $config;
     use SiteaccessOptionTrait;
-
-    public function __construct(private readonly ConfigFile $config)
+    public function __construct(ConfigFile $config)
     {
+        $this->config = $config;
         parent::__construct();
     }
-
     protected function configure(): void
     {
         $this
@@ -33,7 +35,6 @@ final class RouteMatchCommand extends Command
             ->addOption('host', null, InputOption::VALUE_REQUIRED, 'Host (defaults to the URL host)')
             ->addOption('format', null, InputOption::VALUE_REQUIRED, 'text, json or yaml', 'text');
     }
-
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $table = RouteTable::fromConfig($this->config->read()['routes'] ?? []);

@@ -13,16 +13,24 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'exponential:kernel:route:remove', description: 'Removes a route from the multi-kernel route table')]
 final class RouteRemoveCommand extends Command
 {
+    /**
+     * @readonly
+     */
+    private ConfigFile $config;
+    /**
+     * @readonly
+     */
+    private PlanWriter $plans;
     public function __construct(
-        private readonly ConfigFile $config,
-        private readonly PlanWriter $plans,
+        ConfigFile $config,
+        PlanWriter $plans
     ) {
+        $this->config = $config;
+        $this->plans = $plans;
         parent::__construct();
     }
-
     protected function configure(): void
     {
         $this
@@ -30,7 +38,6 @@ final class RouteRemoveCommand extends Command
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Print the change, write nothing')
             ->addOption('plan-file', null, InputOption::VALUE_REQUIRED, 'Where to write the plan');
     }
-
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $name = (string) $input->getArgument('name');
