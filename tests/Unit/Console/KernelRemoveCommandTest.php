@@ -8,7 +8,12 @@ use Exponential\MultiKernel\Console\ConfigFile;
 use Exponential\MultiKernel\Console\ExitCode;
 use Exponential\MultiKernel\Console\KernelRemoveCommand;
 use Exponential\MultiKernel\Console\PlanWriter;
+use Exponential\MultiKernel\Add\AddRefusedException;
 use Exponential\MultiKernel\Remove\InstanceData;
+use Exponential\MultiKernel\Remove\MoveIntoBackup;
+use Exponential\MultiKernel\Remove\OwnDatabase;
+use Exponential\MultiKernel\Remove\RemoveContext;
+use Exponential\MultiKernel\Remove\RemoveStepProviderInterface;
 use Exponential\MultiKernel\System\TableStoreInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
@@ -88,11 +93,11 @@ final class KernelRemoveCommandTest extends TestCase
     }
 
     /** @param array<string, mixed> $input */
-    private function remove(array $input, bool $interactive = false, array $answers = []): CommandTester
+    private function remove(array $input, bool $interactive = false, array $answers = [], array $providers = []): CommandTester
     {
         $app = new Application();
         $app->setAutoExit(false);
-        $command = new KernelRemoveCommand($this->config, new PlanWriter($this->dir . '/var/multi-kernel/plans'), $this->dir, $this->store(), null, static fn (): \DateTimeImmutable => new \DateTimeImmutable('2026-12-20 12:00:00', new \DateTimeZone('UTC')));
+        $command = new KernelRemoveCommand($this->config, new PlanWriter($this->dir . '/var/multi-kernel/plans'), $this->dir, $this->store(), null, static fn (): \DateTimeImmutable => new \DateTimeImmutable('2026-12-20 12:00:00', new \DateTimeZone('UTC')), $providers);
         $app->addCommand($command);
         $tester = new CommandTester($app->find('exponential:kernel:remove'));
         $tester->setInputs($answers);
@@ -212,6 +217,98 @@ final class KernelRemoveCommandTest extends TestCase
         foreach (['legacy', 'nope'] as $name) {
             $tester = new CommandTester($app->find('exponential:kernel:remove'));
             self::assertSame(ExitCode::REFUSED, $tester->execute(['name' => $name, '--yes' => true]));
+        }
+    }
+
+    private function provider(string $companion, bool $refuse = false): RemoveStepProviderInterface
+    {
+        return new class ($companion, $refuse) implements RemoveStepProviderInterface {
+            public function __construct(private string $companion, private bool $refuse)
+            {
+            }
+
+            public function supports(string $kernel): bool
+            {
+                return 'wordpress' === $kernel;
+            }
+
+            public function describe(RemoveContext $context): array
+            {
+                $context->tablesHandled = true;
+
+                return array_merge(['companion in ' . $this->companion], OwnDatabase::describe($context, 'mysql://u:p@other/own', 'wp_news_', 'own database'));
+            }
+
+            public function removeSteps(RemoveContext $context): array
+            {
+                if ($this->refuse) {
+                    throw new AddRefusedException('cannot back up the own database');
+                }
+                $steps = OwnDatabase::steps($context, 'mysql://u:p@other/own', 'wp_news_', 'own database');
+                $steps[] = MoveIntoBackup::step($context, 'companion', 'move the companion', [$this->companion => 'companion']);
+                $steps = array_merge($steps, OwnDatabase::steps($context, 'mysql://u:p@db/x', '', 'platform database'));
+                $steps = array_merge($steps, OwnDatabase::steps($context, 'pgsql://u:p@pg/x', '', 'pg database'));
+
+                return array_values(array_filter($steps));
+            }
+        };
+    }
+
+    public function testBridgeStepsAndGeneratedFilesFollowTheSameRules(): void
+    {
+        $outside = sys_get_temp_dir() . '/mkb-companion-' . bin2hex(random_bytes(4));
+        $fs = new Filesystem();
+        $fs->dumpFile($outside . '/plugin.php', '<?php');
+        $fs->dumpFile($this->dir . '/var/multi-kernel/secrets/news-keys.json', '{}');
+        $fs->dumpFile($this->dir . '/var/multi-kernel/secrets/newsletter-keys.json', '{}');
+        $fs->dumpFile($this->dir . '/var/multi-kernel/system/news/php-fpm-pool.conf', '; pool');
+        $_SERVER['DATABASE_URL'] = 'mysql://u:p@db/x';
+        try {
+            $before = (string) file_get_contents($this->config->path());
+            $t = $this->remove(['--purge' => true, '--yes' => true, '--confirm-name' => 'news'], false, [], [$this->provider($outside, true)]);
+            self::assertSame(ExitCode::REFUSED, $t->getStatusCode(), 'a bridge that cannot back up refuses the purge');
+            self::assertSame($before, file_get_contents($this->config->path()));
+
+            $t = $this->remove(['--refuse-if-data' => true, '--yes' => true, '--db-dsn' => 'mysql://down/x'], false, [], [$this->provider($outside)]);
+            self::assertSame(ExitCode::REFUSED, $t->getStatusCode());
+            self::assertStringContainsString('Bridge:      companion in', $t->getDisplay());
+
+            $t = $this->remove(['--purge' => true, '--yes' => true, '--confirm-name' => 'news'], false, [], [$this->provider($outside)]);
+            self::assertSame(ExitCode::OK, $t->getStatusCode(), $t->getDisplay());
+            $display = $t->getDisplay();
+            self::assertStringContainsString('Tables:      with the bridge', $display);
+            self::assertStringContainsString("platform database: mysql://db/x is the platform's own database; it is never emptied.", $display);
+            self::assertStringContainsString('pg database: pgsql://pg/x is not MySQL/MariaDB', $display);
+            $backup = $this->dir . '/var/multi-kernel/backup/20261220T120000Z-news';
+            self::assertFileExists($backup . '/database-own-database.sql');
+            self::assertFileExists($backup . '/companion/plugin.php');
+            self::assertFileDoesNotExist($outside . '/plugin.php');
+            self::assertFileExists($backup . '/var/secrets/news-keys.json');
+            self::assertFileExists($backup . '/var/system/news/php-fpm-pool.conf');
+            self::assertFileExists($this->dir . '/var/multi-kernel/secrets/newsletter-keys.json', 'another instance\'s keys stay');
+            self::assertSame(['wp_blog_posts'], array_keys($this->db->tables));
+        } finally {
+            unset($_SERVER['DATABASE_URL']);
+            $fs->remove($outside);
+        }
+    }
+
+    public function testFailedBridgeStepsAreUndone(): void
+    {
+        $outside = sys_get_temp_dir() . '/mkb-companion-' . bin2hex(random_bytes(4));
+        $fs = new Filesystem();
+        $fs->dumpFile($outside . '/plugin.php', '<?php');
+        $fs->dumpFile($this->dir . '/var/multi-kernel/secrets/news-keys.json', '{}');
+        $this->db->failDrop = true;
+        try {
+            $t = $this->remove(['--purge' => true, '--yes' => true, '--confirm-name' => 'news'], false, [], [$this->provider($outside)]);
+            self::assertSame(ExitCode::ROLLED_BACK, $t->getStatusCode(), $t->getDisplay());
+            self::assertFileExists($outside . '/plugin.php');
+            self::assertFileExists($this->dir . '/var/multi-kernel/secrets/news-keys.json');
+            self::assertFileExists($this->dir . '/wordpress/news/wp-content/uploads/a.jpg');
+            self::assertCount(3, $this->db->tables);
+        } finally {
+            $fs->remove($outside);
         }
     }
 }
