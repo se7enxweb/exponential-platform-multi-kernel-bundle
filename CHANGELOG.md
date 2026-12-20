@@ -37,3 +37,8 @@ Nothing is released yet. The first release of this branch will be `6.0.0.0`.
 - Added: Bundled-library rule in the scanner (CodeIgniter `ThirdParty/`, Joomla `libraries/vendor/`).
 - Added: Several FastCGI front controllers per upstream by path prefix (`transport.scripts`).
 - Updated: The scanner ignores `use function` / `use const` imports and sees fully qualified guards.
+- Added: `exponential:kernel:run`: the instance's own CLI (bridges provide wp-cli, artisan, drush,
+  the Joomla console) with its environment, the pool's PHP and user for proxied instances, `--cron`,
+  `--print-timer` for systemd units, `--print`; code installs outside Composer are refused.
+- Added: `kernel:doctor` compares bundled library copies with the platform's versions.
+- Added: `kernel:add --set key=value` for bridge settings.
