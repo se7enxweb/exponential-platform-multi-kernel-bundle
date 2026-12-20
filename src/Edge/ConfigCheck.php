@@ -79,9 +79,25 @@ final class ConfigCheck
             : (is_dir('/etc/apache2/mods-enabled') ? "IncludeOptional /etc/apache2/mods-enabled/*.load\nIncludeOptional /etc/apache2/mods-enabled/*.conf" : '');
         $serverRoot = is_dir('/etc/httpd') ? '/etc/httpd' : '/etc/apache2';
         file_put_contents($dir . '/edge.conf', $this->exporter->export('apache', $routes));
+        // The modules the generated rules need, loaded when the distribution's set does not.
+        $load = '';
+        $moduleDir = null;
+        foreach (['/usr/lib/apache2/modules', '/usr/lib64/httpd/modules', '/etc/httpd/modules', '/usr/libexec/apache2'] as $candidate) {
+            if (is_file($candidate . '/mod_rewrite.so')) {
+                $moduleDir = $candidate;
+                break;
+            }
+        }
+        if (null !== $moduleDir) {
+            foreach (['rewrite', 'headers', 'proxy', 'proxy_fcgi', 'proxy_http', 'unique_id'] as $m) {
+                if (is_file($moduleDir . '/mod_' . $m . '.so')) {
+                    $load .= sprintf("<IfModule !mod_%s.c>\n    LoadModule %s_module %s/mod_%s.so\n</IfModule>\n", $m, $m, $moduleDir, $m);
+                }
+            }
+        }
         file_put_contents($dir . '/httpd.conf', sprintf(
-            "ServerRoot %s\n%s\nPidFile %s/httpd.pid\nErrorLog %s/error.log\nListen 127.0.0.1:1\nServerName mkb-check.invalid\n<IfModule !mod_headers.c>\n    LoadModule headers_module modules/mod_headers.so\n</IfModule>\n<VirtualHost 127.0.0.1:1>\n    Include %s/edge.conf\n</VirtualHost>\n",
-            $serverRoot, $modules, $dir, $dir, $dir,
+            "ServerRoot %s\n%s\n%sPidFile %s/httpd.pid\nErrorLog %s/error.log\nListen 127.0.0.1:1\nServerName mkb-check.invalid\n<VirtualHost 127.0.0.1:1>\n    Include %s/edge.conf\n</VirtualHost>\n",
+            $serverRoot, $modules, $load, $dir, $dir, $dir,
         ));
 
         return $this->run([$binary, '-t', '-f', $dir . '/httpd.conf']);
