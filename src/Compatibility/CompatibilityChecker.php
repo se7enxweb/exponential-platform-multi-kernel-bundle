@@ -21,9 +21,26 @@ use Exponential\MultiKernel\Kernel\KernelMode;
  */
 final class CompatibilityChecker
 {
-    /** @param array<string, bool|null> $gates gate id => true passed, false failed, null open */
-    public function __construct(private readonly array $gates = [])
+    /**
+     * @param array<string, bool|null> $gates            gate id => true passed, false failed, null open
+     * @param list<string>             $extendedVersions enabled CompatibilityMatrix::PENDING entries (off by default)
+     */
+    public function __construct(
+        private readonly array $gates = [],
+        private readonly array $extendedVersions = [],
+    ) {
+    }
+
+    /** @return list<string> */
+    public function extendedVersions(): array
     {
+        return $this->extendedVersions;
+    }
+
+    /** @return array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool} */
+    public function kernelFacts(string $kernel, string $version): array
+    {
+        return CompatibilityMatrix::kernelVersion($kernel, $version, $this->extendedVersions);
     }
 
     /**
@@ -73,7 +90,7 @@ final class CompatibilityChecker
         bool $secondInstance,
         ?string $collidesWith,
     ): ModeDecision {
-        $facts = CompatibilityMatrix::kernelVersion($kernel, $version);
+        $facts = CompatibilityMatrix::kernelVersion($kernel, $version, $this->extendedVersions);
         $lineFacts = CompatibilityMatrix::LINES[$line];
         $sitePhp ??= $lineFacts['php'];
 

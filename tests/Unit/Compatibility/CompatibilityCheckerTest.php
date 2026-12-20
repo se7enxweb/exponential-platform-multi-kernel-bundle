@@ -81,6 +81,36 @@ final class CompatibilityCheckerTest extends TestCase
         (new CompatibilityChecker())->decide('5.x', 'drupal', '10', 'in-process');
     }
 
+    public function testPreparedVersionsAreOffByDefault(): void
+    {
+        foreach ([['wordpress', '7'], ['wordpress', '7.2'], ['drupal', '12'], ['drupal', '^12.0']] as [$kernel, $version]) {
+            try {
+                (new CompatibilityChecker())->decide('6.x', $kernel, $version);
+                self::fail(sprintf('%s %s was accepted without decision 11 being widened', $kernel, $version));
+            } catch (UnsupportedKernelException $e) {
+                self::assertStringContainsString('prepared and off until decision 11 is widened', $e->getMessage());
+            }
+        }
+        $this->expectException(UnsupportedKernelException::class);
+        $this->expectExceptionMessageMatches('/outside the supported versions \(6\)\.$/');
+        (new CompatibilityChecker())->decide('6.x', 'wordpress', '8');
+    }
+
+    public function testPreparedVersionsOnceEnabled(): void
+    {
+        $on = new CompatibilityChecker(['drupal-session' => true], ['wordpress:7', 'drupal:12']);
+        self::assertSame('IP', $on->decide('6.x', 'wordpress', '7')->cell());
+        self::assertSame('IP', $on->decide('2.5', 'wordpress', '7.2')->cell(), 'no Symfony, PHP 7.4: every line');
+        self::assertSame('IP', $on->decide('6.x', 'drupal', '12', 'auto', 'mysql', '8.5')->cell());
+        self::assertSame('PX', $on->decide('5.x', 'drupal', '12', 'auto', 'mysql', '8.5')->cell(), 'Symfony ^8.2 only on 6.x');
+        self::assertSame('PX', $on->decide('6.x', 'drupal', '12', 'auto', 'mysql', '8.4')->cell(), 'Drupal 12 needs PHP 8.5');
+        self::assertSame('8.5', $on->kernelFacts('drupal', '12.0.1')['php']);
+        self::assertSame(['6', '7'], \Exponential\MultiKernel\Compatibility\CompatibilityMatrix::versions('wordpress', $on->extendedVersions()));
+        $open = (new CompatibilityChecker([], ['drupal:12']))->decide('6.x', 'drupal', '12', 'auto', 'mysql', '8.5');
+        self::assertSame('IP*', $open->cell(), 'the session gate is still open');
+        self::assertSame(KernelMode::Proxy, $open->mode);
+    }
+
     public function testPassedGateGoesInProcess(): void
     {
         $d = (new CompatibilityChecker(['laravel-shared-deps' => true]))->decide('6.x', 'laravel', '13');

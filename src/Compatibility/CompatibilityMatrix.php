@@ -64,6 +64,26 @@ final class CompatibilityMatrix
         'rack' => ['*' => ['symfony' => null, 'php' => null, 'gate' => null, 'proxy_only' => true]],
     ];
 
+    /**
+     * Prepared and off: kernel versions released after decision 11 was taken. Each entry is enabled
+     * only by naming it in `exponential_multi_kernel.extended_versions` ("wordpress:7"), which is the
+     * owner's call when decision 11 is widened; until then these versions are refused like any other
+     * version outside the matrix.
+     *
+     * @var array<string, array<string, array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool, proxy_lines?: array<string, string>}>>
+     */
+    public const array PENDING = [
+        'wordpress' => [
+            // WordPress 7.0 to 7.2: PHP 7.4+, no Symfony; the bridge's integration tests pass on 7.2.
+            '7' => ['symfony' => null, 'php' => '7.4', 'gate' => null],
+        ],
+        'drupal' => [
+            // Drupal 12: PHP 8.5+, Symfony ^8.2, so in-process only on 6.x (Synergy 8.2) once the
+            // session gate has passed there; proxied everywhere else.
+            '12' => ['symfony' => [[8, 2]], 'php' => '8.5', 'gate' => 'drupal-session'],
+        ],
+    ];
+
     /** Database engines a kernel can use; `null` means whatever the kernel's own config says. */
     public const array DATABASE_ENGINES = [
         'wordpress' => ['mysql'],
@@ -85,16 +105,42 @@ final class CompatibilityMatrix
         return array_keys(self::KERNELS);
     }
 
-    /** @return list<string> */
-    public static function versions(string $kernel): array
+    /**
+     * @param list<string> $extended enabled PENDING entries, "kernel:version"
+     *
+     * @return list<string>
+     */
+    public static function versions(string $kernel, array $extended = []): array
     {
-        return array_map('strval', array_keys(self::KERNELS[$kernel] ?? []));
+        $versions = array_map('strval', array_keys(self::KERNELS[$kernel] ?? []));
+        foreach (array_keys(self::PENDING[$kernel] ?? []) as $v) {
+            if (\in_array($kernel . ':' . $v, $extended, true)) {
+                $versions[] = (string) $v;
+            }
+        }
+
+        return $versions;
+    }
+
+    /** @return list<string> every PENDING entry, "kernel:version" */
+    public static function pending(): array
+    {
+        $out = [];
+        foreach (self::PENDING as $kernel => $versions) {
+            foreach (array_keys($versions) as $v) {
+                $out[] = $kernel . ':' . $v;
+            }
+        }
+
+        return $out;
     }
 
     /**
+     * @param list<string> $extended enabled PENDING entries, "kernel:version"
+     *
      * @return array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool}
      */
-    public static function kernelVersion(string $kernel, string $version): array
+    public static function kernelVersion(string $kernel, string $version, array $extended = []): array
     {
         if (!isset(self::KERNELS[$kernel])) {
             throw new UnsupportedKernelException(sprintf('Unknown kernel "%s". Known: %s.', $kernel, implode(', ', self::kernels())));
@@ -103,24 +149,43 @@ final class CompatibilityMatrix
         if (isset($versions['*'])) {
             return $versions['*'];
         }
-        if (isset($versions[$version])) {
-            return $versions[$version];
+        $key = self::row($versions, $version);
+        if (null !== $key) {
+            return $versions[$key];
         }
-        // "11.2" or "^11.0" both select the "11" row.
+        $pending = self::row(self::PENDING[$kernel] ?? [], $version);
+        if (null !== $pending && \in_array($kernel . ':' . $pending, $extended, true)) {
+            return self::PENDING[$kernel][$pending];
+        }
+
+        throw new UnsupportedKernelException(sprintf(
+            '%s %s is outside the supported versions (%s).%s',
+            $kernel,
+            $version,
+            implode(', ', self::versions($kernel, $extended)),
+            null !== $pending ? sprintf(' Support for %s %s is prepared and off until decision 11 is widened (exponential_multi_kernel.extended_versions: [%s:%s]).', $kernel, $pending, $kernel, $pending) : '',
+        ));
+    }
+
+    /**
+     * The matrix row a version selects: "11.2" or "^11.0" both select "11"; "6.2" is tried before "6".
+     *
+     * @param array<string, mixed> $versions
+     */
+    private static function row(array $versions, string $version): ?string
+    {
+        if (isset($versions[$version])) {
+            return $version;
+        }
         if (preg_match('/(\d+(?:\.\d+)?)/', $version, $m)) {
             foreach ([$m[1], explode('.', $m[1])[0]] as $key) {
                 if (isset($versions[$key])) {
-                    return $versions[$key];
+                    return (string) $key;
                 }
             }
         }
 
-        throw new UnsupportedKernelException(sprintf(
-            '%s %s is outside the supported versions (%s).',
-            $kernel,
-            $version,
-            implode(', ', self::versions($kernel)),
-        ));
+        return null;
     }
 
     /** @param list<array{int, int}> $ranges caret ranges [major, lowest minor] */
