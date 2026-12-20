@@ -73,6 +73,7 @@ final class ExponentialMultiKernelExtension extends Extension
         $container->registerForAutoconfiguration(\Exponential\MultiKernel\Add\AddStepProviderInterface::class)->addTag(self::ADD_STEP_TAG);
         $container->register(\Exponential\MultiKernel\System\ProcessComposerRunner::class);
         $container->register(\Exponential\MultiKernel\System\PdoTablePrefixChecker::class);
+        $container->register(\Exponential\MultiKernel\System\PdoTableStore::class);
         $container->register(\Exponential\MultiKernel\System\ProcessCommandRunner::class);
         $container->register(\Exponential\MultiKernel\System\SystemApplier::class)
             ->setArguments([new Reference(\Exponential\MultiKernel\System\ProcessCommandRunner::class)]);
@@ -151,6 +152,13 @@ final class ExponentialMultiKernelExtension extends Extension
             ],
             \Exponential\MultiKernel\Console\KernelConformanceCommand::class => [new Reference(ConfigFile::class), new Reference(InstanceRegistry::class), '%kernel.project_dir%'],
             \Exponential\MultiKernel\Console\SystemApplyCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class), new Reference(\Exponential\MultiKernel\System\SystemApplier::class), '%kernel.project_dir%'],
+            \Exponential\MultiKernel\Console\KernelRemoveCommand::class => [
+                new Reference(ConfigFile::class),
+                new Reference(PlanWriter::class),
+                '%kernel.project_dir%',
+                new Reference(\Exponential\MultiKernel\System\PdoTableStore::class),
+                new Reference(\Exponential\MultiKernel\System\SystemApplier::class),
+            ],
             KernelDoctorCommand::class => [new Reference(ConfigFile::class), new Reference(CompatibilityChecker::class), '%exponential_multi_kernel.line%', '%kernel.project_dir%'],
         ];
         foreach ($commands as $class => $arguments) {
