@@ -64,6 +64,28 @@ final class ExtensionTest extends TestCase
         self::assertSame(['blog-proxy'], $c->get(InstanceRegistry::class)->names());
     }
 
+    public function testABrokenSecretFailsOnlyItsInstance(): void
+    {
+        $_SERVER['MKB_TEST_BROKEN_KEYS'] = '{not json';
+        $_SERVER['MKB_TEST_GOOD_KEYS'] = json_encode(['k1' => base64_encode(str_repeat('g', 32))]);
+        $proxy = static fn (string $env): array => [
+            'kernel' => 'generic',
+            'mode' => 'proxy',
+            'transport' => ['address' => 'tcp://127.0.0.1:9000', 'script_filename' => '/srv/x/index.php'],
+            'identity' => ['keys' => '%env(json:' . $env . ')%'],
+        ];
+        $c = self::container(['instances' => ['broken' => $proxy('MKB_TEST_BROKEN_KEYS'), 'good' => $proxy('MKB_TEST_GOOD_KEYS')]]);
+        $registry = $c->get(InstanceRegistry::class);
+        self::assertInstanceOf(ProxyKernel::class, $registry->get('good'));
+        try {
+            $registry->get('broken');
+            self::fail('the broken instance booted');
+        } catch (\Throwable $e) {
+            self::assertStringContainsString('MKB_TEST_BROKEN_KEYS', $e->getMessage());
+        }
+        unset($_SERVER['MKB_TEST_BROKEN_KEYS'], $_SERVER['MKB_TEST_GOOD_KEYS']);
+    }
+
     public function testInvalidRouteRefusesToLoadAndNamesIt(): void
     {
         $this->expectException(InvalidRouteTableException::class);

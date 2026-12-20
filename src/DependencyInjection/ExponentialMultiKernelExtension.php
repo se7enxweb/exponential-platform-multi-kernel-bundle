@@ -23,6 +23,8 @@ use Exponential\MultiKernel\Proxy\Header\ForwardedHeaders;
 use Exponential\MultiKernel\Proxy\ProxyKernelFactory;
 use Exponential\MultiKernel\Routing\RouteMatcher;
 use Exponential\MultiKernel\Routing\RouteTable;
+use Exponential\MultiKernel\Kernel\InstanceConfig;
+use Symfony\Component\DependencyInjection\Argument\ServiceLocatorArgument;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -47,7 +49,7 @@ final class ExponentialMultiKernelExtension extends Extension
         RouteTable::fromConfig($config['routes'], array_merge(array_keys($config['instances']), ['legacy']));
 
         $container->setParameter('exponential_multi_kernel.line', $config['line']);
-        $container->setParameter('exponential_multi_kernel.instances', $config['instances']);
+        $container->setParameter('exponential_multi_kernel.instance_names', array_keys($config['instances']));
         $container->setParameter('exponential_multi_kernel.routes', $config['routes']);
         $container->setParameter('exponential_multi_kernel.gates', $config['gates']);
         $container->setParameter('exponential_multi_kernel.scanner.skip_non_web_files', $config['scanner']['skip_non_web_files']);
@@ -69,9 +71,19 @@ final class ExponentialMultiKernelExtension extends Extension
             ->setArguments([new Reference(ForwardedHeaders::class)])
             ->addTag(self::FACTORY_TAG, ['priority' => -100]);
 
+        // One configuration service per instance: env references resolve when that instance is
+        // first used, so one broken secret cannot take the other instances down.
+        $configs = [];
+        $types = [];
+        foreach ($config['instances'] as $name => $instance) {
+            $id = 'exponential_multi_kernel.instance.' . $name . '.config';
+            $container->register($id, InstanceConfig::class)->setArguments([$instance]);
+            $configs[$name] = new Reference($id);
+            $types[$name] = $instance['kernel'];
+        }
         $container->register(InstanceRegistry::class)
-            ->setFactory([InstanceRegistryBuilder::class, 'build'])
-            ->setArguments(['%exponential_multi_kernel.instances%', new TaggedIteratorArgument(self::FACTORY_TAG)]);
+            ->setFactory([InstanceRegistryBuilder::class, 'buildLazy'])
+            ->setArguments([$types, new ServiceLocatorArgument($configs), new TaggedIteratorArgument(self::FACTORY_TAG)]);
 
         $container->register(MultiKernelRequestListener::class)
             ->setArguments([
