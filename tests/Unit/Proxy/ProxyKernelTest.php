@@ -162,6 +162,13 @@ final class ProxyKernelTest extends TestCase
         self::assertStringContainsString('no-store', (string) $response->headers->get('cache-control'));
     }
 
+    public function testPublicBaseUrlIsTheResolvedValue(): void
+    {
+        // Conformance builds its redirect check from this, never from the
+        // configuration file, which still holds %env(...)% placeholders.
+        self::assertSame('https://www.example.com/blog', self::kernel(self::transport())->publicBaseUrl());
+    }
+
     public function testRunInsideIsRefusedInProxyMode(): void
     {
         $this->expectException(\LogicException::class);

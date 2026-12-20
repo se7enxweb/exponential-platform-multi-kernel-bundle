@@ -64,6 +64,12 @@ final class ResponseMapper
         $this->prefixCookieNames = $prefixCookieNames;
     }
 
+    /** The resolved public base URL (environment placeholders already replaced). */
+    public function publicBase(): string
+    {
+        return $this->publicBase;
+    }
+
     /** @param array<string, list<string>> $headers lower-case names */
     public function map(int $status, array $headers, string $body): Response
     {
