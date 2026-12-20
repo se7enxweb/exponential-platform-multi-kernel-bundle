@@ -53,6 +53,8 @@ final class ExponentialMultiKernelExtension extends Extension
 
         $container->setParameter('exponential_multi_kernel.line', $config['line']);
         $container->setParameter('exponential_multi_kernel.legacy', $config['legacy']);
+        // Set by the legacy adapter pass when the legacy bridge is installed.
+        $container->setParameter(\Exponential\MultiKernel\Legacy\LegacyAdapterPass::PARAMETER, false);
         $container->setParameter('exponential_multi_kernel.instance_names', array_keys($config['instances']));
         $container->setParameter('exponential_multi_kernel.routes', $config['routes']);
         $container->setParameter('exponential_multi_kernel.gates', $config['gates']);
