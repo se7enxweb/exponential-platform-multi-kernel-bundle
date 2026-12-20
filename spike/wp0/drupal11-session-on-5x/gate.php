@@ -6,7 +6,7 @@
  *
  * Run from the Drupal project root (composer project with drupal/core 11 + se7enxweb/synergy 7.4 +
  * the bundle autoloadable), under a web SAPI: Drupal never starts a session on the command line.
- *   MKB_GATE_MODE=switch MKB_BUNDLE=<bundle dir> REDIRECT_STATUS=1 SCRIPT_FILENAME=$PWD/gate.php php-cgi
+ *   MKB_GATE_MODE=switch MKB_PROJECT=<drupal project> MKB_BUNDLE=<bundle dir> REDIRECT_STATUS=1 SCRIPT_FILENAME=$PWD/gate.php php-cgi
  *   naive   Drupal runs while the platform session is open (what happens without isolation)
  *   switch  the bundle's NativeSessionSwitch closes and reopens the platform session around Drupal
  */
@@ -22,7 +22,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\Handler\NativeFileSessionHa
 
 header('Content-Type: text/plain');
 $mode = getenv('MKB_GATE_MODE') ?: 'switch';
-$autoloader = require getcwd() . '/vendor/autoload.php';
+$project = getenv('MKB_PROJECT') ?: getcwd(); // php-cgi changes into the script's directory
+$autoloader = require $project . '/vendor/autoload.php';
 $autoloader->addPsr4('Exponential\\MultiKernel\\', rtrim((string) getenv('MKB_BUNDLE'), '/') . '/src/');
 printf("SAPI %s\n", PHP_SAPI);
 
@@ -45,7 +46,7 @@ $platformId = $platform->getId();
 $check('platform session open (Synergy ' . Symfony\Component\HttpKernel\Kernel::VERSION . ')', \PHP_SESSION_ACTIVE === session_status(), $platformId);
 $before = GlobalState::capture();
 
-$web = getcwd() . '/web';
+$web = $project . '/web';
 $guard = new StateGuard($web);
 $switch = new NativeSessionSwitch(static function () use ($storage): void {
     $storage->setSaveHandler($storage->getSaveHandler());
