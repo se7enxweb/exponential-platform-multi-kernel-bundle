@@ -45,7 +45,7 @@ final class CommandsTest extends TestCase
             new KernelAddCommand($this->config, $plans, $checker, '6.x'),
             new KernelDoctorCommand($this->config, $checker, '6.x', $this->dir),
         ] as $command) {
-            $this->app->addCommand($command);
+            $this->app->add($command);
         }
     }
 
@@ -114,7 +114,7 @@ final class CommandsTest extends TestCase
         $app = new Application();
         $app->setAutoExit(false);
         $app->getDefinition()->addOption(new \Symfony\Component\Console\Input\InputOption('siteaccess', null, \Symfony\Component\Console\Input\InputOption::VALUE_REQUIRED));
-        $app->addCommand(new RouteMatchCommand($this->config));
+        $app->add(new RouteMatchCommand($this->config));
         $this->seed();
         $tester = new CommandTester($app->find('exponential:kernel:route:match'));
         $tester->execute(['url' => '/blog/x', '--siteaccess' => 'eng', '--format' => 'json']);
@@ -126,7 +126,7 @@ final class CommandsTest extends TestCase
         $app = new Application();
         $app->setAutoExit(false);
         $command = new RouteMatchCommand($this->config);
-        $app->addCommand($command);
+        $app->add($command);
         $command->mergeApplicationDefinition();
         // What the platform's console listener does when a command starts.
         $app->getDefinition()->addOption(new \Symfony\Component\Console\Input\InputOption('siteaccess', null, \Symfony\Component\Console\Input\InputOption::VALUE_OPTIONAL));

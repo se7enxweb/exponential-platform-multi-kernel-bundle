@@ -15,6 +15,12 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 final class RouteRemoveCommand extends Command
 {
+    /** @var string */
+    protected static $defaultName = 'exponential:kernel:route:remove';
+
+    /** @var string */
+    protected static $defaultDescription = 'Removes a route from the multi-kernel route table';
+
     /**
      * @readonly
      */

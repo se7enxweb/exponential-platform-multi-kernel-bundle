@@ -17,22 +17,19 @@ namespace Exponential\MultiKernel\Scanner;
  */
 final class SymbolExtractor
 {
-    /**
-     * @var mixed[]
-     */
     private const GUARDS = ['function_exists', 'class_exists', 'interface_exists', 'trait_exists', 'enum_exists', 'defined'];
 
     /** @return list<Symbol> */
     public function extract(string $code, string $file = '-'): array
     {
         try {
-            $tokens = token_get_all($code, TOKEN_PARSE);
-        } catch (\Throwable $exception) {
-            $tokens = token_get_all($code);
+            $tokens = Token::tokenize($code, TOKEN_PARSE);
+        } catch (\Throwable $e) {
+            $tokens = Token::tokenize($code);
         }
         $tokens = array_values(array_filter(
             $tokens,
-            static fn (\PhpToken $t): bool => !$t->is([T_WHITESPACE, T_COMMENT, T_DOC_COMMENT, T_INLINE_HTML, T_OPEN_TAG, T_CLOSE_TAG]),
+            static fn (Token $t): bool => !$t->is([T_WHITESPACE, T_COMMENT, T_DOC_COMMENT, T_INLINE_HTML, T_OPEN_TAG, T_CLOSE_TAG]),
         ));
 
         $symbols = [];
@@ -50,18 +47,18 @@ final class SymbolExtractor
 
             // `use function a\b;` and `use const A;` import names, they declare nothing.
             if ($t->is(T_USE) && isset($tokens[$i + 1]) && $tokens[$i + 1]->is([T_FUNCTION, T_CONST])) {
-                while ($i < $count && ';' !== (is_array($tokens[$i]) ? $tokens[$i][1] : $tokens[$i])) {
+                while ($i < $count && ';' !== $tokens[$i]->text) {
                     ++$i;
                 }
                 continue;
             }
 
             if ($t->is(T_NAMESPACE) && isset($tokens[$i + 1]) && $tokens[$i + 1]->is([T_STRING, T_NAME_QUALIFIED])) {
-                $namespace = is_array($tokens[$i + 1]) ? $tokens[$i + 1][1] : $tokens[$i + 1];
+                $namespace = $tokens[$i + 1]->text;
                 ++$i;
                 continue;
             }
-            if ($t->is(T_NAMESPACE) && isset($tokens[$i + 1]) && '{' === (is_array($tokens[$i + 1]) ? $tokens[$i + 1][1] : $tokens[$i + 1])) {
+            if ($t->is(T_NAMESPACE) && isset($tokens[$i + 1]) && '{' === $tokens[$i + 1]->text) {
                 $namespace = '';
                 continue;
             }
@@ -69,7 +66,7 @@ final class SymbolExtractor
             if ($t->is(T_IF) || $t->is(T_ELSEIF)) {
                 [$isGuard, $end] = $this->readCondition($tokens, $i + 1);
                 $i = $end;
-                $next = (is_array($tokens[$i + 1]) ? $tokens[$i + 1][1] : $tokens[$i + 1]) ?? '';
+                $next = $tokens[$i + 1]->text ?? '';
                 if ('{' === $next) {
                     $pendingOpener = $isGuard ? 'guard' : 'block';
                 } elseif (':' === $next) {
@@ -100,7 +97,7 @@ final class SymbolExtractor
                 $nameToken = $tokens[$i + 1] ?? null;
                 if (null !== $nameToken && $nameToken->is(T_STRING)) {
                     if (!$inClass) {
-                        $symbols[] = new Symbol(Symbol::CLASS_LIKE, self::qualify($namespace, is_array($nameToken) ? $nameToken[1] : $nameToken), $file, $t->line, $guarded);
+                        $symbols[] = new Symbol(Symbol::CLASS_LIKE, self::qualify($namespace, $nameToken->text), $file, $t->line, $guarded);
                     }
                 }
                 $guardNext = false;
@@ -110,11 +107,11 @@ final class SymbolExtractor
 
             if ($t->is(T_FUNCTION) && !$inClass) {
                 $j = $i + 1;
-                if (isset($tokens[$j]) && '&' === (is_array($tokens[$j]) ? $tokens[$j][1] : $tokens[$j])) {
+                if (isset($tokens[$j]) && '&' === $tokens[$j]->text) {
                     ++$j;
                 }
-                if (isset($tokens[$j]) && $tokens[$j]->is(T_STRING) && isset($tokens[$j + 1]) && '(' === (is_array($tokens[$j + 1]) ? $tokens[$j + 1][1] : $tokens[$j + 1])) {
-                    $symbols[] = new Symbol(Symbol::FUNCTION, self::qualify($namespace, is_array($tokens[$j]) ? $tokens[$j][1] : $tokens[$j]), $file, $t->line, $guarded);
+                if (isset($tokens[$j]) && $tokens[$j]->is(T_STRING) && isset($tokens[$j + 1]) && '(' === $tokens[$j + 1]->text) {
+                    $symbols[] = new Symbol(Symbol::FUNCTION, self::qualify($namespace, $tokens[$j]->text), $file, $t->line, $guarded);
                 }
                 $guardNext = false;
                 $pendingOpener = 'block';
@@ -124,31 +121,31 @@ final class SymbolExtractor
             if ($t->is(T_CONST) && !$inClass) {
                 $nameToken = $tokens[$i + 1] ?? null;
                 if (null !== $nameToken && $nameToken->is(T_STRING)) {
-                    $symbols[] = new Symbol(Symbol::CONSTANT, self::qualify($namespace, is_array($nameToken) ? $nameToken[1] : $nameToken), $file, $t->line, $guarded);
+                    $symbols[] = new Symbol(Symbol::CONSTANT, self::qualify($namespace, $nameToken->text), $file, $t->line, $guarded);
                 }
                 continue;
             }
 
-            if ($t->is([T_STRING, T_NAME_FULLY_QUALIFIED]) && 'define' === strtolower(ltrim(is_array($t) ? $t[1] : $t, '\\')) && isset($tokens[$i + 1], $tokens[$i + 2])
-                && '(' === (is_array($tokens[$i + 1]) ? $tokens[$i + 1][1] : $tokens[$i + 1]) && $tokens[$i + 2]->is(T_CONSTANT_ENCAPSED_STRING)) {
+            if ($t->is([T_STRING, T_NAME_FULLY_QUALIFIED]) && 'define' === strtolower(ltrim($t->text, '\\')) && isset($tokens[$i + 1], $tokens[$i + 2])
+                && '(' === $tokens[$i + 1]->text && $tokens[$i + 2]->is(T_CONSTANT_ENCAPSED_STRING)) {
                 $prev = $tokens[$i - 1] ?? null;
                 if (null === $prev || !$prev->is([T_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION, T_NULLSAFE_OBJECT_OPERATOR])) {
-                    $name = ltrim((string) substr(is_array($tokens[$i + 2]) ? $tokens[$i + 2][1] : $tokens[$i + 2], 1, -1), '\\');
+                    $name = ltrim(substr($tokens[$i + 2]->text, 1, -1), '\\');
                     $symbols[] = new Symbol(Symbol::CONSTANT, $name, $file, $t->line, $guarded || $this->defineIsGuarded($tokens, $i));
                 }
                 continue;
             }
 
-            if ('{' === (is_array($t) ? $t[1] : $t) || $t->is(T_CURLY_OPEN) || $t->is(T_DOLLAR_OPEN_CURLY_BRACES)) {
-                $braceStack[] = '{' === (is_array($t) ? $t[1] : $t) ? ($pendingOpener ?? 'block') : 'block';
+            if ('{' === $t->text || $t->is(T_CURLY_OPEN) || $t->is(T_DOLLAR_OPEN_CURLY_BRACES)) {
+                $braceStack[] = '{' === $t->text ? ($pendingOpener ?? 'block') : 'block';
                 $pendingOpener = null;
                 continue;
             }
-            if ('}' === (is_array($t) ? $t[1] : $t)) {
+            if ('}' === $t->text) {
                 array_pop($braceStack);
                 continue;
             }
-            if (';' === (is_array($t) ? $t[1] : $t)) {
+            if (';' === $t->text) {
                 $pendingOpener = null;
                 $guardNext = false;
             }
@@ -160,7 +157,7 @@ final class SymbolExtractor
     /**
      * Reads a parenthesized condition starting at $start.
      *
-     * @param list<\PhpToken> $tokens
+     * @param list<Token> $tokens
      *
      * @return array{bool, int} whether it calls a guard function, and the index of the closing ")"
      */
@@ -170,7 +167,7 @@ final class SymbolExtractor
         $isGuard = false;
         $count = \count($tokens);
         for ($j = $start; $j < $count; ++$j) {
-            $text = is_array($tokens[$j]) ? $tokens[$j][1] : $tokens[$j];
+            $text = $tokens[$j]->text;
             if ('(' === $text) {
                 ++$depth;
             } elseif (')' === $text) {
@@ -189,12 +186,12 @@ final class SymbolExtractor
     /**
      * `defined('X') || define('X', 1);` and `if (!defined('X')) define(...);` without braces.
      *
-     * @param list<\PhpToken> $tokens
+     * @param list<Token> $tokens
      */
     private function defineIsGuarded(array $tokens, int $i): bool
     {
         for ($j = $i - 1; $j >= 0 && $j >= $i - 12; --$j) {
-            $text = is_array($tokens[$j]) ? $tokens[$j][1] : $tokens[$j];
+            $text = $tokens[$j]->text;
             if (';' === $text || '{' === $text || '}' === $text) {
                 return false;
             }

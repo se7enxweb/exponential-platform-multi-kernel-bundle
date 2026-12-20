@@ -17,6 +17,12 @@ use Symfony\Component\Console\Question\Question;
 
 final class RouteAddCommand extends Command
 {
+    /** @var string */
+    protected static $defaultName = 'exponential:kernel:route:add';
+
+    /** @var string */
+    protected static $defaultDescription = 'Adds a route to the multi-kernel route table';
+
     /**
      * @readonly
      */

@@ -12,7 +12,7 @@ namespace Exponential\MultiKernel\Kernel;
 interface KernelFactoryInterface
 {
     /** @param array<string, mixed> $config the normalized `instances.<name>` entry */
-    public function supports(string $kernelType, KernelMode $mode, array $config): bool;
+    public function supports(string $kernelType, string $mode, array $config): bool;
 
     /** @param array<string, mixed> $config */
     public function create(string $name, array $config): ForeignKernelInterface;

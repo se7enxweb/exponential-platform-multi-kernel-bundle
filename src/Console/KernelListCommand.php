@@ -14,6 +14,12 @@ use Symfony\Component\Yaml\Yaml;
 
 final class KernelListCommand extends Command
 {
+    /** @var string */
+    protected static $defaultName = 'exponential:kernel:list';
+
+    /** @var string */
+    protected static $defaultDescription = 'Lists the kernel instances of this site';
+
     /**
      * @readonly
      */

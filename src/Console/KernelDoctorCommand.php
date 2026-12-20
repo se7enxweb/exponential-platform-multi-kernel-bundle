@@ -21,6 +21,12 @@ use Symfony\Component\Console\Output\OutputInterface;
 /** Report only: it never changes anything, and prints the command that would fix each item. */
 final class KernelDoctorCommand extends Command
 {
+    /** @var string */
+    protected static $defaultName = 'exponential:kernel:doctor';
+
+    /** @var string */
+    protected static $defaultDescription = 'Checks the multi-kernel setup and prints how to fix each finding';
+
     /**
      * @readonly
      */
@@ -90,12 +96,12 @@ final class KernelDoctorCommand extends Command
                 $report('error', sprintf('Instance "%s": %s', $name, $e->getMessage()));
                 continue;
             }
-            if ($decision->mode->value !== ($i['mode'] ?? null) && 'forced' !== ($i['mode_reason'] ?? null)) {
+            if ($decision->mode !== ($i['mode'] ?? null) && 'forced' !== ($i['mode_reason'] ?? null)) {
                 $report('warning', sprintf(
                     'Instance "%s" runs %s, but %s would be chosen now (%s). Fix: exponential:kernel:add %s --name=%s --reconfigure',
                     $name,
                     $i['mode'] ?? '?',
-                    $decision->mode->value,
+                    $decision->mode,
                     $decision->detail,
                     $i['kernel'],
                     $name,

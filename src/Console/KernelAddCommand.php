@@ -34,6 +34,12 @@ use Symfony\Component\Console\Question\ConfirmationQuestion;
  */
 final class KernelAddCommand extends Command
 {
+    /** @var string */
+    protected static $defaultName = 'exponential:kernel:add';
+
+    /** @var string */
+    protected static $defaultDescription = 'Adds a foreign kernel instance (in-process where it fits, proxied otherwise)';
+
     /**
      * @readonly
      */
@@ -139,7 +145,7 @@ final class KernelAddCommand extends Command
         }
         $secondInstance = false;
         foreach ($instances as $i) {
-            if (($i['kernel'] ?? null) === $kernel && ($i['mode'] ?? null) === KernelMode::InProcess->value) {
+            if (($i['kernel'] ?? null) === $kernel && ($i['mode'] ?? null) === KernelMode::InProcess) {
                 $secondInstance = true;
             }
         }
@@ -162,7 +168,7 @@ final class KernelAddCommand extends Command
         $instance = [
             'kernel' => $kernel,
             'version' => $version,
-            'mode' => $decision->mode->value,
+            'mode' => $decision->mode,
             'mode_reason' => $decision->reason,
         ];
         if (null !== $input->getOption('root')) {
@@ -328,7 +334,7 @@ final class KernelAddCommand extends Command
             $output->writeln(sprintf('  %d. %-9s %s', $i + 1, $step->name, $step->summary));
         }
         $planSteps = array_map(static fn (AddStep $s): array => ['step' => $s->name, 'summary' => $s->summary] + $s->plan, $steps);
-        array_unshift($planSteps, ['step' => 'preflight', 'line' => $this->line, 'kernel' => $kernel, 'version' => $version, 'mode' => $decision->mode->value, 'reason' => $decision->label()]);
+        array_unshift($planSteps, ['step' => 'preflight', 'line' => $this->line, 'kernel' => $kernel, 'version' => $version, 'mode' => $decision->mode, 'reason' => $decision->label()]);
 
         if ($input->getOption('dry-run')) {
             $output->writeln('Dry run: nothing was changed.');

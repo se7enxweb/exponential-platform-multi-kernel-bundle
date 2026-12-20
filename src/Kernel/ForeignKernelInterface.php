@@ -21,7 +21,7 @@ interface ForeignKernelInterface
     /** The kernel type (wordpress, laravel, drupal, symfony-app, legacy, exponential, generic, ...). */
     public function getKernelType(): string;
 
-    public function getMode(): KernelMode;
+    public function getMode(): string;
 
     /**
      * Runs $callback inside the foreign environment (cwd, globals, handlers, locale, timezone) and

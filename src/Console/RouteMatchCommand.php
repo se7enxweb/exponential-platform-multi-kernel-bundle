@@ -17,6 +17,12 @@ use Symfony\Component\Yaml\Yaml;
 
 final class RouteMatchCommand extends Command
 {
+    /** @var string */
+    protected static $defaultName = 'exponential:kernel:route:match';
+
+    /** @var string */
+    protected static $defaultDescription = 'Shows which route and upstream would serve a URL (no side effects)';
+
     /**
      * @readonly
      */

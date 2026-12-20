@@ -33,7 +33,7 @@ final class ProxyKernelFactory implements KernelFactoryInterface
         $this->identity = $identity;
     }
 
-    public function supports(string $kernelType, KernelMode $mode, array $config): bool
+    public function supports(string $kernelType, string $mode, array $config): bool
     {
         return KernelMode::Proxy === $mode;
     }

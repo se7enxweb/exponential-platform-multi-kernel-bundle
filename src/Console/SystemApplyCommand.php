@@ -23,6 +23,12 @@ use Symfony\Component\Console\Question\ConfirmationQuestion;
  */
 final class SystemApplyCommand extends Command
 {
+    /** @var string */
+    protected static $defaultName = 'exponential:kernel:system:apply';
+
+    /** @var string */
+    protected static $defaultDescription = 'Installs an instance\'s generated PHP-FPM pool, tests the master config and reloads it';
+
     /**
      * @readonly
      */

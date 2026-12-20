@@ -15,6 +15,12 @@ use Symfony\Component\Yaml\Yaml;
 
 final class RouteListCommand extends Command
 {
+    /** @var string */
+    protected static $defaultName = 'exponential:kernel:route:list';
+
+    /** @var string */
+    protected static $defaultDescription = 'Lists the multi-kernel routes in match order';
+
     /**
      * @readonly
      */

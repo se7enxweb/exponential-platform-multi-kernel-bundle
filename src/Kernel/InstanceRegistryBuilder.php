@@ -67,7 +67,7 @@ final class InstanceRegistryBuilder
             'No factory can build instance "%s" (%s, %s). Is the %s bridge installed?',
             $name,
             $config['kernel'],
-            $mode->value,
+            $mode,
             $config['kernel'],
         ));
     }

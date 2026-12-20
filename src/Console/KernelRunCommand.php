@@ -26,6 +26,12 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 final class KernelRunCommand extends Command
 {
+    /** @var string */
+    protected static $defaultName = 'exponential:kernel:run';
+
+    /** @var string */
+    protected static $defaultDescription = 'Runs the instance\'s own command line (wp-cli, artisan, drush) with its environment';
+
     /**
      * @readonly
      */

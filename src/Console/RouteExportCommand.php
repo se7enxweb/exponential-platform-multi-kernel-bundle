@@ -25,6 +25,12 @@ use Symfony\Component\Filesystem\Filesystem;
  */
 final class RouteExportCommand extends Command
 {
+    /** @var string */
+    protected static $defaultName = 'exponential:kernel:route:export';
+
+    /** @var string */
+    protected static $defaultDescription = 'Generates Apache, nginx, Caddy or Velocity configuration for edge routes';
+
     /**
      * @readonly
      */

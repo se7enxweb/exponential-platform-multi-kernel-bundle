@@ -12,7 +12,7 @@ final class ModeDecision
     /**
      * @readonly
      */
-    public KernelMode $mode;
+    public string $mode;
     /**
      * @readonly
      */
@@ -96,6 +96,6 @@ final class ModeDecision
 
     public function label(): string
     {
-        return sprintf('%s (%s: %s)', $this->mode->value, $this->reason, $this->detail);
+        return sprintf('%s (%s: %s)', $this->mode, $this->reason, $this->detail);
     }
 }

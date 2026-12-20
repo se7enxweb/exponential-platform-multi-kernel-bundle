@@ -22,7 +22,7 @@ final class Configuration implements ConfigurationInterface
 
         $root
             ->children()
-                ->scalarNode('line')->defaultValue('5.x')->info('The platform line this install runs (2.5, 3.3, 4.6, 5.x, 6.x).')->end()
+                ->scalarNode('line')->defaultValue('4.6')->info('The platform line this install runs (2.5, 3.3, 4.6, 5.x, 6.x).')->end()
                 ->arrayNode('gates')
                     ->info('WP0 gate results: true passed, false failed; a missing gate is not proven yet.')
                     ->useAttributeAsKey('name')

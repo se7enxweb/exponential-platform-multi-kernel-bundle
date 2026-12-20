@@ -111,7 +111,7 @@ final class ProxyKernel implements ForeignKernelInterface
         return $this->kernelType;
     }
 
-    public function getMode(): KernelMode
+    public function getMode(): string
     {
         return KernelMode::Proxy;
     }
