@@ -98,6 +98,21 @@ never load in a web request; the list per kernel is `Scanner\NonWebFiles::PATTER
 Exit codes: 0 OK, 1 error, 2 refused (nothing changed), 3 rolled back, 4 rollback incomplete,
 5 warnings.
 
+## Gates (default off)
+
+A cell marked IP\* in the compatibility matrix runs in-process only once its WP0 gate is set as
+passed; until then `kernel:add` proxies it. All gates are off by default (owner decision pending).
+These have passed WP0 (`docs/wp0/README.md`) and can be switched on per site:
+
+```yaml
+exponential_multi_kernel:
+    gates:
+        laravel-shared-deps: true   # Laravel 11-13 on 5.x, Laravel 13 on 6.x
+        symfony-app-bundles: true   # Symfony 7 apps on 5.x, Symfony 8 apps on 6.x
+        drupal-session: true        # Drupal 11 on 5.x, always inside the session switch
+        # joomla-global-state stays off: Joomla is proxy only
+```
+
 ## Tests
 
 ```bash
