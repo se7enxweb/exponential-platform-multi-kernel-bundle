@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Exponential\MultiKernel\Profile;
 
+use Exponential\MultiKernel\Conformance\ConformanceRunner;
+
 /**
  * One upstream kind, as its profile package describes it (decision 54): supported versions and
  * their lifecycle, how to reach it, and the conformance probes. PHP 7.4 syntax: every branch.
@@ -76,6 +78,14 @@ final class Profile
         }
 
         return $out;
+    }
+
+    /** The path that must stay the upstream's 404 (MKB-R32). */
+    public function missingPath(): string
+    {
+        $path = (string) ($this->data['conformance']['missing_path'] ?? '');
+
+        return '' !== $path ? $path : ConformanceRunner::MISSING_PATH;
     }
 
     public function p95(): ?int

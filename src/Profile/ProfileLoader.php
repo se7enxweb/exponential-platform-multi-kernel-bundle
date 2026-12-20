@@ -94,6 +94,9 @@ final class ProfileLoader
                 }
             }
         }
+        if (isset($d['conformance']['missing_path']) && 0 !== strpos((string) $d['conformance']['missing_path'], '/')) {
+            $e[] = 'conformance.missing_path must start with /';
+        }
         if (isset($d['last_conformance']['result']) && !\in_array($d['last_conformance']['result'], ['pass', 'fail'], true)) {
             $e[] = 'last_conformance.result must be pass or fail';
         }
