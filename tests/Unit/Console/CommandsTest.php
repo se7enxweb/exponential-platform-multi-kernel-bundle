@@ -121,6 +121,18 @@ final class CommandsTest extends TestCase
         self::assertSame('eng', json_decode($tester->getDisplay(), true)['request']['siteaccess']);
     }
 
+    public function testGlobalSiteaccessOptionAddedAfterTheCommand(): void
+    {
+        $app = new Application();
+        $app->setAutoExit(false);
+        $app->addCommand(new RouteMatchCommand($this->config));
+        $app->getDefinition()->addOption(new \Symfony\Component\Console\Input\InputOption('siteaccess', null, \Symfony\Component\Console\Input\InputOption::VALUE_REQUIRED));
+        $this->seed();
+        $tester = new CommandTester($app->find('exponential:kernel:route:match'));
+        $tester->execute(['url' => '/blog/x', '--siteaccess' => 'admin', '--format' => 'json']);
+        self::assertSame('admin', json_decode($tester->getDisplay(), true)['request']['siteaccess']);
+    }
+
     public function testRouteMatchJson(): void
     {
         $this->seed();

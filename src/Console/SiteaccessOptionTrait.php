@@ -23,6 +23,24 @@ trait SiteaccessOptionTrait
         }
     }
 
+    /**
+     * The platform adds its global --siteaccess when a command starts, after setApplication(); drop
+     * ours then, before the definitions are merged.
+     */
+    public function mergeApplicationDefinition(bool $mergeArgs = true): void
+    {
+        $application = $this->getApplication();
+        $definition = $this->getDefinition();
+        if (null !== $application && $application->getDefinition()->hasOption('siteaccess') && $definition->hasOption('siteaccess')
+            && $definition->getOption('siteaccess') !== $application->getDefinition()->getOption('siteaccess')) {
+            $definition->setOptions(array_values(array_filter(
+                $definition->getOptions(),
+                static fn (InputOption $o): bool => 'siteaccess' !== $o->getName(),
+            )));
+        }
+        parent::mergeApplicationDefinition($mergeArgs);
+    }
+
     protected function siteaccessIsArray(): bool
     {
         return false;
