@@ -21,7 +21,7 @@
         "fastcgi"
     ],
     "require": {
-        "php": ">=7.4",
+        "php": ">=8.0",
         "ext-json": "*",
         "psr/container": "^1.1 || ^2.0",
         "psr/log": "^1.1 || ^2.0 || ^3.0",
@@ -64,7 +64,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-4.x": "4.0.x-dev"
+            "dev-3.x": "3.0.x-dev"
         }
     },
     "scripts": {

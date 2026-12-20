@@ -10,15 +10,14 @@ installs and any HTTP application next to it:
   with the platform still the front door: routing, trusted headers, the signed identity, cookie
   isolation, cache tags and contained failures.
 
-> **Status: private, in development.** Not on Packagist and not released. This is branch `4.x`:
-> Exponential Platform DXP 4.6 (Synergy 5.4, PHP 7.4 to 8.5). It is made from `5.x` with
-> `tools/downgrade/rector.php` plus the Symfony 5.4 fixes listed in the CHANGELOG; branches `5.x`
-> and `6.x` carry the same features.
+> **Status: private, in development.** Not on Packagist and not released. This is branch `3.x`:
+> Exponential Platform DXP 3.3 (Synergy 5.4, PHP 8.0+). Same code as `4.x` (DXP 4.6), which is
+> made from `5.x` with `tools/downgrade/rector.php`; only the constraints and the default line differ.
 
 No platform release requires this bundle or any foreign kernel. A site opts in on the console:
 
 ```bash
-composer require se7enxweb/exponential-platform-multi-kernel-bundle:^4.0
+composer require se7enxweb/exponential-platform-multi-kernel-bundle:^3.0
 bin/console exponential:kernel:add wordpress --path=/blog --dry-run
 ```
 
