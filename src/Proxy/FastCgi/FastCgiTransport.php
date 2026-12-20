@@ -13,12 +13,37 @@ use Exponential\MultiKernel\Proxy\TransportInterface;
  */
 final class FastCgiTransport implements TransportInterface
 {
+    /**
+     * @param array<string, string> $scripts more front controllers by path prefix, for kernels with
+     *                                       several (Joomla: "/administrator" => "administrator/index.php");
+     *                                       relative paths are under the document root
+     */
     public function __construct(
         private readonly Client $client,
         private readonly string $scriptFilename,
         private readonly string $documentRoot,
         private readonly string $scriptName = '/index.php',
+        private readonly array $scripts = [],
     ) {
+    }
+
+    /** @return array{string, string} script filename and script name for a request path */
+    public function scriptFor(string $path): array
+    {
+        $best = null;
+        foreach ($this->scripts as $prefix => $script) {
+            $prefix = '/' . trim($prefix, '/');
+            if (($path === $prefix || str_starts_with($path, $prefix . '/')) && (null === $best || \strlen($prefix) > \strlen($best))) {
+                $best = $prefix;
+            }
+        }
+        if (null === $best) {
+            return [$this->scriptFilename, $this->scriptName];
+        }
+        $script = $this->scripts[ltrim($best, '/')] ?? $this->scripts[$best];
+        $file = str_starts_with($script, '/') ? $script : rtrim($this->documentRoot, '/') . '/' . $script;
+
+        return [$file, '/' . ltrim(substr($file, \strlen(rtrim($this->documentRoot, '/'))), '/')];
     }
 
     public function send(string $method, string $path, string $query, array $headers, string $body, ProxyRequestInfo $info): array
@@ -35,6 +60,7 @@ final class FastCgiTransport implements TransportInterface
      */
     public function params(string $method, string $path, string $query, array $headers, ProxyRequestInfo $info): array
     {
+        [$scriptFilename, $scriptName] = $this->scriptFor($path);
         $params = [
             'GATEWAY_INTERFACE' => 'CGI/1.1',
             'SERVER_SOFTWARE' => 'Exponential-MKB',
@@ -48,10 +74,10 @@ final class FastCgiTransport implements TransportInterface
             'REQUEST_URI' => $path . ('' !== $query ? '?' . $query : ''),
             'QUERY_STRING' => $query,
             'DOCUMENT_ROOT' => $this->documentRoot,
-            'SCRIPT_FILENAME' => $this->scriptFilename,
-            'SCRIPT_NAME' => $this->scriptName,
-            'PHP_SELF' => $this->scriptName,
-            'DOCUMENT_URI' => $this->scriptName,
+            'SCRIPT_FILENAME' => $scriptFilename,
+            'SCRIPT_NAME' => $scriptName,
+            'PHP_SELF' => $scriptName,
+            'DOCUMENT_URI' => $scriptName,
             'HTTP_HOST' => $info->host . (self::isDefaultPort($info->scheme, $info->port) ? '' : ':' . $info->port),
         ];
         if ('https' === $info->scheme) {

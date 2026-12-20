@@ -51,6 +51,7 @@ final class ProxyKernelFactory implements KernelFactoryInterface
                 (string) $t['script_filename'],
                 (string) ($config['root'] ?? \dirname((string) $t['script_filename'])),
                 (string) ($t['script_name'] ?? '/index.php'),
+                array_map('strval', (array) ($t['scripts'] ?? [])),
             );
         }
 

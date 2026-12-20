@@ -105,6 +105,16 @@ final class FastCgiTest extends TestCase
         self::assertArrayNotHasKey('HTTP_X_EVIL', $echo['params'], 'underscore headers are dropped');
     }
 
+    public function testSeveralFrontControllers(): void
+    {
+        $t = new FastCgiTransport(new Client('unix://' . self::$socket), '/srv/joomla/index.php', '/srv/joomla', '/index.php', ['/administrator' => 'administrator/index.php', 'api' => '/srv/joomla/api/index.php']);
+        self::assertSame(['/srv/joomla/administrator/index.php', '/administrator/index.php'], $t->scriptFor('/administrator/index.php'));
+        self::assertSame(['/srv/joomla/api/index.php', '/api/index.php'], $t->scriptFor('/api/v1/content'));
+        self::assertSame(['/srv/joomla/index.php', '/index.php'], $t->scriptFor('/administratorx'));
+        $echo = json_decode($t->send('GET', '/administrator/', '', [], '', new ProxyRequestInfo('http', 'j.local', 80, '127.0.0.1'))['body'], true);
+        self::assertSame('/srv/joomla/administrator/index.php', $echo['params']['SCRIPT_FILENAME']);
+    }
+
     public function testStatusFromUpstream(): void
     {
         $r = (new Client('unix://' . self::$socket))->request(['REQUEST_URI' => '/missing']);
