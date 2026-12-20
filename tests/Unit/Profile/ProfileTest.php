@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exponential\MultiKernel\Tests\Unit\Profile;
+
+use Exponential\MultiKernel\Conformance\ConformanceRunner;
+use Exponential\MultiKernel\Identity\AssertionSigner;
+use Exponential\MultiKernel\Identity\KeyRing;
+use Exponential\MultiKernel\Profile\InvalidProfileException;
+use Exponential\MultiKernel\Profile\ProfileLoader;
+use Exponential\MultiKernel\Proxy\CircuitBreaker;
+use Exponential\MultiKernel\Proxy\Header\ForwardedHeaders;
+use Exponential\MultiKernel\Proxy\ProxyKernel;
+use Exponential\MultiKernel\Proxy\ProxyRequestInfo;
+use Exponential\MultiKernel\Proxy\ResponseMapper;
+use Exponential\MultiKernel\Proxy\TransportInterface;
+use Exponential\MultiKernel\Proxy\UpstreamException;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
+
+final class ProfileTest extends TestCase
+{
+    private const FIXTURE = __DIR__ . '/../../Fixtures/profile/profile.yaml';
+
+    public function testLoadAndLifecycle(): void
+    {
+        $p = (new ProfileLoader())->load(self::FIXTURE);
+        self::assertSame('wordpress', $p->kernel());
+        self::assertSame('supported', $p->lifecycle('6.9.12'));
+        self::assertSame('supported', $p->lifecycle('^6.0'));
+        self::assertSame('removed', $p->lifecycle('5'));
+        self::assertSame('unknown', $p->lifecycle('7.0'));
+        self::assertCount(2, $p->probes());
+        self::assertSame(500, $p->p95());
+        self::assertSame('pass', $p->lastConformance()['result']);
+    }
+
+    public function testTheSchemaFileAndTheValidatorAgree(): void
+    {
+        $schema = json_decode((string) file_get_contents(__DIR__ . '/../../../src/Resources/profile/profile.schema.json'), true);
+        $validatorKeys = ['schema', 'name', 'kernel', 'description', 'upstream', 'versions', 'transport', 'identity', 'companion', 'cookies', 'cache_tag_header', 'asset_prefixes', 'conformance', 'last_conformance'];
+        $schemaKeys = array_keys($schema['properties']);
+        sort($validatorKeys);
+        sort($schemaKeys);
+        self::assertSame($schemaKeys, $validatorKeys);
+    }
+
+    public function testInvalidProfiles(): void
+    {
+        self::assertContains('schema must be 1', ProfileLoader::validate(['schema' => 2]));
+        $errors = ProfileLoader::validate(['schema' => 1, 'name' => 'X', 'kernel' => 'x', 'versions' => ['6' => 'maybe'], 'transport' => ['type' => 'ftp'], 'conformance' => ['probes' => [['name' => 'a', 'path' => 'nope', 'expect' => []]]], 'colour' => 'red']);
+        foreach (['unknown key "colour"', 'name must be a lower-case name', 'versions.6 must be supported, deprecated or removed', 'transport.type must be fastcgi or http', 'conformance.probes.0 needs name, a path starting with / and expect'] as $message) {
+            self::assertContains($message, $errors);
+        }
+        $this->expectException(InvalidProfileException::class);
+        (new ProfileLoader())->load(__DIR__ . '/nope.yaml');
+    }
+
+    public function testInstalledProfilePackages(): void
+    {
+        $dir = sys_get_temp_dir() . '/mkb-prof-' . bin2hex(random_bytes(4));
+        $fs = new Filesystem();
+        $fs->copy(self::FIXTURE, $dir . '/vendor/se7enxweb/exponential-platform-multi-kernel-profile-wordpress/profile.yaml');
+        $fs->dumpFile($dir . '/vendor/composer/installed.json', (string) json_encode(['packages' => [
+            ['name' => 'se7enxweb/exponential-platform-multi-kernel-profile-wordpress', 'type' => 'exponential-mkb-profile'],
+            ['name' => 'some/library', 'type' => 'library'],
+        ]]));
+        self::assertSame(['wordpress'], array_keys((new ProfileLoader())->installed($dir)));
+        $fs->remove($dir);
+    }
+
+    private static function kernel(callable $answer): ProxyKernel
+    {
+        $transport = new class ($answer) implements TransportInterface {
+            /** @var callable */
+            private $answer;
+
+            public function __construct(callable $answer)
+            {
+                $this->answer = $answer;
+            }
+
+            public function send(string $method, string $path, string $query, array $headers, string $body, ProxyRequestInfo $info): array
+            {
+                return ($this->answer)($path);
+            }
+        };
+
+        return new ProxyKernel('blog', 'wordpress', $transport, new ForwardedHeaders(), new ResponseMapper('blog', 'https://www.example.com/blog', ['http://wp.internal']), new CircuitBreaker(), new AssertionSigner(new KeyRing(['k' => str_repeat('k', 32)])));
+    }
+
+    public function testConformancePassesForAWellBehavedUpstream(): void
+    {
+        $kernel = self::kernel(static function (string $path): array {
+            if ('/blog/' === $path) {
+                return ['status' => 200, 'headers' => ['set-cookie' => ['wp=1; path=/']], 'body' => '<html>blog</html>'];
+            }
+            if ('/blog/feed/' === $path) {
+                return ['status' => 301, 'headers' => ['location' => ['http://wp.internal/feed']], 'body' => ''];
+            }
+
+            return ['status' => 404, 'headers' => [], 'body' => 'not found'];
+        });
+        $report = (new ConformanceRunner())->run($kernel, (new ProfileLoader())->load(self::FIXTURE), 'https://www.example.com/blog', 5);
+        self::assertSame('pass', $report['result'], json_encode(array_filter($report['checks'], static function (array $c): bool {
+            return !$c['ok'];
+        })));
+        self::assertNotNull($report['p95_ms']);
+    }
+
+    public function testConformanceFailsOnFiveHundredsAndDownUpstreams(): void
+    {
+        $broken = self::kernel(static function (string $path): array {
+            return ['status' => '/blog/' === $path ? 200 : 500, 'headers' => [], 'body' => 'no html here'];
+        });
+        $report = (new ConformanceRunner())->run($broken, (new ProfileLoader())->load(self::FIXTURE), 'https://www.example.com/blog', 1);
+        $failed = array_column(array_filter($report['checks'], static function (array $c): bool {
+            return !$c['ok'];
+        }), 'check');
+        self::assertSame('fail', $report['result']);
+        self::assertContains('front page', $failed, 'body lacks <html');
+        self::assertContains('missing page stays a 404', $failed);
+
+        $down = self::kernel(static function (): array {
+            throw new UpstreamException('refused', UpstreamException::CONNECT);
+        });
+        $report = (new ConformanceRunner())->run($down, (new ProfileLoader())->load(self::FIXTURE), 'https://www.example.com/blog', 1);
+        self::assertStringStartsWith('upstream failed: connect', $report['checks'][0]['detail']);
+    }
+}
