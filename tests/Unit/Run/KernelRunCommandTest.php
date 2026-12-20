@@ -150,8 +150,8 @@ final class KernelRunCommandTest extends TestCase
         self::assertSame(PHP_BINARY, PhpBinary::find(null));
         self::assertSame(PHP_BINARY, PhpBinary::find(PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION));
         $root = sys_get_temp_dir() . '/mkb-php-' . bin2hex(random_bytes(3));
-        (new Filesystem())->dumpFile($root . '/opt/plesk/php/7.4/bin/php', '');
-        self::assertSame('/opt/plesk/php/7.4/bin/php', PhpBinary::find('7.4', $root));
+        (new Filesystem())->dumpFile($root . '/opt/plesk/php/5.6/bin/php', '');
+        self::assertSame('/opt/plesk/php/5.6/bin/php', PhpBinary::find('5.6', $root));
         (new Filesystem())->remove($root);
         $this->expectException(\RuntimeException::class);
         PhpBinary::find('5.1', $root);
