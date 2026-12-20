@@ -8,6 +8,7 @@ use Exponential\MultiKernel\Conformance\ConformanceRunner;
 use Exponential\MultiKernel\Kernel\InstanceRegistry;
 use Exponential\MultiKernel\Profile\InvalidProfileException;
 use Exponential\MultiKernel\Profile\ProfileLoader;
+use Exponential\MultiKernel\Proxy\ProxyKernel;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -87,7 +88,11 @@ final class KernelConformanceCommand extends Command
             return ExitCode::REFUSED;
         }
 
-        $report = (new ConformanceRunner())->run($this->registry->get($name), $profile, (string) ($instance['public_base_url'] ?? '/'), max(1, (int) $input->getOption('samples')));
+        // The file holds the unresolved value (%env(...)% placeholders); the
+        // running kernel holds the resolved one.
+        $kernel = $this->registry->get($name);
+        $publicBase = $kernel instanceof ProxyKernel ? $kernel->publicBaseUrl() : (string) ($instance['public_base_url'] ?? '');
+        $report = (new ConformanceRunner())->run($kernel, $profile, '' !== $publicBase ? $publicBase : '/', max(1, (int) $input->getOption('samples')));
         $report['upstream_version'] = (string) ($instance['version'] ?? '*');
         $report['date'] = gmdate('Y-m-d\TH:i:s\Z');
 

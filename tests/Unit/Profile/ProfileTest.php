@@ -36,6 +36,27 @@ final class ProfileTest extends TestCase
         self::assertCount(2, $p->probes());
         self::assertSame(500, $p->p95());
         self::assertSame('pass', $p->lastConformance()['result']);
+        self::assertSame(ConformanceRunner::MISSING_PATH, $p->missingPath());
+    }
+
+    public function testMissingPathCanBeNamedByTheProfile(): void
+    {
+        $p = (new ProfileLoader())->load(self::FIXTURE);
+        $data = $p->data();
+        $data['conformance']['missing_path'] = '/gone/';
+        self::assertSame([], ProfileLoader::validate($data));
+        $slashed = new \Exponential\MultiKernel\Profile\Profile($data, 'x');
+        self::assertSame('/gone/', $slashed->missingPath());
+        $seen = [];
+        $kernel = self::kernel(static function (string $path) use (&$seen): array {
+            $seen[] = $path;
+
+            return '/blog/gone/' === $path ? ['status' => 404, 'headers' => [], 'body' => ''] : ['status' => 200, 'headers' => [], 'body' => '<html>'];
+        });
+        (new ConformanceRunner())->run($kernel, $slashed, 'https://www.example.com/blog', 1);
+        self::assertContains('/blog/gone/', $seen);
+        $data['conformance']['missing_path'] = 'gone';
+        self::assertContains('conformance.missing_path must start with /', ProfileLoader::validate($data));
     }
 
     public function testTheSchemaFileAndTheValidatorAgree(): void

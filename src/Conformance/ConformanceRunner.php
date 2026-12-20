@@ -33,7 +33,7 @@ final class ConformanceRunner
         };
 
         $probes = $profile->probes();
-        $probes[] = ['name' => 'missing page stays a 404', 'method' => 'GET', 'path' => self::MISSING_PATH, 'expect' => ['status' => [404, 410]]];
+        $probes[] = ['name' => 'missing page stays a 404', 'method' => 'GET', 'path' => $profile->missingPath(), 'expect' => ['status' => [404, 410]]];
         foreach ($probes as $probe) {
             $response = $this->send($kernel, $probe['method'], $publicBase . $probe['path'], $error);
             if (null === $response) {
