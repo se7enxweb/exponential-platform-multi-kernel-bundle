@@ -40,3 +40,19 @@ Findings fixed on the way (Laravel bridge): a project created without its script
 no APP_KEY, and the companion was only copied, not registered; both are now steps. In this
 container the DXP project needed `memory_limit` above 128M for `cache:clear`, and a database
 driver for the platform's own router (not the bundle's).
+
+## Conformance against the same instance
+
+`exponential:kernel:conformance shop --profile-file=<profile-laravel>/profile.yaml --samples=20`
+through the system-installed pool: front page 200, `/up` 200, a missing page stays Laravel's 404,
+every response carries a correlation id and no hop-by-hop headers, Laravel's `XSRF-TOKEN` and
+session cookies are scoped to `/shop`, p95 31.8 ms (budget 500 ms). PASS. Report:
+`conformance-laravel.json`.
+
+## A failure found by doing it
+
+`systemctl reload php-fpm` returns before PHP-FPM has read its configuration again. A second pool
+file that appeared right after the config test (a hand-made `[someone-else]` pool without a user)
+made the reload fail after `--apply-system` had already reported success, and PHP-FPM stopped. The
+system step now waits until the service is active and the pool's socket exists (10 s), and undoes
+the install and reloads again otherwise.

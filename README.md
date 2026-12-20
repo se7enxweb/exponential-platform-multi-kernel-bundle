@@ -107,6 +107,19 @@ never load in a web request; the list per kernel is `Scanner\NonWebFiles::PATTER
 Exit codes: 0 OK, 1 error, 2 refused (nothing changed), 3 rolled back, 4 rollback incomplete,
 5 warnings.
 
+## Profiles and conformance
+
+Profile packages (`se7enxweb/exponential-platform-multi-kernel-profile-<name>`, Composer type
+`exponential-mkb-profile`, schema `src/Resources/profile/profile.schema.json`) describe an upstream:
+version lifecycle, transport, conformance probes. `kernel:doctor` reads the installed ones (deprecated
+or removed versions, the last weekly conformance result); `exponential:kernel:conformance <name>`
+runs the probes through the platform's own proxy path, plus the bridge's rules (correlation id, no
+hop-by-hop headers, cookie scope, no internal redirects, a missing page stays a 404, p95 budget).
+Profiles so far: wordpress, laravel, drupal, joomla, generic (branch `1.x`).
+
+`kernel:doctor` also checks the pool PHP of proxied instances and compares Composer advisory
+ignores with the documented fork-evidence list (`src/Resources/advisories/fork-evidence.json`).
+
 ## Gates (default off)
 
 A cell marked IP\* in the compatibility matrix runs in-process only once its WP0 gate is set as

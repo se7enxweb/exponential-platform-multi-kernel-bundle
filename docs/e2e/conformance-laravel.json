@@ -1,0 +1,70 @@
+{
+    "result": "pass",
+    "profile": "laravel",
+    "instance": "shop",
+    "checks": [
+        {
+            "check": "front page",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "front page: correlation id",
+            "ok": true,
+            "detail": "5efd616304afc8d9247c9a10dd6a6502"
+        },
+        {
+            "check": "front page: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "front page: cookie XSRF-TOKEN scoped to /shop",
+            "ok": true,
+            "detail": "path /shop"
+        },
+        {
+            "check": "front page: cookie laravel-session scoped to /shop",
+            "ok": true,
+            "detail": "path /shop"
+        },
+        {
+            "check": "health route",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "health route: correlation id",
+            "ok": true,
+            "detail": "eca579af3634d479bb841017bde71f5c"
+        },
+        {
+            "check": "health route: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "missing page stays a 404",
+            "ok": true,
+            "detail": "status 404"
+        },
+        {
+            "check": "missing page stays a 404: correlation id",
+            "ok": true,
+            "detail": "61a9b05ef0240b4cf456f65f216a372c"
+        },
+        {
+            "check": "missing page stays a 404: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "p95 of 20 requests at most 500 ms",
+            "ok": true,
+            "detail": "31.8 ms"
+        }
+    ],
+    "p95_ms": 31.8,
+    "upstream_version": "13",
+    "date": "2026-12-20T22:56:51Z"
+}
