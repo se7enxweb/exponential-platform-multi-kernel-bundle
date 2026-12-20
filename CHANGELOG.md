@@ -1,0 +1,23 @@
+# Changelog
+
+## Unreleased (6.x)
+
+Nothing is released yet. The first release of this branch will be `6.0.0.0`.
+
+- Added: Kernel contract (`ForeignKernelInterface`), lazy instance registry and kernel factories.
+- Added: Mode selection per line, kernel and version, matching the compatibility matrix (MKB-R01).
+- Added: Process state guard for in-process kernels: superglobals, cwd, handlers, locale,
+  timezone, ini values, session reference and output buffers (MKB-R03).
+- Added: Declarative route table with schema validation and a deterministic matcher (MKB-R06, R07).
+- Added: Bundle routing listener with platform routes first and a 404 fallback chain.
+- Added: Collision scanner for global functions, classes and constants, with `bin/mkb-scan`.
+- Added: FastCGI client and transport for proxy mode, with timeouts and error kinds.
+- Added: Trusted header modes strip-set, append and RFC 7239, with correlation ids (MKB-R12, R13).
+- Added: Signed short-lived identity assertion bound to the request, with key rotation and replay
+  protection (MKB-R15).
+- Added: Response mapping: Location, Content-Location and Refresh rewriting, cookie path scoping,
+  cache tag collection.
+- Added: Circuit breaker per target and the branded error page with the correlation id (MKB-R33).
+- Added: Console commands `exponential:kernel:add`, `:list`, `:doctor`, `:route:list`, `:route:add`,
+  `:route:remove` and `:route:match`.
+- Added: Principle check: no platform package may require a foreign kernel, the bundle or a bridge.
