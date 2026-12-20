@@ -1,0 +1,20 @@
+schema: 1
+name: wordpress
+kernel: wordpress
+description: WordPress behind the Multi-Kernel Bridge (test fixture)
+versions:
+    '6': supported
+    '5': removed
+transport:
+    type: fastcgi
+    script: index.php
+    php: '8.3'
+identity: assertion
+cookies: path
+cache_tag_header: auto
+conformance:
+    probes:
+        - { name: front page, path: /, expect: { status: [200], body_contains: '<html' } }
+        - { name: feed, path: /feed/, expect: { status: [200, 301] } }
+    p95_ms: 500
+last_conformance: { date: '2026-12-20', upstream_version: '6.9.12', result: pass }
