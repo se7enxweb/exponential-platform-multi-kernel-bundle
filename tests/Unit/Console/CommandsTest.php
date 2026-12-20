@@ -213,6 +213,13 @@ final class CommandsTest extends TestCase
         self::assertSame('wp_wordpress_', $this->config->read()['instances']['wordpress']['options']['table_prefix'], 'providers can add to the instance entry');
     }
 
+    public function testBridgeOptionsFromSet(): void
+    {
+        self::assertSame(['dry-run' => true, 'joomla-release' => '6.2.2', 'x' => 'a=b'], KernelAddCommand::bridgeOptions(['dry-run' => true, 'set' => ['joomla-release=6.2.2', 'x=a=b']]));
+        $this->expectException(\InvalidArgumentException::class);
+        KernelAddCommand::bridgeOptions(['set' => ['novalue']]);
+    }
+
     public function testApplySystemIsRefusedForNow(): void
     {
         $t = $this->run_('exponential:kernel:add', ['kernel' => 'generic', '--upstream-url' => 'http://10.0.0.5:8080', '--apply-system' => true]);
