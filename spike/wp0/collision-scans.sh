@@ -25,6 +25,8 @@ sym laravel-framework "$W/trees/laravel/vendor/laravel/framework/src"
 sym drupal "$W/trees/drupal/vendor"
 sym drupal-core "$W/trees/drupal/vendor/drupal/core"
 sym codeigniter "$W/trees/codeigniter/vendor/codeigniter4/framework/system"
+[ -d "$W/dxp5" ] && sym dxp5 "$W/dxp5/vendor" "$W/dxp5/src"
+[ -d "$W/joomla/j6.2.2" ] && sym joomla "$W/joomla/j6.2.2"
 
 pair() { # older newer
   $SCAN compare "$OUT/$1.json" "$OUT/$2.json" > "$OUT/$1--$2.txt"
@@ -50,3 +52,6 @@ pair dxp6 laravel-framework
 pair dxp6 laravel
 pair dxp6 drupal-core
 pair dxp6 codeigniter
+[ -f "$OUT/dxp5.json" ] && [ -f "$OUT/joomla.json" ] && pair dxp5 joomla
+[ -f "$OUT/joomla.json" ] && pair legacy joomla
+[ -f "$OUT/joomla.json" ] && pair wordpress joomla
