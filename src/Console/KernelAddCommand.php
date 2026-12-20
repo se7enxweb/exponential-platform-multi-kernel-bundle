@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Exponential\MultiKernel\Console;
 
+use Exponential\MultiKernel\Add\AddContext;
+use Exponential\MultiKernel\Add\AddRefusedException;
+use Exponential\MultiKernel\Add\AddStep;
+use Exponential\MultiKernel\Add\AddStepProviderInterface;
+use Exponential\MultiKernel\Add\StepRunner;
 use Exponential\MultiKernel\Compatibility\CompatibilityChecker;
 use Exponential\MultiKernel\Compatibility\CompatibilityMatrix;
 use Exponential\MultiKernel\Compatibility\ModeRefusedException;
@@ -34,6 +39,9 @@ final class KernelAddCommand extends Command
         private readonly CompatibilityChecker $checker,
         private readonly string $line,
         private readonly string $databaseEngine = 'mysql',
+        /** @var iterable<AddStepProviderInterface> */
+        private readonly iterable $providers = [],
+        private readonly ?string $projectDir = null,
     ) {
         parent::__construct();
     }
@@ -56,6 +64,13 @@ final class KernelAddCommand extends Command
             ->addOption('public-base-url', null, InputOption::VALUE_REQUIRED, 'Public base URL of the upstream')
             ->addOption('identity', null, InputOption::VALUE_REQUIRED, 'assertion, oauth or none', 'assertion')
             ->addOption('routing', null, InputOption::VALUE_REQUIRED, 'bundle or edge', 'bundle')
+            ->addOption('db-mode', null, InputOption::VALUE_REQUIRED, 'same, separate or config', 'same')
+            ->addOption('table-prefix', null, InputOption::VALUE_REQUIRED, 'Table prefix (default <short kernel>_<name>_)')
+            ->addOption('site', null, InputOption::VALUE_REQUIRED, 'Site name used in pool and socket names (default: the project directory name)')
+            ->addOption('pool-user', null, InputOption::VALUE_REQUIRED, 'System user of the proxy pool (default: the project owner)')
+            ->addOption('pool-php', null, InputOption::VALUE_REQUIRED, 'PHP version of the proxy pool')
+            ->addOption('apply-system', null, InputOption::VALUE_NONE, 'Install pool and server files into system paths (not available yet; files go to var/multi-kernel/system/)')
+            ->addOption('no-composer', null, InputOption::VALUE_NONE, 'Skip the Composer step (packages are installed already)')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Print the plan and change nothing')
             ->addOption('yes', 'y', InputOption::VALUE_NONE, 'Do not ask for confirmation')
             ->addOption('plan-file', null, InputOption::VALUE_REQUIRED, 'Where to write the plan');
@@ -166,17 +181,64 @@ final class KernelAddCommand extends Command
             array_splice($fallback, min($index, \count($fallback)), 0, [$name]);
         }
 
-        // 2. Plan.
-        $steps = [
-            ['step' => 'preflight', 'line' => $this->line, 'kernel' => $kernel, 'version' => $version, 'mode' => $decision->mode->value, 'reason' => $decision->label()],
-            ['step' => 'composer', 'status' => 'pending-bridge', 'packages' => self::packagesFor($kernel)],
-            ['step' => 'config', 'file' => $this->config->path(), 'instance' => [$name => $instance], 'routes' => $newRoutes, 'fallback' => $fallback],
-            ['step' => 'database', 'status' => 'pending-bridge'],
-        ];
-        if (KernelMode::Proxy === $decision->mode) {
-            $steps[] = ['step' => 'proxy', 'status' => 'pending-bridge', 'pool' => $instance['transport']['address'], 'secret' => $instance['identity']['keys'] ?? null];
+        // 2. Plan: the bundle's configuration step plus the bridge's steps.
+        if ($input->getOption('apply-system')) {
+            $output->writeln('<error>--apply-system is not available yet: system files are written to var/multi-kernel/system/ for review.</error>');
+
+            return ExitCode::REFUSED;
         }
-        $steps[] = ['step' => 'register', 'instance' => $name];
+        $projectDir = $this->projectDir ?? \dirname($this->config->path(), 3);
+        $context = new AddContext(
+            $name,
+            $kernel,
+            $version,
+            $this->line,
+            $decision,
+            $projectDir,
+            (string) ($input->getOption('site') ?? basename($projectDir)),
+            (string) ($input->getOption('db') ?? $this->databaseEngine),
+            $instance,
+            $input->getOptions(),
+        );
+        $bridgeSteps = [];
+        $provided = false;
+        try {
+            foreach ($this->providers as $provider) {
+                if ($provider->supports($kernel)) {
+                    $provided = true;
+                    $bridgeSteps = array_merge($bridgeSteps, $provider->steps($context));
+                }
+            }
+        } catch (AddRefusedException $e) {
+            $output->writeln('<error>' . $e->getMessage() . '</error>');
+
+            return ExitCode::REFUSED;
+        }
+        $instance = $context->instance;
+
+        $section['instances'] = $instances + [$name => $instance];
+        $section['routes'] = $table->toConfig();
+        if ('none' !== $position) {
+            $section['routing']['fallback'] = $fallback;
+        }
+        $configFile = $this->config;
+        $previous = is_file($configFile->path()) ? (string) file_get_contents($configFile->path()) : null;
+        $configStep = new AddStep(
+            'config',
+            sprintf('register "%s" in %s', $name, $configFile->path()),
+            ['file' => $configFile->path(), 'instance' => [$name => $instance], 'routes' => $newRoutes, 'fallback' => $fallback],
+            static function () use ($configFile, $section): void {
+                $configFile->write($section);
+            },
+            static function () use ($configFile, $previous): void {
+                if (null === $previous) {
+                    @unlink($configFile->path());
+                } else {
+                    file_put_contents($configFile->path(), $previous);
+                }
+            },
+        );
+        $steps = array_merge($bridgeSteps, [$configStep]);
 
         $output->writeln(sprintf('Kernel:   %s %s as "%s"', $kernel, $version, $name));
         $output->writeln(sprintf('Line:     %s', $this->line));
@@ -190,7 +252,15 @@ final class KernelAddCommand extends Command
         if ('none' !== $position) {
             $output->writeln(sprintf('Fallback: %s', implode(' -> ', $fallback)));
         }
-        $output->writeln(sprintf('Packages: %s', implode(', ', self::packagesFor($kernel))));
+        if (!$provided) {
+            $output->writeln(sprintf('Packages: %s (its bridge is not installed: the Composer, database and pool steps are not planned)', implode(', ', self::packagesFor($kernel))));
+        }
+        $output->writeln('Steps:');
+        foreach ($steps as $i => $step) {
+            $output->writeln(sprintf('  %d. %-9s %s', $i + 1, $step->name, $step->summary));
+        }
+        $planSteps = array_map(static fn (AddStep $s): array => ['step' => $s->name, 'summary' => $s->summary] + $s->plan, $steps);
+        array_unshift($planSteps, ['step' => 'preflight', 'line' => $this->line, 'kernel' => $kernel, 'version' => $version, 'mode' => $decision->mode->value, 'reason' => $decision->label()]);
 
         if ($input->getOption('dry-run')) {
             $output->writeln('Dry run: nothing was changed.');
@@ -198,7 +268,7 @@ final class KernelAddCommand extends Command
             return ExitCode::OK;
         }
         if (!$input->getOption('yes') && $input->isInteractive()) {
-            $q = new ConfirmationQuestion('Register this instance? [y/N] ', false);
+            $q = new ConfirmationQuestion('Apply these steps? [y/N] ', false);
             if (!$this->getHelper('question')->ask($input, $output, $q)) {
                 $output->writeln('Nothing changed.');
 
@@ -206,17 +276,21 @@ final class KernelAddCommand extends Command
             }
         }
 
-        // 3. Apply what the bundle owns: the configuration.
-        $section['instances'] = $instances + [$name => $instance];
-        $section['routes'] = $table->toConfig();
-        if ('none' !== $position) {
-            $section['routing']['fallback'] = $fallback;
+        // 3. Apply, rolling back on failure.
+        $runner = new StepRunner();
+        $result = $runner->run($steps);
+        $planSteps[] = ['step' => 'log', 'entries' => $runner->log];
+        if (!$result->ok) {
+            $plan = $this->plans->write('kernel:add', $name, $planSteps, $result->rollbackComplete ? 'rolled-back' : 'rollback-incomplete', $input->getOption('plan-file'));
+            $output->writeln(sprintf('<error>Step "%s" failed: %s</error>', $result->failedStep, $result->error));
+            $output->writeln(sprintf('%s. Plan: %s', $result->rollbackComplete ? 'Rolled back' : 'Rollback incomplete; see the plan for manual steps', $plan));
+
+            return $result->rollbackComplete ? ExitCode::ROLLED_BACK : ExitCode::ROLLBACK_INCOMPLETE;
         }
-        $this->config->write($section);
-        $plan = $this->plans->write('kernel:add', $name, $steps, 'registered', $input->getOption('plan-file'));
+        $plan = $this->plans->write('kernel:add', $name, $planSteps, 'registered', $input->getOption('plan-file'));
         $output->writeln(sprintf('Registered "%s". Plan: %s', $name, $plan));
-        if (isset($instance['identity']['keys'])) {
-            $output->writeln(sprintf('Next: store the signing keys in %s (expSecrets), never in this file.', trim((string) $instance['identity']['keys'], '%')));
+        if (isset($instance['identity']['keys']) && \is_string($instance['identity']['keys'])) {
+            $output->writeln(sprintf('Next: store the signing keys in %s (expSecrets), never in this file.', trim($instance['identity']['keys'], '%')));
         }
 
         return ExitCode::OK;

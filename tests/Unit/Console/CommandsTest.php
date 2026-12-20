@@ -155,6 +155,70 @@ final class CommandsTest extends TestCase
         self::assertFileDoesNotExist($this->config->path());
     }
 
+    public function testBridgeStepsArePlannedAppliedAndRolledBack(): void
+    {
+        $trace = [];
+        $provider = new class ($trace) implements \Exponential\MultiKernel\Add\AddStepProviderInterface {
+            public bool $fail = false;
+
+            public function __construct(private array &$trace)
+            {
+            }
+
+            public function supports(string $kernel): bool
+            {
+                return 'wordpress' === $kernel;
+            }
+
+            public function steps(\Exponential\MultiKernel\Add\AddContext $context): array
+            {
+                $context->instance['options']['table_prefix'] = 'wp_' . $context->name . '_';
+                $fail = $this->fail;
+
+                return [
+                    new \Exponential\MultiKernel\Add\AddStep('composer', 'require wordpress', ['packages' => ['johnpbloch/wordpress-core:^6.0']], function (): void {
+                        $this->trace[] = 'composer';
+                    }, function (): void {
+                        $this->trace[] = 'undo composer';
+                    }),
+                    new \Exponential\MultiKernel\Add\AddStep('files', 'write wp-content', [], function () use ($fail): void {
+                        if ($fail) {
+                            throw new \RuntimeException('disk full');
+                        }
+                        $this->trace[] = 'files';
+                    }),
+                ];
+            }
+        };
+        $plans = new PlanWriter($this->dir . '/var/multi-kernel/plans');
+        $command = new KernelAddCommand($this->config, $plans, new CompatibilityChecker(), '6.x', 'mysql', [$provider], $this->dir);
+        $tester = new CommandTester($command);
+
+        $tester->execute(['kernel' => 'wordpress', '--path' => ['/blog'], '--dry-run' => true], ['interactive' => false]);
+        self::assertStringContainsString('1. composer  require wordpress', $tester->getDisplay());
+        self::assertStringContainsString('3. config', $tester->getDisplay());
+        self::assertSame([], $trace, 'a dry run applies nothing');
+
+        $provider->fail = true;
+        $tester->execute(['kernel' => 'wordpress', '--path' => ['/blog'], '--yes' => true], ['interactive' => false]);
+        self::assertSame(ExitCode::ROLLED_BACK, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertSame(['composer', 'undo composer'], $trace);
+        self::assertFileDoesNotExist($this->config->path(), 'the configuration is not written when a step fails');
+
+        $provider->fail = false;
+        $trace = [];
+        $tester->execute(['kernel' => 'wordpress', '--path' => ['/blog'], '--yes' => true], ['interactive' => false]);
+        self::assertSame(ExitCode::OK, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertSame(['composer', 'files'], $trace);
+        self::assertSame('wp_wordpress_', $this->config->read()['instances']['wordpress']['options']['table_prefix'], 'providers can add to the instance entry');
+    }
+
+    public function testApplySystemIsRefusedForNow(): void
+    {
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'generic', '--upstream-url' => 'http://10.0.0.5:8080', '--apply-system' => true]);
+        self::assertSame(ExitCode::REFUSED, $t->getStatusCode());
+    }
+
     public function testKernelAddRefusesForcedInProcess(): void
     {
         $t = $this->run_('exponential:kernel:add', ['kernel' => 'drupal', '--kernel-version' => '11', '--mode' => 'in-process', '--dry-run' => true]);

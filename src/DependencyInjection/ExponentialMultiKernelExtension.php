@@ -36,6 +36,7 @@ use Symfony\Component\DependencyInjection\Reference;
 final class ExponentialMultiKernelExtension extends Extension
 {
     public const string FACTORY_TAG = 'exponential_multi_kernel.kernel_factory';
+    public const string ADD_STEP_TAG = 'exponential_multi_kernel.add_step_provider';
 
     public function getAlias(): string
     {
@@ -56,6 +57,9 @@ final class ExponentialMultiKernelExtension extends Extension
         $container->setParameter('exponential_multi_kernel.scanner.skip_non_web_files', $config['scanner']['skip_non_web_files']);
 
         $container->registerForAutoconfiguration(KernelFactoryInterface::class)->addTag(self::FACTORY_TAG);
+        $container->registerForAutoconfiguration(\Exponential\MultiKernel\Add\AddStepProviderInterface::class)->addTag(self::ADD_STEP_TAG);
+        $container->register(\Exponential\MultiKernel\System\ProcessComposerRunner::class);
+        $container->setAlias(\Exponential\MultiKernel\System\ComposerRunnerInterface::class, \Exponential\MultiKernel\System\ProcessComposerRunner::class)->setPublic(true);
 
         $container->register(RouteTable::class)
             ->setFactory([RouteTable::class, 'fromConfig'])
@@ -108,7 +112,15 @@ final class ExponentialMultiKernelExtension extends Extension
             RouteRemoveCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class)],
             RouteExportCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class)],
             KernelListCommand::class => [new Reference(ConfigFile::class)],
-            KernelAddCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class), new Reference(CompatibilityChecker::class), '%exponential_multi_kernel.line%'],
+            KernelAddCommand::class => [
+                new Reference(ConfigFile::class),
+                new Reference(PlanWriter::class),
+                new Reference(CompatibilityChecker::class),
+                '%exponential_multi_kernel.line%',
+                'mysql',
+                new TaggedIteratorArgument(self::ADD_STEP_TAG),
+                '%kernel.project_dir%',
+            ],
             KernelDoctorCommand::class => [new Reference(ConfigFile::class), new Reference(CompatibilityChecker::class), '%exponential_multi_kernel.line%', '%kernel.project_dir%'],
         ];
         foreach ($commands as $class => $arguments) {
