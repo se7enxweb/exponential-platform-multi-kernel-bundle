@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Exponential\MultiKernel;
 
 use Exponential\MultiKernel\DependencyInjection\ExponentialMultiKernelExtension;
+use Exponential\MultiKernel\Legacy\LegacyAdapterPass;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\ExtensionInterface;
 use Symfony\Component\HttpKernel\Bundle\Bundle;
 
@@ -14,6 +16,12 @@ use Symfony\Component\HttpKernel\Bundle\Bundle;
  */
 final class ExponentialMultiKernelBundle extends Bundle
 {
+    public function build(ContainerBuilder $container): void
+    {
+        parent::build($container);
+        $container->addCompilerPass(new LegacyAdapterPass());
+    }
+
     public function getContainerExtension(): ExtensionInterface
     {
         return new ExponentialMultiKernelExtension();
