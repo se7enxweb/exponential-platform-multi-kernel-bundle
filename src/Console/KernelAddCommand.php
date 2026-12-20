@@ -290,7 +290,16 @@ final class KernelAddCommand extends Command
         }
         $plan = $this->plans->write('kernel:add', $name, $planSteps, 'registered', $input->getOption('plan-file'));
         $output->writeln(sprintf('Registered "%s". Plan: %s', $name, $plan));
-        if (isset($instance['identity']['keys']) && \is_string($instance['identity']['keys'])) {
+        $envHints = [];
+        foreach ($steps as $step) {
+            foreach ((array) ($step->plan['env'] ?? []) as $var => $value) {
+                $envHints[$var] = $value;
+            }
+        }
+        foreach ($envHints as $var => $value) {
+            $output->writeln(sprintf('Next: set %s=%s in the environment (or .env.local).', $var, $value));
+        }
+        if ([] === $envHints && isset($instance['identity']['keys']) && \is_string($instance['identity']['keys'])) {
             $output->writeln(sprintf('Next: store the signing keys in %s (expSecrets), never in this file.', trim($instance['identity']['keys'], '%')));
         }
 
