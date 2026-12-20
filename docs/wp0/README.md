@@ -257,6 +257,11 @@ configuration (owner decision).
 - **Joomla companion plugin** on a real Joomla 6.2.2 behind its pool: a signed identity for an
   administrator opens the administrator dashboard; the same assertion replayed gets the login form.
 
+- **Bundle branch 4.x (DXP 4.6).** Made from 5.x with Rector's downgrade to PHP 7.4 plus a few
+  Symfony 5.4 fixes; all 217 tests pass on PHP 7.4 with Symfony 5.4 and PHP 8.5, CI green on PHP 7.4,
+  8.1 and 8.3. Installed into a DXP 4.6 skeleton next to Synergy 5.4: `kernel:add wordpress` plans
+  in-process, Laravel 13 proxy (Synergy 5.4), `kernel:doctor` clean.
+
 ## 5. Matrix changes proposed by WP0
 
 | Cell | Plan | WP0 |
