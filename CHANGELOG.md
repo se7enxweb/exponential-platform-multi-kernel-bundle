@@ -46,3 +46,22 @@ the Symfony 3.4 changes listed in `docs/no-flex.md`.
   `--print-timer` for systemd units, `--print`; code installs outside Composer are refused.
 - Added: `kernel:doctor` compares bundled library copies with the platform's versions.
 - Added: `kernel:add --set key=value` for bridge settings.
+- Added: `kernel:add --apply-system` and `exponential:kernel:system:apply`: the pool goes into the
+  PHP version's pool directory (Plesk, Debian or RHEL), the master is tested and reloaded, and the
+  step waits until PHP-FPM is active with the pool's socket; the previous file comes back otherwise.
+- Added: Proxied instances get a pool PHP at kernel:add: the lowest installed PHP the kernel
+  supports (`--pool-php` to choose).
+- Added: Legacy adapter: the legacy bridge's kernel is the instance `legacy`, run inside a state
+  guard; `route:list` shows its fallback row.
+- Added: `kernel:doctor` checks the pool PHP of proxied instances and compares Composer advisory
+  ignores with the documented fork-evidence list.
+- Added: Profile packages (schema 1) and `exponential:kernel:conformance`; kernel:add follows the
+  installed profile's version lifecycle (removed or unlisted versions are refused, deprecated ones
+  warned about).
+- Updated: Conformance takes the resolved public base URL from the running kernel, and a profile may
+  name its missing-page path (`conformance.missing_path`).
+- Added: `exponential:kernel:remove`: the registration only by default; `--purge` backs up the
+  configuration and the instance's tables, moves its directories into
+  `var/multi-kernel/backup/<time>-<name>/`, drops the tables and, with `--apply-system`, takes the
+  pool out; the name has to be typed back, every step is undone if a later one fails,
+  `--refuse-if-data` exits 2.
