@@ -228,6 +228,14 @@ final class CommandsTest extends TestCase
         self::assertSame(ExitCode::REFUSED, $t->getStatusCode());
     }
 
+    public function testKernelAddPicksAPoolPhpForProxiedInstances(): void
+    {
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'drupal', '--kernel-version' => '11', '--path' => ['/portal'], '--dry-run' => true]);
+        self::assertMatchesRegularExpression('/Pool PHP: \d+\.\d+ \(the lowest installed PHP that drupal 11 supports/', $t->getDisplay());
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'drupal', '--kernel-version' => '11', '--path' => ['/portal'], '--dry-run' => true, '--pool-php' => '8.3']);
+        self::assertStringNotContainsString('Pool PHP:', $t->getDisplay(), 'an explicit --pool-php is kept');
+    }
+
     public function testKernelAddRefusesForcedInProcess(): void
     {
         $t = $this->run_('exponential:kernel:add', ['kernel' => 'drupal', '--kernel-version' => '11', '--mode' => 'in-process', '--dry-run' => true]);
