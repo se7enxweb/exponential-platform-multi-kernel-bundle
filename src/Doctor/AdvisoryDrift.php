@@ -10,7 +10,9 @@ namespace Exponential\MultiKernel\Doctor;
  * acceptable with that evidence.
  *
  * Findings:
- * - `undocumented`: the project ignores an advisory the evidence list does not have
+ * - `undocumented`: the project ignores an advisory without naming a 7x fork release that fixes it
+ * - `not-in-reference`: the entry names a fork release, but the reference list does not have it yet
+ *   (refresh the reference, or bring the entry to the nexus projects)
  * - `differs`: same advisory, different evidence text
  * - `split`: config.policy.advisories.ignore-id and config.audit.ignore are not the same list
  */
@@ -44,7 +46,10 @@ final class AdvisoryDrift
         }
         foreach ($policy + $audit as $id => $text) {
             if (!isset($evidence[$id])) {
-                $findings[] = ['kind' => 'undocumented', 'id' => $id, 'detail' => 'not in the fork-evidence list: ' . substr($text, 0, 120)];
+                $documented = (bool) preg_match('/Fixed in se7enxweb\/[A-Za-z0-9._-]+ v?\d/', $text);
+                $findings[] = $documented
+                    ? ['kind' => 'not-in-reference', 'id' => $id, 'detail' => 'names its fork release but is missing from the reference list: ' . substr($text, 0, 120)]
+                    : ['kind' => 'undocumented', 'id' => $id, 'detail' => 'not in the fork-evidence list: ' . substr($text, 0, 120)];
             } elseif ('' !== $text && $text !== $evidence[$id]) {
                 $findings[] = ['kind' => 'differs', 'id' => $id, 'detail' => 'evidence text differs from the reference'];
             }
