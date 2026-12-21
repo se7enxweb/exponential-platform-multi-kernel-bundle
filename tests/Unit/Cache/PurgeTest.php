@@ -148,4 +148,36 @@ final class PurgeTest extends TestCase
         $index->record(['a:t'], 'https://x/new', 5000);
         self::assertSame(['https://x/new'], $index->urls(['a:t'], 5000));
     }
+
+    public function testVelocitySignsInWithThePanelPasswordAndAgainWhenTheSessionExpired(): void
+    {
+        $panel = new class implements HttpSenderInterface {
+            /** @var list<array{string, string, array<string, string>, string}> */
+            public array $sent = [];
+            private int $logins = 0;
+
+            public function send(string $method, string $url, array $headers = [], string $body = ''): array
+            {
+                $this->sent[] = [$method, $url, $headers, $body];
+                if (0 === substr_compare($url, '/Q/api/auth/login', -strlen('/Q/api/auth/login'))) {
+                    ++$this->logins;
+
+                    return 'secret' === (json_decode($body, true)['password'] ?? null)
+                        ? ['status' => 200, 'body' => (string) json_encode(['token' => 'session-' . $this->logins])]
+                        : ['status' => 401, 'body' => '{"error": "Wrong password"}'];
+                }
+
+                // The first session expires after one purge.
+                return 'Bearer session-1' === ($headers['authorization'] ?? '') && \count($this->sent) > 2
+                    ? ['status' => 401, 'body' => '{}']
+                    : ['status' => 200, 'body' => '{"purged": true}'];
+            }
+        };
+        $layer = new VelocityPurgeLayer('http://127.0.0.1:8080', $panel, null, 'secret');
+        self::assertTrue($layer->purge(['blog:a'], ['https://www.example.com/a', 'https://www.example.com/b'])['ok']);
+        self::assertSame(['/Q/api/auth/login', '/Q/api/cache/purge', '/Q/api/cache/purge', '/Q/api/auth/login', '/Q/api/cache/purge'], array_map(static fn (array $s): string => (string) parse_url($s[1], PHP_URL_PATH), $panel->sent));
+        self::assertSame('Bearer session-2', $panel->sent[4][2]['authorization'], 'signed in again after the session expired');
+        $refused = new VelocityPurgeLayer('http://127.0.0.1:8080', $panel, null, 'wrong');
+        self::assertSame(['ok' => false, 'detail' => 'the Velocity panel refused the password'], $refused->purge(['blog:a'], ['https://www.example.com/a']));
+    }
 }
