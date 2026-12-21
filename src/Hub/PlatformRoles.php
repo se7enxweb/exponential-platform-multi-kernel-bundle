@@ -35,7 +35,7 @@ final class PlatformRoles
     /** @return list<string> */
     public function names(): array
     {
-        if (!\is_object($this->permissions) || !\is_object($this->users) || !\is_object($this->roles)) {
+        if (null === $this->permissions || null === $this->users || null === $this->roles) {
             return [];
         }
         $out = [];
@@ -63,7 +63,7 @@ final class PlatformRoles
      */
     private function sudo(): array
     {
-        if (!\is_object($this->permissions) || !method_exists($this->permissions, 'sudo')) {
+        if (!\is_callable([$this->permissions, 'sudo'])) {
             return [];
         }
         $users = $this->users;
