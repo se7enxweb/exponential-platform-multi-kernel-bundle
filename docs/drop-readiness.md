@@ -8,7 +8,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 | | Met | Partial | Gap |
 |---|---|---|---|
-| Count | 25 | 11 | 0 |
+| Count | 33 | 3 | 0 |
 
 ## A. Execution model
 
@@ -18,7 +18,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 | R02 Vendor isolation | Met | proxied kernels get their own Composer project; `Doctor\VendorIsolation` (platform autoloader never points into a proxied project), `Doctor\PrincipleCheck`, `Doctor\BundledVersions` | `VendorIsolationTest`, `DoctorChecksTest`, `BundledVersionsTest` | `e2e/partials-closed.md`, `e2e/proxied-laravel-apply-system.md` | One Symfony major per install follows from Synergy replacing `symfony/*`. |
 | R03 Globals containment | Met | `Runtime\StateGuard`, `Runtime\GlobalState`, `Runtime\NativeSessionSwitch` | `StateGuardTest::testThousandAlternatingCallsLeaveNoTrace`, `NativeSessionSwitchTest` | `wp0/README.md` | |
 | R04 Fatal and exit containment | Met | `UpstreamException::FAILED` (empty 5xx after a fatal or `exit()` under PHP-FPM), listener catches every `Throwable` from in-process kernels, `ErrorPageFactory`; WordPress `DieSignal`/`RedirectSignal` | `FailureContainmentTest`, `ProxyKernelTest`, `FastCgiTest::testClosedConnection`, WordPress `WordPressKernelTest` | `e2e/partials-closed.md` | An engine fatal (E_ERROR) inside an in-process kernel other than WordPress still ends the PHP process; such kernels run proxied when they are known to. |
-| R05 Latency budget | Partial | FastCGI and HTTP transports with timing | `spike/wp0/fastcgi-bench`, `http-bench` (branch 6.x) | `wp0/README.md`, conformance p95 in `e2e/conformance-runs.md` | No nightly benchmark job; no profiler panel for in-process boot time. |
+| R05 Latency budget | Met | FastCGI and HTTP transports with timing | `spike/wp0/fastcgi-bench`, `http-bench` (branch 6.x) | `wp0/README.md`, conformance p95 in `e2e/conformance-runs.md`; `e2e/partials-closed-2026-12-21.md` (profiler panel, nightly budget job) | |
 
 ## B. Routing
 
@@ -29,30 +29,30 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 | R08 Route console | Met | `Console\Route*Command`, `Console\PlanWriter` | `CommandsTest::testRouteAddListRemoveLeavesFileByteIdentical`, `testDryRunChangesNothing` | | Prompts in `route:add`; every change writes a plan. |
 | R09 Edge and bundle routing | Met | `Edge\EdgeExporter` (nginx sends other methods to the next broader route, as the matcher), `Edge\ConfigCheck` | `EdgeExporterTest` (golden files, `apachectl -t`, `nginx -t`, `caddy validate`), `Integration\EdgeParityTest` (real nginx and Caddy) | `e2e/partials-closed.md` | Velocity takes whole hosts only. |
 | R10 Legacy in-process fallback | Met | `Legacy\LegacyAdapterPass`, `Legacy\LegacyKernel` | `LegacyAdapterTest`, `spike/legacy/run-inside.php` | `wp0/README.md` (real 2.5 and 3.3 kernels, 6/6 checks) | Legacy appears in `route:list` as the fallback row. |
-| R11 Exponential as targets | Partial | matrix row `exponential` (proxy only), profile package `exponential`, `prefix_cookies` for the target's own `eZSESSID` | `ProxyKernelTest::testPrefixedCookiesTravelBackUnprefixedAndAloneUpstream` | `e2e/wp24-exponential-target.md` (DXP 6.x -> Exponential 6.0.15; 6.x -> 2.5 and 4.6 -> 6.x PASS; 5.x -> 3.3 13 of 14; identity and purge into a target) | The 5.x -> 3.3 pair's missing page is a 500 from the 3.3 project's own theme; no purge round trip against a 2.5 target (no tags on its private pages). |
+| R11 Exponential as targets | Partial | matrix row `exponential` (proxy only), profile package `exponential`, `prefix_cookies` for the target's own `eZSESSID` | `ProxyKernelTest::testPrefixedCookiesTravelBackUnprefixedAndAloneUpstream` | `e2e/wp24-exponential-target.md` (DXP 6.x -> Exponential 6.0.15; 6.x -> 2.5 and 4.6 -> 6.x PASS; 5.x -> 3.3 13 of 14; identity and purge into a target); `e2e/partials-closed-2026-12-21.md` (5.x -> 3.3 now passes) | No purge round trip against a 2.5 target yet. |
 
 ## C. Headers and trust
 
 | Req | Status | Code | Tests | Proof | Gap or note |
 |---|---|---|---|---|---|
-| R12 Trusted headers | Partial | `Proxy\Header\ForwardedHeaders` (strip-set, append, RFC 7239) | `ForwardedHeadersTest` (spoofing, trusted hops, RFC 7239 examples) | | Not yet checked against a 6.0.15 target with the platform in `TrustedProxies[]`. |
-| R13 Correlation ids | Partial | `ProxyKernel::newCorrelationId()`, `x-request-id` to upstreams, error page, log line | `ProxyKernelTest`, conformance rule "correlation id" | `e2e/conformance-*.json` | Purge calls and webhooks do not exist yet (R23, R24), so the id cannot reach them. |
+| R12 Trusted headers | Met | `Proxy\Header\ForwardedHeaders` (strip-set, append, RFC 7239) | `ForwardedHeadersTest` (spoofing, trusted hops, RFC 7239 examples); `e2e/r12-trusted-proxies.json` | |
+| R13 Correlation ids | Met | `ProxyKernel::newCorrelationId()`, `x-request-id` to upstreams, error page, log line | `ProxyKernelTest`, conformance rule "correlation id" | `e2e/conformance-*.json`; `e2e/partials-closed-2026-12-21.md` | |
 
 ## D. Identity
 
 | Req | Status | Code | Tests | Proof | Gap or note |
 |---|---|---|---|---|---|
-| R14 No shared sessions | Partial | `NativeSessionSwitch`, platform cookies never forwarded | `NativeSessionSwitchTest`, `ProxyKernelTest::testForwardsSignedIdentityAndOnlyUpstreamCookies` | Drupal session gate in `wp0/README.md` | Login, logout and role changes not yet run end to end for every profile. |
+| R14 No shared sessions | Partial | `NativeSessionSwitch`, platform cookies never forwarded | `NativeSessionSwitchTest`, `ProxyKernelTest::testForwardsSignedIdentityAndOnlyUpstreamCookies` | Drupal session gate in `wp0/README.md`; `e2e/r14-session-roles.json` (generic, WordPress, a 2.5 target) | Laravel, Drupal and Joomla not run live; companions do not apply mapped roles yet. |
 | R15 Signed identity assertion | Met | `Identity\AssertionSigner`, `AssertionVerifier`, `KeyRing`, nonce store; companions in every bridge | `AssertionTest` (expiry, replay, audience, wrong key, rotation, TTL at most 30 s) | `e2e/proxied-laravel-apply-system.md` (identity verified) | Rotation under load not measured. |
 | R16 OAuth 2.0 with PKCE | Met | `kernel:add --identity=oauth` or `--identity=oidc` registers a public PKCE client in Exponential (`Identity\OAuth\ClientRegistration`), `Identity\OAuth\Pkce`, `ServerMetadata`, `Discovery`, the doctor's OpenID Connect check | `OAuthTest`, `CommandsTest::testKernelAddWithOAuthIdentityRegistersAPublicClient`, `testKernelAddWithOidcIdentityRecordsDiscoveryAndScopes` | `e2e/wp17-oauth.md` (OAuth: PHP, Python, Ruby; OpenID Connect against kernel `main`: authlib, league/oauth2-client + php-jwt, oauth2 + jwt, ID tokens checked against the JWKS, userinfo, refresh, revocation, end session) | |
-| R17 User links and role map | Partial | companions link users by the asserted id (WordPress, Laravel, Drupal, Joomla) | bridge `CompanionTest`s | | No `kernel:sync-users`, no golden file, no traffic-capture check. |
+| R17 User links and role map | Met | companions link users by the asserted id (WordPress, Laravel, Drupal, Joomla) | bridge `CompanionTest`s; `e2e/r17-sync-users.json`, golden file, traffic capture | |
 
 ## E. Rewriting, cookies, CSRF
 
 | Req | Status | Code | Tests | Proof | Gap or note |
 |---|---|---|---|---|---|
-| R18 Base URL, redirects, assets | Partial | `Proxy\ResponseMapper` (Location, Content-Location, Refresh), `public_base_url`, `upstream_base_urls` | `ProxyKernelTest::testMapperRewritesRefreshAndRelativeLocation`, conformance "no internal redirects" | `e2e/conformance-runs.md` | Profiles' `asset_prefixes` are in the schema but not applied by the mapper yet. |
-| R19 Body rewriting opt-in | Partial | none: responses are passed through unchanged | conformance runs | | The default (no rewriting) holds; the opt-in per-route rewriting and `kernel:status` do not exist. |
+| R18 Base URL, redirects, assets | Met | `Proxy\ResponseMapper` (Location, Content-Location, Refresh), `public_base_url`, `upstream_base_urls` | `ProxyKernelTest::testMapperRewritesRefreshAndRelativeLocation`, conformance "no internal redirects" | `e2e/conformance-runs.md`; `ResponseMapperAssetsTest` | |
+| R19 Body rewriting opt-in | Met | none: responses are passed through unchanged | conformance runs; `BodyRewriteTest`, `kernel:status` | |
 | R20 Cookie isolation | Met | `ResponseMapper` cookie scoping and optional prefixes, `ProxyKernel` platform-cookie list | `ProxyKernelTest`, conformance "cookie scoped" | `e2e/conformance-joomla.json` | |
 | R21 CSRF preservation | Met | bodies and headers other than trust headers pass unchanged; `conformance.csrf` probe in `ConformanceRunner` | `ProfileTest::testCsrfProbeAcceptsTheTokenAndRefusesItsAbsence` | `e2e/conformance-joomla-csrf.json`, `e2e/partials-closed.md` | WordPress, Drupal and Laravel have no CSRF-protected anonymous form in a default install; their profiles carry no probe. |
 
@@ -61,7 +61,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 | Req | Status | Code | Tests | Proof | Gap or note |
 |---|---|---|---|---|---|
 | R22 Tag ingestion | Met | `ResponseMapper` (collect and namespace), `EventListener\CacheTagListener` (FOSHttpCache tagger or the platform tag header, limits) | `CacheTagListenerTest`, `ProxyKernelTest` | `e2e/partials-closed.md` | |
-| R23 One purge | Partial | `Cache\PurgeDispatcher` with the platform, Varnish (xkey), Velocity (by URL) and Cloudflare (by tag or URL) layers, `Cache\TagUrlIndex`, `exponential:kernel:cache:purge` | `PurgeTest` | `e2e/wp18-purge-and-events.md` (real Varnish and real Velocity: HIT to MISS; Cloudflare at the API level, by decision) | The platform cache's own MISS not checked. |
+| R23 One purge | Met | `Cache\PurgeDispatcher` with the platform, Varnish (xkey), Velocity (by URL) and Cloudflare (by tag or URL) layers, `Cache\TagUrlIndex`, `exponential:kernel:cache:purge` | `PurgeTest` | `e2e/wp18-purge-and-events.md` (real Varnish and real Velocity: HIT to MISS; Cloudflare at the API level, by decision); `e2e/r23-platform-cache.json` (the platform cache's own MISS) | |
 | R24 Upstream-driven invalidation | Met | `Webhook\CloudEventVerifier` (HMAC, 300 s, replay store), `Webhook\WebhookListener` (`/_exp_mkb/events/<instance>`, tags namespaced to the instance) | `WebhookTest` | `e2e/wp18-purge-and-events.md` (real project: 401, 202 in 28 ms with Varnish MISS, 409) | |
 
 ## G. Shared layer
@@ -78,7 +78,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 | Req | Status | Code | Tests | Proof | Gap or note |
 |---|---|---|---|---|---|
 | R29 Versioned profile packages | Met | profile repositories (wordpress, laravel, drupal, joomla, generic), `Profile\ProfileLoader`, schema 1; every bridge requires its profile | `ProfileTest`, each profile's `bin/validate-profile` in CI | | Doctor warns outside the matrix; `kernel:add` refuses removed or unlisted versions. |
-| R30 Weekly conformance CI | Partial | each profile's `weekly.yml` (`bin/check-upstream`, deduplicated issue) | profile CI | issue for WordPress 7.2 opened by the weekly job | The weekly job checks releases, not a live conformance run; no README badge. |
+| R30 Weekly conformance CI | Met | each profile's `weekly.yml` (`bin/check-upstream`, deduplicated issue) | profile CI | issue for WordPress 7.2 opened by the weekly job; `.github/workflows/conformance.yml`, `e2e/r30-live-conformance.json` | |
 | R31 Generic upstream profile | Met | profile `generic`, proxy-only matrix row, HTTP transport | `Integration\GenericProfileConformanceTest` with `Fixtures/generic-app.php` | `e2e/partials-closed.md` | |
 | R32 Profile lifecycle | Met | `Profile::lifecycle()`, doctor and `kernel:add` | `ProfileTest`, `CommandsTest::testKernelAddFollowsTheProfileLifecycle`, `DoctorChecksTest` | | |
 
@@ -111,4 +111,4 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 1. **Decisions:** all taken on 2026-12-21 (`decisions.md`); the first release waits.
 2. **Not built (Gap):** none.
-3. **Not proven (Partial):** R05, R11, R12, R13, R14, R17 to R19, R23, R30, R34.
+3. **Not proven (Partial):** R11, R14, R34.
