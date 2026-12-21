@@ -84,8 +84,15 @@ final class PlatformIdentityProvider
         $user = $token->getUser();
         /** @var mixed $repository */
         $repository = $this->repository;
-        if ($fromSession && \is_object($user) && method_exists($user, 'getAPIUser')) {
-            $userId = (string) $user->getAPIUser()->id;
+        if ($fromSession) {
+            // A token from the session is not refreshed yet: only its user reference is there.
+            try {
+                if (\is_object($user) && method_exists($user, 'getAPIUserReference')) {
+                    $userId = (string) $user->getAPIUserReference()->getUserId();
+                }
+            } catch (\Throwable $e) {
+                $userId = $login;
+            }
         } elseif (\is_object($repository) && method_exists($repository, 'getPermissionResolver')) {
             try {
                 $userId = (string) $repository->getPermissionResolver()->getCurrentUserReference()->getUserId();
