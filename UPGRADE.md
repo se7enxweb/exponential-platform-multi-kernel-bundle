@@ -1,6 +1,6 @@
 # Upgrade notes
 
-Nothing is released yet; the first release of each branch will be `<major>.0.0.0`. These notes
+The first tagged release of each branch will be `<major>.0.0.0`. These notes
 cover the development builds installed so far and the move from one platform line to the next.
 
 ## Development builds (before the first release)

@@ -2,7 +2,7 @@
 
 ## Unreleased (4.x)
 
-Nothing is released yet. The first release of this branch will be `4.0.0.0`. Same features as
+The first tagged release of this branch will be `4.0.0.0`. Same features as
 `5.x` and `6.x`, for Synergy 5.4 and PHP 7.4 to 8.5. Made from `5.x` by `tools/downgrade/rector.php`
 (PHP 7.4 syntax) and these changes: the kernel mode is a string (no enums), the scanner reads tokens
 through `Scanner\Token` (PHP 7.4 has no PhpToken and tokenizes names differently; enums are only
