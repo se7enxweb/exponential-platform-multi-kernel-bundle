@@ -48,6 +48,13 @@ final class ConformanceRunner
             }
         }
 
+        $csrf = $profile->csrf();
+        if (null !== $csrf) {
+            foreach ($this->csrf($kernel, $publicBase, $csrf) as [$check, $ok, $why]) {
+                $add($check, $ok, $why);
+            }
+        }
+
         $p95 = null;
         if (null !== $profile->p95() && [] !== $profile->probes()) {
             $first = $profile->probes()[0];
@@ -72,11 +79,87 @@ final class ConformanceRunner
         return ['result' => [] === $failed ? 'pass' : 'fail', 'profile' => $profile->name(), 'instance' => $kernel->getName(), 'checks' => $checks, 'p95_ms' => $p95];
     }
 
-    private function send(ForeignKernelInterface $kernel, string $method, string $url, ?string &$error): ?Response
+    /**
+     * MKB-R21: the form is fetched, then posted with its token and without it; the proxy must pass
+     * both through unchanged, so the upstream accepts the first and refuses the second.
+     *
+     * @param array<string, mixed> $csrf
+     *
+     * @return list<array{string, bool, string}>
+     */
+    private function csrf(ForeignKernelInterface $kernel, string $publicBase, array $csrf): array
+    {
+        $out = [];
+        foreach (['with_token', 'without_token'] as $variant) {
+            $jar = [];
+            $form = $this->send($kernel, 'GET', $publicBase . $csrf['form'], $error, $jar);
+            if (null === $form) {
+                $out[] = ['csrf form', false, 'upstream failed: ' . $error];
+
+                return $out;
+            }
+            if (!preg_match('#' . str_replace('#', '\\#', (string) $csrf['token']) . '#', (string) $form->getContent(), $m)) {
+                $out[] = ['csrf form', false, 'no token found in ' . $csrf['form']];
+
+                return $out;
+            }
+            $fields = array_map('strval', (array) ($csrf['fields'] ?? []));
+            if ('with_token' === $variant) {
+                $fields[$m[1]] = $m[2] ?? '1';
+            }
+            $response = $this->send($kernel, 'POST', $publicBase . $csrf['action'], $error, $jar, $fields);
+            if (null !== $response && !empty($csrf['follow']) && $response->isRedirection() && $response->headers->has('location')) {
+                $location = (string) $response->headers->get('location');
+                $url = 0 === strncmp($location, 'http', strlen('http')) ? $location : rtrim((string) preg_replace('#^(https?://[^/]+).*$#', '$1', $publicBase), '/') . '/' . ltrim($location, '/');
+                $response = $this->send($kernel, 'GET', $url, $error, $jar);
+            }
+            $name = 'with_token' === $variant ? 'csrf: form posted with its token is accepted' : 'csrf: form posted without its token is refused';
+            if (null === $response) {
+                $out[] = [$name, false, 'upstream failed: ' . $error];
+                continue;
+            }
+            $expect = (array) $csrf[$variant];
+            $detail = '';
+            $ok = self::expected($response, $expect, $detail);
+            if ($ok && isset($expect['body_lacks']) && false !== strpos((string) $response->getContent(), (string) $expect['body_lacks'])) {
+                $ok = false;
+                $detail .= ', body has "' . $expect['body_lacks'] . '"';
+            }
+            $out[] = [$name, $ok, $detail];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param array<string, string> $jar    cookies the upstream set so far, sent back and updated
+     * @param array<string, string> $fields form fields for a POST
+     */
+    private function send(ForeignKernelInterface $kernel, string $method, string $url, ?string &$error, array &$jar = [], array $fields = []): ?Response
     {
         $error = null;
         try {
-            return $kernel->handle(Request::create($url, $method, [], [], [], ['REMOTE_ADDR' => '127.0.0.1']));
+            $server = ['REMOTE_ADDR' => '127.0.0.1'];
+            $content = null;
+            if ([] !== $fields) {
+                // A real form post: the body travels upstream, not only the parsed parameters.
+                $content = http_build_query($fields);
+                $server['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';
+            }
+            $request = Request::create($url, $method, $fields, $jar, [], $server, $content);
+            if ([] !== $jar) {
+                $request->headers->set('cookie', implode('; ', array_map(static fn (string $k, string $v): string => $k . '=' . rawurlencode($v), array_keys($jar), $jar)));
+            }
+            $response = $kernel->handle($request);
+            foreach ($response->headers->getCookies() as $cookie) {
+                if ($cookie->isCleared()) {
+                    unset($jar[$cookie->getName()]);
+                } else {
+                    $jar[$cookie->getName()] = (string) $cookie->getValue();
+                }
+            }
+
+            return $response;
         } catch (UpstreamException $e) {
             $error = $e->kind . ': ' . $e->getMessage();
         } catch (\Throwable $e) {
