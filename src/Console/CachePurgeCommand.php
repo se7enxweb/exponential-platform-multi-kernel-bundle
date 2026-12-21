@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exponential\MultiKernel\Console;
+
+use Exponential\MultiKernel\Cache\PurgeDispatcher;
+use Exponential\MultiKernel\Proxy\ProxyKernel;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputArgument;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\OutputInterface;
+
+/** `exponential:kernel:cache:purge <instance> --tag=...`: one purge on every configured layer (MKB-R23). */
+#[AsCommand(name: 'exponential:kernel:cache:purge', description: 'Purges an instance\'s cache tags on every configured cache layer')]
+final class CachePurgeCommand extends Command
+{
+    public function __construct(private readonly PurgeDispatcher $purge)
+    {
+        parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this->setHelp(Help::text('kernel:cache:purge'));
+        $this
+            ->addArgument('instance', InputArgument::REQUIRED, 'Instance whose tags are purged (tags are namespaced <instance>:<tag>)')
+            ->addOption('tag', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'A tag as the upstream sent it (repeatable)')
+            ->addOption('format', null, InputOption::VALUE_REQUIRED, 'text or json', 'text');
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $instance = (string) $input->getArgument('instance');
+        $tags = array_map(static fn ($t): string => $instance . ':' . (string) $t, (array) $input->getOption('tag'));
+        if ([] === $tags) {
+            $output->writeln('<error>Name at least one --tag.</error>');
+
+            return ExitCode::REFUSED;
+        }
+        $results = $this->purge->purge($tags, ProxyKernel::newCorrelationId());
+        if ('json' === $input->getOption('format')) {
+            $output->writeln((string) json_encode($results, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        } else {
+            foreach ($results as $layer => $r) {
+                $output->writeln(sprintf('%s %-10s %s', $r['ok'] ? 'PASS' : 'FAIL', $layer, $r['detail']));
+            }
+            if ([] === $results) {
+                $output->writeln('No cache layer is configured (exponential_multi_kernel.purge).');
+            }
+        }
+
+        return [] === array_filter($results, static fn (array $r): bool => !$r['ok']) ? ExitCode::OK : ExitCode::ERROR;
+    }
+}
