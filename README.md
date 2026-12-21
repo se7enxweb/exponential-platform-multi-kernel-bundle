@@ -12,7 +12,8 @@ installs and any HTTP application next to it:
   with the platform still the front door: routing, trusted headers, the signed identity, cookie
   isolation, cache tags and contained failures.
 
-> **Status:** on Packagist as the development version `5.x-dev`; tagged releases follow. This is branch `5.x`:
+> **Status:** released as `1.3.0.0` (2026-12-21; later fixes count the last position, `1.3.0.1`); the
+> branch head is on Packagist as `5.x-dev`. This is branch `5.x`:
 > Exponential Platform DXP 5.x (Synergy 7.4, PHP 8.3+). Branch `6.x` targets DXP 6.x (Synergy 8.2,
 > PHP 8.4+); the 2.x to 4.x branches follow.
 
