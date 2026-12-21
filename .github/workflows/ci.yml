@@ -46,11 +46,13 @@ jobs:
         with:
           php-version: '8.4'
           coverage: none
-          tools: composer:v2, phpstan:2, php-cs-fixer:3
+          tools: composer:v2, php-cs-fixer:3
       - name: Install
         run: composer update --no-interaction --no-progress --prefer-dist
       - name: PHPStan (phpstan.neon.dist)
-        run: phpstan analyse --no-progress
+        run: |
+          composer require --dev phpstan/phpstan:^2.1 --no-interaction --no-progress --quiet
+          vendor/bin/phpstan analyse --no-progress
       - name: Coding standard (.php-cs-fixer.dist.php)
         run: php-cs-fixer fix --dry-run --diff
       - name: No TODO or FIXME without an issue
