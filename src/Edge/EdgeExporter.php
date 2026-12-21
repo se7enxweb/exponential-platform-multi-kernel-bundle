@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Exponential\MultiKernel\Edge;
 
+use Exponential\MultiKernel\Routing\RouteMatcher;
+
 /**
  * Generates web server configuration for edge routes (MKB-R09, `exponential:kernel:route:export`).
  * The output is deterministic for a given route table, so it can be compared with golden files and
@@ -105,8 +107,21 @@ final class EdgeExporter
     {
         $locations = [];
         $servers = [];
-        foreach ($routes as $r) {
-            $block = $this->nginxLocation($r, null === $r->route->host ? '    ' : '        ');
+        $named = [];
+        foreach ($routes as $n => $r) {
+            $fallback = null;
+            if ([] !== $r->route->methods) {
+                $fallback = self::nginxMethodFallback($routes, $n);
+                if (!isset($named[$fallback->route->name])) {
+                    $named[$fallback->route->name] = $this->nginxBlock(sprintf('location @mkb_%s {', self::nginxId($fallback)), $fallback, '    ', null);
+                }
+            }
+            $block = $this->nginxBlock(
+                sprintf('location %s {', '' === $r->prefix() ? '/' : '~ ^' . preg_quote($r->prefix(), null) . '(?:/|$)'),
+                $r,
+                null === $r->route->host ? '    ' : '        ',
+                $fallback,
+            );
             if (null === $r->route->host) {
                 $locations[] = $block;
             } else {
@@ -114,18 +129,47 @@ final class EdgeExporter
             }
         }
 
-        return [$locations, $servers];
+        return [array_merge($locations, array_values($named)), $servers];
     }
 
-    private function nginxLocation(EdgeRoute $r, string $indent): string
+    /**
+     * nginx cannot let a location give a request back for the next one to match, which the matcher
+     * does when a route's methods do not fit (MKB-R09 parity). Other methods are sent to the next
+     * broader path route on the same host instead, through a named location; without one the route
+     * is refused at the edge.
+     *
+     * @param list<EdgeRoute> $routes
+     */
+    private static function nginxMethodFallback(array $routes, int $index): EdgeRoute
+    {
+        $r = $routes[$index];
+        if (null === $r->route->host) {
+            for ($i = $index + 1, $n = \count($routes); $i < $n; ++$i) {
+                $f = $routes[$i];
+                if (null === $f->route->host && [] === $f->route->methods && RouteMatcher::pathMatches($f->prefix(), '' === $r->prefix() ? '/' : $r->prefix())) {
+                    return $f;
+                }
+            }
+        }
+
+        throw new EdgeExportException(sprintf('Route "%s" limits its methods; nginx can send the other methods only to a broader edge path route without method limits, and there is none. Route it in the bundle, or add such a route.', $r->route->name));
+    }
+
+    private static function nginxId(EdgeRoute $r): string
+    {
+        return (string) preg_replace('/[^a-z0-9_]/', '_', $r->route->name);
+    }
+
+    private function nginxBlock(string $opening, EdgeRoute $r, string $indent, ?EdgeRoute $methodFallback): string
     {
         $i = $indent;
         $lines = [];
-        $prefix = $r->prefix();
-        $lines[] = sprintf('%slocation %s {', substr($i, 4), '' === $prefix ? '/' : '~ ^' . preg_quote($prefix, null) . '(?:/|$)');
+        $lines[] = substr($i, 4) . $opening;
         $lines[] = sprintf('%s# route "%s" -> instance "%s" (%s)', $i, $r->route->name, $r->route->upstream, $r->transport);
-        if ([] !== $r->route->methods) {
-            $lines[] = sprintf('%slimit_except %s { deny all; }', $i, implode(' ', $r->route->methods));
+        if (null !== $methodFallback) {
+            $lines[] = sprintf('%s# other methods: route "%s", as the matcher does', $i, $methodFallback->route->name);
+            $lines[] = sprintf('%serror_page 418 = @mkb_%s;', $i, self::nginxId($methodFallback));
+            $lines[] = sprintf('%sif ($request_method !~ ^(%s)$) { return 418; }', $i, implode('|', $r->route->methods));
         }
         if (EdgeRoute::FASTCGI === $r->transport) {
             $lines[] = sprintf('%sinclude fastcgi_params;', $i);
