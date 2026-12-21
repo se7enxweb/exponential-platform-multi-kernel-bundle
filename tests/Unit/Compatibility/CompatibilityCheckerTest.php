@@ -62,10 +62,12 @@ final class CompatibilityCheckerTest extends TestCase
         self::assertSame($expected, $decision->cell(), $decision->label());
     }
 
-    public function testCodeIgniterOnNewerPhpFits(): void
+    public function testCodeIgniterBefore47IsProxyEvenOnNewerPhp(): void
     {
         $d = (new CompatibilityChecker())->decide('4.6', 'codeigniter', '4', 'auto', 'mysql', '8.1.30');
-        self::assertSame('IP', $d->cell());
+        self::assertSame('PX', $d->cell());
+        self::assertSame(ModeDecision::REASON_RESOLUTION, $d->reason);
+        self::assertStringContainsString('worker mode', $d->label());
     }
 
     public function testCodeIgniterOn25IsProxyEvenOnNewerPhp(): void
