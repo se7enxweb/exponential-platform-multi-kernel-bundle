@@ -3,7 +3,7 @@ PASS Laravel request in-process: 200, 83.1 ms, "Hello from Laravel 13.48.0 insid
 PASS Laravel cookies are its own: XSRF-TOKEN | laravel_session
 PASS platform state restored after Laravel
 PASS second Laravel request on the same app: 3.9 ms
-PASS __() is Laravel's helper: /srv/mkb/wp0/dxp5/vendor/laravel/framework/src/Illuminate/Foundation/helpers.php
+PASS __() is Laravel's helper: <project>/vendor/laravel/framework/src/Illuminate/Foundation/helpers.php
 PASS a Laravel exception stays a Laravel 500
 PASS platform state restored after the failure
 PASS DXP kernel still usable

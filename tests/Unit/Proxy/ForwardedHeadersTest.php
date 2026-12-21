@@ -53,8 +53,8 @@ final class ForwardedHeadersTest extends TestCase
     public function testAppendKeepsChainOnlyFromTrustedHop(): void
     {
         $headers = ['X-Forwarded-For' => ['198.51.100.7']];
-        $trusted = new ForwardedHeaders(ForwardedHeaders::MODE_APPEND, ['10.77.0.0/24']);
-        self::assertSame('198.51.100.7, 10.77.0.3', $trusted->build($headers, '10.77.0.3', 'https', 'h', 443, 'r')['x-forwarded-for']);
+        $trusted = new ForwardedHeaders(ForwardedHeaders::MODE_APPEND, ['192.0.2.0/24']);
+        self::assertSame('198.51.100.7, 192.0.2.3', $trusted->build($headers, '192.0.2.3', 'https', 'h', 443, 'r')['x-forwarded-for']);
         self::assertSame('203.0.113.9', $trusted->build($headers, '203.0.113.9', 'https', 'h', 443, 'r')['x-forwarded-for']);
     }
 
@@ -88,8 +88,8 @@ final class ForwardedHeadersTest extends TestCase
 
     public function testIpRanges(): void
     {
-        self::assertTrue(IpRange::contains('10.77.0.0/24', '10.77.0.5'));
-        self::assertFalse(IpRange::contains('10.77.0.0/24', '10.77.1.5'));
+        self::assertTrue(IpRange::contains('192.0.2.0/24', '192.0.2.5'));
+        self::assertFalse(IpRange::contains('192.0.2.0/24', '192.0.3.5'));
         self::assertTrue(IpRange::contains('127.0.0.1', '127.0.0.1'));
         self::assertTrue(IpRange::contains('2001:db8::/32', '2001:db8:cafe::17'));
         self::assertFalse(IpRange::contains('2001:db8::/32', '2001:db9::1'));

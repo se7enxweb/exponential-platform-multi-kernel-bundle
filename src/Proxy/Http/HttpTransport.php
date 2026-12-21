@@ -13,7 +13,7 @@ use Exponential\MultiKernel\Proxy\UpstreamException;
  * Unix socket, for kernels on another host or container and for non-PHP upstreams. Connections are
  * kept alive and reused per address within the process.
  *
- * Addresses: "http://10.77.0.5:8080", "https://app.internal:8443", "unix:///run/app/http.sock".
+ * Addresses: "http://192.0.2.5:8080", "https://app.internal:8443", "unix:///run/app/http.sock".
  * For mTLS (decision 27), pass the client certificate, its key and the private CA in $tls.
  */
 final class HttpTransport implements TransportInterface
