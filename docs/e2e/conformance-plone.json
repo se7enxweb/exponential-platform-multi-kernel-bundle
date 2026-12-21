@@ -1,0 +1,80 @@
+{
+    "result": "pass",
+    "profile": "plone",
+    "instance": "plone6",
+    "checks": [
+        {
+            "check": "site front page",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "site front page: correlation id",
+            "ok": true,
+            "detail": "d629d33e08f6569b0a49d532295d76c0"
+        },
+        {
+            "check": "site front page: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "login form",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "login form: correlation id",
+            "ok": true,
+            "detail": "c61a771045b6cf93ebf95a29d3d23b7a"
+        },
+        {
+            "check": "login form: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "anonymous visitor sent to the login",
+            "ok": true,
+            "detail": "status 302"
+        },
+        {
+            "check": "anonymous visitor sent to the login: correlation id",
+            "ok": true,
+            "detail": "37a89a24cad82ac0d4a3ac998a8c6c9e"
+        },
+        {
+            "check": "anonymous visitor sent to the login: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "anonymous visitor sent to the login: redirect points to the public site",
+            "ok": true,
+            "detail": "http://plone.local/Plone/acl_users/credentials_cookie_auth/require_login?came_from=/Plone/%40%40overview-controlpanel"
+        },
+        {
+            "check": "missing page stays a 404",
+            "ok": true,
+            "detail": "status 404"
+        },
+        {
+            "check": "missing page stays a 404: correlation id",
+            "ok": true,
+            "detail": "57bb0720ee6cee68f19243a80db5797a"
+        },
+        {
+            "check": "missing page stays a 404: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "p95 of 20 requests at most 1000 ms",
+            "ok": true,
+            "detail": "74.0 ms"
+        }
+    ],
+    "p95_ms": 74,
+    "upstream_version": "*",
+    "date": "2026-12-21T03:47:54Z"
+}

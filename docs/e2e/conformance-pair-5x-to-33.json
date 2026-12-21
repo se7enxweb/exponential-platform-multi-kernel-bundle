@@ -1,0 +1,75 @@
+{
+    "result": "fail",
+    "profile": "exponential-platform",
+    "instance": "platform33",
+    "checks": [
+        {
+            "check": "front page",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "front page: correlation id",
+            "ok": true,
+            "detail": "6201aa5ff965cd9c0cf94988447e887c"
+        },
+        {
+            "check": "front page: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "front page: cookie platform33_eZSESSID scoped to /",
+            "ok": true,
+            "detail": "path /"
+        },
+        {
+            "check": "login form",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "login form: correlation id",
+            "ok": true,
+            "detail": "75661ddd4756e8348cc1bf3f2bbf775f"
+        },
+        {
+            "check": "login form: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "login form: cookie platform33_eZSESSID scoped to /",
+            "ok": true,
+            "detail": "path /"
+        },
+        {
+            "check": "missing page stays a 404",
+            "ok": false,
+            "detail": "status 500, expected 404/410"
+        },
+        {
+            "check": "missing page stays a 404: correlation id",
+            "ok": true,
+            "detail": "60ead0ed12f34df5f71db76351cae651"
+        },
+        {
+            "check": "missing page stays a 404: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "missing page stays a 404: cookie platform33_eZSESSID scoped to /",
+            "ok": true,
+            "detail": "path /"
+        },
+        {
+            "check": "p95 of 20 requests at most 1500 ms",
+            "ok": true,
+            "detail": "97.5 ms"
+        }
+    ],
+    "p95_ms": 97.5,
+    "upstream_version": "3",
+    "date": "2026-12-21T03:45:47Z"
+}

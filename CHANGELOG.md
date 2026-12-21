@@ -5,6 +5,9 @@
 Nothing is released yet. The first release of this branch will be `5.0.0.0`. It carries the
 same code as `6.x`, on Synergy 7.4 and PHP 8.3+.
 
+- Updated: The Velocity purge layer signs in to the panel (`purge.velocity.password`); upstream
+  `X-Cache-Tags` are collected like the other tag headers; one `firewall_context` setting for the
+  identity on both sides.
 - Updated: Decisions of 2026-12-21 (`docs/decisions.md`): WordPress 7 and Drupal 12 supported, the
   gates that passed on the line on by default, Joomla proxied on every line.
 - Added: The platform asserts its signed-in reader to proxied upstreams; a platform that is itself

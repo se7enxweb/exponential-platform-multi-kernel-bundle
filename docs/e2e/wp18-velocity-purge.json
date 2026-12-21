@@ -1,0 +1,14 @@
+{
+    "first": "HIT",
+    "second": "HIT",
+    "purge": {
+        "velocity": {
+            "ok": true,
+            "detail": "1 URLs"
+        }
+    },
+    "after_purge": "MISS",
+    "again": "HIT",
+    "new_page": true,
+    "pass": true
+}

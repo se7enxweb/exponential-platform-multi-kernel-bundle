@@ -1,0 +1,60 @@
+{
+    "result": "pass",
+    "profile": "exponential-platform",
+    "instance": "platform6",
+    "checks": [
+        {
+            "check": "front page",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "front page: correlation id",
+            "ok": true,
+            "detail": "73ba0ba28e4ffaa9f257c26daa53b678"
+        },
+        {
+            "check": "front page: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "login form",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "login form: correlation id",
+            "ok": true,
+            "detail": "60d5ca337e53bc16d63c51cbc4b1f4e5"
+        },
+        {
+            "check": "login form: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "missing page stays a 404",
+            "ok": true,
+            "detail": "status 404"
+        },
+        {
+            "check": "missing page stays a 404: correlation id",
+            "ok": true,
+            "detail": "4f8b4ed7848251d3c3e688b49956e950"
+        },
+        {
+            "check": "missing page stays a 404: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "p95 of 20 requests at most 1500 ms",
+            "ok": true,
+            "detail": "75.3 ms"
+        }
+    ],
+    "p95_ms": 75.3,
+    "upstream_version": "6",
+    "date": "2026-12-21T03:42:04Z"
+}

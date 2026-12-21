@@ -1,0 +1,65 @@
+{
+    "result": "pass",
+    "profile": "exponential-platform",
+    "instance": "platform25",
+    "checks": [
+        {
+            "check": "front page",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "front page: correlation id",
+            "ok": true,
+            "detail": "8c222f5a6157db5d572c4dea668dcf44"
+        },
+        {
+            "check": "front page: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "login form",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "login form: correlation id",
+            "ok": true,
+            "detail": "6bbd4c5707af627ea6ac969896b7d8a8"
+        },
+        {
+            "check": "login form: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "login form: cookie platform25_eZSESSID98defd6ee70dfb1dea416cecdf391f58 scoped to /",
+            "ok": true,
+            "detail": "path /"
+        },
+        {
+            "check": "missing page stays a 404",
+            "ok": true,
+            "detail": "status 404"
+        },
+        {
+            "check": "missing page stays a 404: correlation id",
+            "ok": true,
+            "detail": "5cfbca026c65691ffeb481fa2ec96301"
+        },
+        {
+            "check": "missing page stays a 404: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "p95 of 20 requests at most 1500 ms",
+            "ok": true,
+            "detail": "4.1 ms"
+        }
+    ],
+    "p95_ms": 4.1,
+    "upstream_version": "2",
+    "date": "2026-12-21T03:23:46Z"
+}
