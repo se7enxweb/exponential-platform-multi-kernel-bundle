@@ -139,7 +139,14 @@ final class ConformanceRunner
     {
         $error = null;
         try {
-            $request = Request::create($url, $method, $fields, $jar, [], ['REMOTE_ADDR' => '127.0.0.1']);
+            $server = ['REMOTE_ADDR' => '127.0.0.1'];
+            $content = null;
+            if ([] !== $fields) {
+                // A real form post: the body travels upstream, not only the parsed parameters.
+                $content = http_build_query($fields);
+                $server['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';
+            }
+            $request = Request::create($url, $method, $fields, $jar, [], $server, $content);
             if ([] !== $jar) {
                 $request->headers->set('cookie', implode('; ', array_map(static fn (string $k, string $v): string => $k . '=' . rawurlencode($v), array_keys($jar), $jar)));
             }
