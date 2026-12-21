@@ -7,7 +7,6 @@ namespace Exponential\MultiKernel\Console;
 use Exponential\MultiKernel\Routing\RequestContext;
 use Exponential\MultiKernel\Routing\RouteMatcher;
 use Exponential\MultiKernel\Routing\RouteTable;
-use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -17,6 +16,7 @@ use Symfony\Component\Yaml\Yaml;
 
 final class RouteMatchCommand extends Command
 {
+    use SiteaccessOptionTrait;
     /** @var string */
     protected static $defaultName = 'exponential:kernel:route:match';
 
@@ -27,12 +27,13 @@ final class RouteMatchCommand extends Command
      * @readonly
      */
     private ConfigFile $config;
-    use SiteaccessOptionTrait;
+
     public function __construct(ConfigFile $config)
     {
         $this->config = $config;
         parent::__construct();
     }
+
     protected function configure(): void
     {
         $this
@@ -41,6 +42,7 @@ final class RouteMatchCommand extends Command
             ->addOption('host', null, InputOption::VALUE_REQUIRED, 'Host (defaults to the URL host)')
             ->addOption('format', null, InputOption::VALUE_REQUIRED, 'text, json or yaml', 'text');
     }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $table = RouteTable::fromConfig($this->config->read()['routes'] ?? []);

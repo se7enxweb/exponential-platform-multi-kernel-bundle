@@ -48,7 +48,7 @@ final class InstanceData
             if (false === $real || !is_dir($real)) {
                 continue;
             }
-            if (strncmp($real . '/', $project . '/', strlen($project . '/')) !== 0 || $real === $project) {
+            if (0 !== strncmp($real . '/', $project . '/', strlen($project . '/')) || $real === $project) {
                 $outside[] = $real;
                 continue;
             }
@@ -57,7 +57,7 @@ final class InstanceData
                 continue;
             }
             foreach ($othersPaths as $o) {
-                if ($o === $real || strncmp($o . '/', $real . '/', strlen($real . '/')) === 0 || strncmp($real . '/', $o . '/', strlen($o . '/')) === 0) {
+                if ($o === $real || 0 === strncmp($o . '/', $real . '/', strlen($real . '/')) || 0 === strncmp($real . '/', $o . '/', strlen($o . '/'))) {
                     $shared[] = $real;
                     continue 2;
                 }
@@ -71,7 +71,7 @@ final class InstanceData
         $kept = [];
         foreach ($inside as $p) {
             foreach ($kept as $k) {
-                if (strncmp($p . '/', $k . '/', strlen($k . '/')) === 0) {
+                if (0 === strncmp($p . '/', $k . '/', strlen($k . '/'))) {
                     continue 2;
                 }
             }

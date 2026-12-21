@@ -19,9 +19,11 @@ final class PlanWriter
     private string $directory;
     /**
      * @var \Closure(): \DateTimeImmutable|null
+     *
      * @readonly
      */
     private ?\Closure $clock = null;
+
     /** @param (\Closure(): \DateTimeImmutable)|null $clock */
     public function __construct(string $directory, ?\Closure $clock = null)
     {

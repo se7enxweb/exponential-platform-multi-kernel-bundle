@@ -31,9 +31,11 @@ final class FastCgiTransport implements TransportInterface
     private string $scriptName = '/index.php';
     /**
      * @var array<string, string>
+     *
      * @readonly
      */
     private array $scripts = [];
+
     /**
      * @param array<string, string> $scripts more front controllers by path prefix, for kernels with
      *                                       several (Joomla: "/administrator" => "administrator/index.php");
@@ -54,7 +56,7 @@ final class FastCgiTransport implements TransportInterface
         $best = null;
         foreach ($this->scripts as $prefix => $script) {
             $prefix = '/' . trim($prefix, '/');
-            if (($path === $prefix || strncmp($path, $prefix . '/', strlen($prefix . '/')) === 0) && (null === $best || \strlen($prefix) > \strlen($best))) {
+            if (($path === $prefix || 0 === strncmp($path, $prefix . '/', strlen($prefix . '/'))) && (null === $best || \strlen($prefix) > \strlen($best))) {
                 $best = $prefix;
             }
         }
@@ -62,7 +64,7 @@ final class FastCgiTransport implements TransportInterface
             return [$this->scriptFilename, $this->scriptName];
         }
         $script = $this->scripts[ltrim($best, '/')] ?? $this->scripts[$best];
-        $file = strncmp($script, '/', strlen('/')) === 0 ? $script : rtrim($this->documentRoot, '/') . '/' . $script;
+        $file = 0 === strncmp($script, '/', strlen('/')) ? $script : rtrim($this->documentRoot, '/') . '/' . $script;
 
         return [$file, '/' . ltrim((string) substr($file, \strlen(rtrim($this->documentRoot, '/'))), '/')];
     }
@@ -113,7 +115,7 @@ final class FastCgiTransport implements TransportInterface
                 continue;
             }
             // CGI cannot tell "a-b" from "a_b"; refuse underscores so no header can impersonate another.
-            if (strpos($name, '_') !== false) {
+            if (false !== strpos($name, '_')) {
                 continue;
             }
             $params['HTTP_' . strtoupper(str_replace('-', '_', $name))] = $value;

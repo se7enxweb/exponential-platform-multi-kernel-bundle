@@ -32,6 +32,7 @@ final class Collision
     public const BENIGN = 'benign';
     /**
      * A class only one side ships as an autoload-only copy; the platform's copy wins.
+     *
      * @var string
      */
     public const BUNDLED = 'bundled';

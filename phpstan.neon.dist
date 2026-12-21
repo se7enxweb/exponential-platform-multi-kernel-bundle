@@ -13,3 +13,7 @@ parameters:
         -
             identifier: method.nonObject
             path: src/DependencyInjection/Configuration.php
+        # The token fallback is for the PHP 7.4 branches made from the same code; on PHP 8 it is dead.
+        -
+            path: src/Scanner/Token.php
+            identifiers: [greaterOrEqual.alwaysTrue, deadCode.unreachable]

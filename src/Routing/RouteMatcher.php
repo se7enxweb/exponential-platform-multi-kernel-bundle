@@ -17,6 +17,7 @@ final class RouteMatcher
      * @readonly
      */
     private RouteTable $table;
+
     public function __construct(RouteTable $table)
     {
         $this->table = $table;
@@ -88,14 +89,14 @@ final class RouteMatcher
             return true;
         }
 
-        return $path === $prefix || strncmp($path, $prefix . '/', strlen($prefix . '/')) === 0;
+        return $path === $prefix || 0 === strncmp($path, $prefix . '/', strlen($prefix . '/'));
     }
 
     public static function hostMatches(string $pattern, string $host): bool
     {
         $host = strtolower($host);
-        if (strncmp($pattern, '*.', strlen('*.')) === 0) {
-            return substr_compare($host, (string) substr($pattern, 1), -strlen((string) substr($pattern, 1))) === 0 && \strlen($host) > \strlen($pattern) - 1;
+        if (0 === strncmp($pattern, '*.', strlen('*.'))) {
+            return 0 === substr_compare($host, (string) substr($pattern, 1), -strlen((string) substr($pattern, 1))) && \strlen($host) > \strlen($pattern) - 1;
         }
 
         return $host === $pattern;

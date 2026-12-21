@@ -11,7 +11,7 @@ final class IpRange
     {
         $address = trim($address, '[]');
         $bits = null;
-        if (strpos($range, '/') !== false) {
+        if (false !== strpos($range, '/')) {
             [$range, $b] = explode('/', $range, 2);
             $bits = (int) $b;
         }

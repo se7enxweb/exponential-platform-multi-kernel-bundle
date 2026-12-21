@@ -12,9 +12,11 @@ final class KeyRing
 {
     /**
      * @var array<string, string>
+     *
      * @readonly
      */
     private array $keys;
+
     /** @param array<string, string> $keys key id => raw secret, current key first */
     public function __construct(array $keys)
     {

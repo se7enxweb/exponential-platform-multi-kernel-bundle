@@ -13,26 +13,31 @@ final class GlobalState
 {
     /**
      * @var array<string, array<mixed>>
+     *
      * @readonly
      */
     public array $superglobals;
     /**
      * @readonly
+     *
      * @var string|false
      */
     public $cwd;
     /**
      * @var mixed
+     *
      * @readonly
      */
     public $errorHandler;
     /**
      * @var mixed
+     *
      * @readonly
      */
     public $exceptionHandler;
     /**
      * @var array<int, string|false>
+     *
      * @readonly
      */
     public array $locale;
@@ -46,6 +51,7 @@ final class GlobalState
     public int $obLevel;
     /**
      * @var array<string, string|false>
+     *
      * @readonly
      */
     public array $ini;
@@ -55,11 +61,13 @@ final class GlobalState
     public bool $sessionSet;
     /**
      * @readonly
+     *
      * @var mixed
      */
     public $session;
     /**
      * Ini values a foreign kernel commonly changes.
+     *
      * @var mixed[]
      */
     public const WATCHED_INI = [
@@ -86,8 +94,8 @@ final class GlobalState
      * @param array<int, string|false>    $locale
      * @param mixed                       $errorHandler
      * @param mixed                       $exceptionHandler
-     * @param string|false $cwd
-     * @param mixed $session
+     * @param string|false                $cwd
+     * @param mixed                       $session
      */
     private function __construct(array $superglobals, $cwd, $errorHandler, $exceptionHandler, array $locale, string $timezone, int $obLevel, array $ini, bool $sessionSet, $session)
     {

@@ -26,7 +26,6 @@ final class ModeDecision
      */
     public ?string $gate = null;
     /**
-     * @var bool|null
      * @readonly
      */
     public ?bool $gateState = null;
@@ -73,7 +72,7 @@ final class ModeDecision
 
     /**
      * @param bool|null $gateState true passed, false failed, null not proven yet
-     * @param mixed $mode
+     * @param mixed     $mode
      */
     public function __construct($mode, string $reason, string $detail, ?string $gate = null, ?bool $gateState = null)
     {

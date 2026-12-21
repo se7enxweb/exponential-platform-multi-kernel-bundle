@@ -25,6 +25,7 @@ final class ErrorPageFactory
      * @readonly
      */
     private LoggerInterface $logger;
+
     public function __construct(?string $templateFile = null, ?LoggerInterface $logger = null)
     {
         $logger ??= new NullLogger();

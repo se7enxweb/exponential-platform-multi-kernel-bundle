@@ -23,9 +23,11 @@ final class ProxyKernelFactory implements KernelFactoryInterface
     private ForwardedHeaders $forwarded;
     /**
      * @var \Closure(\Symfony\Component\HttpFoundation\Request): \Exponential\MultiKernel\Identity\Identity|null
+     *
      * @readonly
      */
     private ?\Closure $identity = null;
+
     /** @param (\Closure(\Symfony\Component\HttpFoundation\Request): \Exponential\MultiKernel\Identity\Identity)|null $identity */
     public function __construct(ForwardedHeaders $forwarded, ?\Closure $identity = null)
     {

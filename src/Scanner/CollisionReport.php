@@ -16,9 +16,11 @@ final class CollisionReport
     public string $newer;
     /**
      * @var list<Collision>
+     *
      * @readonly
      */
     public array $collisions;
+
     /** @param list<Collision> $collisions */
     public function __construct(string $older, string $newer, array $collisions)
     {

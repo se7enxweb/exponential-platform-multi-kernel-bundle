@@ -71,9 +71,11 @@ final class KernelRemoveCommand extends Command
     private ?\Closure $clock = null;
     /**
      * @var iterable<RemoveStepProviderInterface>
+     *
      * @readonly
      */
     private iterable $providers = [];
+
     /**
      * @param iterable<RemoveStepProviderInterface> $providers
      */
@@ -95,6 +97,7 @@ final class KernelRemoveCommand extends Command
         $this->providers = $providers;
         parent::__construct();
     }
+
     protected function configure(): void
     {
         $this
@@ -112,6 +115,7 @@ final class KernelRemoveCommand extends Command
             ->addOption('yes', 'y', InputOption::VALUE_NONE, 'Do not ask for confirmation')
             ->addOption('plan-file', null, InputOption::VALUE_REQUIRED, 'Where to write the plan');
     }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $name = (string) $input->getArgument('name');
@@ -433,9 +437,10 @@ final class KernelRemoveCommand extends Command
 
         return ExitCode::OK;
     }
+
     private static function resolveDsn(string $value): ?string
     {
-        if (strncmp($value, 'env:', strlen('env:')) === 0) {
+        if (0 === strncmp($value, 'env:', strlen('env:'))) {
             $env = $_SERVER[substr($value, 4)] ?? $_ENV[substr($value, 4)] ?? getenv((string) substr($value, 4));
 
             return \is_string($env) && '' !== $env ? $env : null;

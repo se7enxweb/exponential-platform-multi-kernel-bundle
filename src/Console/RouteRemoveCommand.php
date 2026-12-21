@@ -6,7 +6,6 @@ namespace Exponential\MultiKernel\Console;
 
 use Exponential\MultiKernel\Routing\InvalidRouteTableException;
 use Exponential\MultiKernel\Routing\RouteTable;
-use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -29,6 +28,7 @@ final class RouteRemoveCommand extends Command
      * @readonly
      */
     private PlanWriter $plans;
+
     public function __construct(
         ConfigFile $config,
         PlanWriter $plans
@@ -37,6 +37,7 @@ final class RouteRemoveCommand extends Command
         $this->plans = $plans;
         parent::__construct();
     }
+
     protected function configure(): void
     {
         $this
@@ -44,6 +45,7 @@ final class RouteRemoveCommand extends Command
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Print the change, write nothing')
             ->addOption('plan-file', null, InputOption::VALUE_REQUIRED, 'Where to write the plan');
     }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $name = (string) $input->getArgument('name');

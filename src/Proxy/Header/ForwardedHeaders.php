@@ -21,6 +21,7 @@ final class ForwardedHeaders
     private string $mode = self::MODE_STRIP_SET;
     /**
      * @var list<string>
+     *
      * @readonly
      */
     private array $trustedProxies = [];
@@ -39,6 +40,7 @@ final class ForwardedHeaders
 
     /**
      * Prefixes and names a client may never set on its own.
+     *
      * @var mixed[]
      */
     private const STRIPPED_PREFIXES = ['x-forwarded-', 'x-exp-'];
@@ -49,6 +51,7 @@ final class ForwardedHeaders
 
     /**
      * Hop-by-hop headers (RFC 9110 7.6.1) are never forwarded either way.
+     *
      * @var mixed[]
      */
     public const HOP_BY_HOP = ['connection', 'keep-alive', 'proxy-connection', 'te', 'trailer', 'transfer-encoding', 'upgrade', 'proxy-authorization', 'proxy-authenticate'];
@@ -67,7 +70,7 @@ final class ForwardedHeaders
 
     /**
      * @param array<array-key, list<string|null>|string> $clientHeaders the request headers as received
-     * @param string                             $remoteAddr    the address of the hop that reached the platform
+     * @param string                                     $remoteAddr    the address of the hop that reached the platform
      *
      * @return array<string, string> the headers to send upstream (lower-case names)
      */
@@ -149,7 +152,7 @@ final class ForwardedHeaders
             return true;
         }
         foreach (self::STRIPPED_PREFIXES as $prefix) {
-            if (strncmp($lowerName, $prefix, strlen($prefix)) === 0) {
+            if (0 === strncmp($lowerName, $prefix, strlen($prefix))) {
                 return true;
             }
         }
@@ -172,7 +175,7 @@ final class ForwardedHeaders
     /** RFC 7239 section 6: IPv6 nodes are bracketed and quoted. */
     private static function quoteNode(string $address): string
     {
-        return strpos($address, ':') !== false ? '"[' . $address . ']"' : $address;
+        return false !== strpos($address, ':') ? '"[' . $address . ']"' : $address;
     }
 
     private static function quoteValue(string $value): string

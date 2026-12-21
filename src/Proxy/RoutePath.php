@@ -14,6 +14,6 @@ final class RoutePath
             return true;
         }
 
-        return $path === $prefix || strncmp($path, $prefix . '/', strlen($prefix . '/')) === 0 || strncmp($path, $prefix . '?', strlen($prefix . '?')) === 0;
+        return $path === $prefix || 0 === strncmp($path, $prefix . '/', strlen($prefix . '/')) || 0 === strncmp($path, $prefix . '?', strlen($prefix . '?'));
     }
 }

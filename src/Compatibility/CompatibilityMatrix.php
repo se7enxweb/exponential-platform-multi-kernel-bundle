@@ -86,6 +86,7 @@ final class CompatibilityMatrix
 
     /**
      * Database engines a kernel can use; `null` means whatever the kernel's own config says.
+     *
      * @var mixed[]
      */
     public const DATABASE_ENGINES = [

@@ -65,7 +65,7 @@ final class Client
     private function connect()
     {
         $address = $this->address;
-        if (strncmp($address, '/', strlen('/')) === 0) {
+        if (0 === strncmp($address, '/', strlen('/'))) {
             $address = 'unix://' . $address;
         }
         $errno = 0;

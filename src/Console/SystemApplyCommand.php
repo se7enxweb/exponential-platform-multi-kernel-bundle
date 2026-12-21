@@ -8,7 +8,6 @@ use Exponential\MultiKernel\Add\AddStep;
 use Exponential\MultiKernel\Add\StepRunner;
 use Exponential\MultiKernel\System\FpmPoolGenerator;
 use Exponential\MultiKernel\System\SystemApplier;
-use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -45,6 +44,7 @@ final class SystemApplyCommand extends Command
      * @readonly
      */
     private string $projectDir;
+
     public function __construct(
         ConfigFile $config,
         PlanWriter $plans,
@@ -57,6 +57,7 @@ final class SystemApplyCommand extends Command
         $this->projectDir = $projectDir;
         parent::__construct();
     }
+
     protected function configure(): void
     {
         $this
@@ -67,6 +68,7 @@ final class SystemApplyCommand extends Command
             ->addOption('yes', 'y', InputOption::VALUE_NONE, 'Do not ask for confirmation')
             ->addOption('plan-file', null, InputOption::VALUE_REQUIRED, 'Where to write the plan');
     }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $name = (string) $input->getArgument('name');

@@ -17,6 +17,7 @@ final class ProcessComposerRunner implements ComposerRunnerInterface
      * @readonly
      */
     private int $timeout = 1800;
+
     public function __construct(?string $composer = null, int $timeout = 1800)
     {
         $this->composer = $composer;
@@ -26,7 +27,7 @@ final class ProcessComposerRunner implements ComposerRunnerInterface
     public function run(string $projectDir, array $arguments): void
     {
         $composer = $this->composer ?? (new ExecutableFinder())->find('composer');
-        if ($composer === null) {
+        if (null === $composer) {
             throw new \RuntimeException('composer was not found on the PATH.');
         }
         $process = new Process(array_merge([$composer], $arguments, ['--no-interaction']), $projectDir);

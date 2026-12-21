@@ -40,9 +40,10 @@ final class SystemApplierTest extends TestCase
     {
         $ran = &$this->ran;
         $code = &$this->testCode;
-        $runner = new class ($ran, $code) implements CommandRunnerInterface {
+        $runner = new class($ran, $code) implements CommandRunnerInterface {
             private array $ran;
             private int $code;
+
             public function __construct(array &$ran, int &$code)
             {
                 $this->ran = &$ran;

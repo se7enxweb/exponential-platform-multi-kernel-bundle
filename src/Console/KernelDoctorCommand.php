@@ -5,18 +5,17 @@ declare(strict_types=1);
 namespace Exponential\MultiKernel\Console;
 
 use Exponential\MultiKernel\Compatibility\CompatibilityChecker;
+use Exponential\MultiKernel\Compatibility\CompatibilityMatrix;
 use Exponential\MultiKernel\Compatibility\ModeRefusedException;
 use Exponential\MultiKernel\Compatibility\UnsupportedKernelException;
-use Exponential\MultiKernel\Compatibility\CompatibilityMatrix;
 use Exponential\MultiKernel\Doctor\AdvisoryDrift;
 use Exponential\MultiKernel\Doctor\AdvisoryReference;
 use Exponential\MultiKernel\Doctor\BundledVersions;
-use Exponential\MultiKernel\Run\PhpBinary;
 use Exponential\MultiKernel\Doctor\PrincipleCheck;
 use Exponential\MultiKernel\Doctor\RouteLint;
 use Exponential\MultiKernel\Routing\InvalidRouteTableException;
 use Exponential\MultiKernel\Routing\RouteTable;
-use Symfony\Component\Console\Attribute\AsCommand;
+use Exponential\MultiKernel\Run\PhpBinary;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -47,6 +46,7 @@ final class KernelDoctorCommand extends Command
      * @readonly
      */
     private string $projectDir;
+
     public function __construct(
         ConfigFile $config,
         CompatibilityChecker $checker,
@@ -59,10 +59,12 @@ final class KernelDoctorCommand extends Command
         $this->projectDir = $projectDir;
         parent::__construct();
     }
+
     protected function configure(): void
     {
         $this->addArgument('name', InputArgument::OPTIONAL, 'Only this instance');
     }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $errors = 0;
