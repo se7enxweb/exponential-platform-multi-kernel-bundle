@@ -1,0 +1,61 @@
+name: Live conformance
+
+# MKB-R30: every week, the reference profiles' conformance suites against real servers: the
+# minimal PHP app, WSGI, ASGI and Rack apps and a Plone 6 site, through the bundle's proxy path.
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: Generic, WSGI, ASGI, Rack and Plone profiles
+    runs-on: ubuntu-latest
+    services:
+      plone:
+        image: plone/plone-backend:6.1
+        env:
+          SITE: Plone
+          TYPE: classic
+        ports:
+          - 8680:8080
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: se7enxweb/exponential-platform-multi-kernel-profile-generic
+          ref: '1.x'
+          path: .ci/generic
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - name: Servers for the WSGI, ASGI and Rack fixtures
+        run: |
+          pip install --quiet uvicorn
+          gem install --no-document rackup webrick
+      - name: Install
+        run: composer update --no-interaction --no-progress --prefer-dist
+      - name: Wait for Plone
+        run: |
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://127.0.0.1:8680/Plone && exit 0; sleep 5; done
+          echo "::error::Plone did not come up"; exit 1
+      - name: Live conformance
+        env:
+          MKB_PLONE_URL: http://127.0.0.1:8680
+        run: php tests/Live/live_conformance.php .ci/generic live-conformance.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-conformance
+          path: live-conformance.json
