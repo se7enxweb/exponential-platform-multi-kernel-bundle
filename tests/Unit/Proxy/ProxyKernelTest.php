@@ -72,6 +72,7 @@ final class ProxyKernelTest extends TestCase
         $r = Request::create('https://www.example.com/blog/wp-login.php?x=1', 'POST', [], [
             'PHPSESSID' => 'platform-session',
             'eZSESSID98' => 'legacy-session',
+            'IBX_SESSION_ID98defd' => 'dxp-session',
             'wordpress_logged_in_x' => 'wp-cookie',
         ], [], ['REMOTE_ADDR' => '203.0.113.9'], 'log=a');
         $r->headers->set('X-Forwarded-For', '6.6.6.6');
@@ -99,7 +100,7 @@ final class ProxyKernelTest extends TestCase
         self::assertSame('https://www.example.com/blog/wp-admin/', $response->headers->get('location'));
         $cookie = $response->headers->getCookies()[0];
         self::assertSame('/blog', $cookie->getPath(), 'upstream cookies are scoped to the public path');
-        self::assertSame(['blog:post-1', 'blog:post-2'], ResponseMapper::cacheTags($response));
+        self::assertSame(['blog.post-1', 'blog.post-2'], ResponseMapper::cacheTags($response));
         self::assertNull($response->headers->get('cache-tag'));
         self::assertSame($sent['headers']['x-request-id'], $response->headers->get('x-request-id'));
     }

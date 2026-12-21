@@ -82,8 +82,11 @@ final class PlatformIdentityProvider
             }
         }
         if (null !== $this->platformRoles && !$fromSession) {
-            // Before the firewall the repository's current user is still the anonymous one.
             $roles = array_merge($roles, $this->platformRoles->names());
+        } elseif (null !== $this->platformRoles && null !== $userId) {
+            // Before the firewall the repository's current user is still the anonymous one: the
+            // signed-in user's roles are read for its id, so a role change counts at once (MKB-R14).
+            $roles = array_merge($roles, $this->platformRoles->namesFor($userId));
         }
         /** @var mixed $repository */
         $repository = $this->repository;

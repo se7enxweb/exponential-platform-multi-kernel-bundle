@@ -38,7 +38,7 @@ final class VelocityPurgeLayer implements PurgeLayerInterface
         return 'velocity';
     }
 
-    public function purge(array $tags, array $urls): array
+    public function purge(array $tags, array $urls, string $correlationId = ''): array
     {
         if (null === $this->token && null !== $this->password && [] !== $urls && !$this->signIn()) {
             return ['ok' => false, 'detail' => 'the Velocity panel refused the password'];
@@ -48,9 +48,9 @@ final class VelocityPurgeLayer implements PurgeLayerInterface
             $path = (string) parse_url($url, PHP_URL_PATH);
             $query = parse_url($url, PHP_URL_QUERY);
             $body = (string) json_encode(['url' => ('' === $path ? '/' : $path) . (null !== $query && false !== $query ? '?' . $query : '')]);
-            $r = $this->http->send('POST', $this->panel . '/Q/api/cache/purge', $this->headers(), $body);
+            $r = $this->http->send('POST', $this->panel . '/Q/api/cache/purge', $this->headers($correlationId), $body);
             if (401 === $r['status'] && null !== $this->password && $this->signIn()) {
-                $r = $this->http->send('POST', $this->panel . '/Q/api/cache/purge', $this->headers(), $body);
+                $r = $this->http->send('POST', $this->panel . '/Q/api/cache/purge', $this->headers($correlationId), $body);
             }
             if ($r['status'] < 200 || $r['status'] >= 300) {
                 $failed[] = sprintf('%s: %d', $url, $r['status']);
@@ -61,9 +61,12 @@ final class VelocityPurgeLayer implements PurgeLayerInterface
     }
 
     /** @return array<string, string> */
-    private function headers(): array
+    private function headers(string $correlationId = ''): array
     {
         $headers = ['content-type' => 'application/json'];
+        if ('' !== $correlationId) {
+            $headers['x-request-id'] = $correlationId;
+        }
         if (null !== $this->token) {
             $headers['authorization'] = 'Bearer ' . $this->token;
         }

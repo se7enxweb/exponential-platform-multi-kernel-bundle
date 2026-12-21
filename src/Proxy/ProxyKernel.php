@@ -24,6 +24,12 @@ final class ProxyKernel implements ForeignKernelInterface
      */
     private string $name;
     /**
+     * Set by the route (rewrite_body, MKB-R19): the upstream's URLs in a text body become public ones.
+     *
+     * @var string
+     */
+    public const ATTR_REWRITE_BODY = '_exp_mkb_rewrite_body';
+    /**
      * @readonly
      */
     private string $kernelType;
@@ -66,7 +72,7 @@ final class ProxyKernel implements ForeignKernelInterface
      *
      * @readonly
      */
-    private array $platformCookies = ['PHPSESSID', 'eZSESSID*', 'REMEMBERME', 'is_logged_in'];
+    private array $platformCookies = ['PHPSESSID', 'eZSESSID*', 'IBX_SESSION_ID*', 'REMEMBERME', 'is_logged_in'];
     /**
      * @var string
      */
@@ -88,7 +94,7 @@ final class ProxyKernel implements ForeignKernelInterface
      * @param list<string>                       $platformCookies cookie names (or "prefix*") never sent upstream
      * @param (\Closure(Request): Identity)|null $identity
      */
-    public function __construct(string $name, string $kernelType, TransportInterface $transport, ForwardedHeaders $forwarded, ResponseMapper $mapper, CircuitBreaker $breaker, ?AssertionSigner $signer = null, ?\Closure $identity = null, ?string $mountPrefix = null, bool $stripPrefix = false, array $platformCookies = ['PHPSESSID', 'eZSESSID*', 'REMEMBERME', 'is_logged_in'])
+    public function __construct(string $name, string $kernelType, TransportInterface $transport, ForwardedHeaders $forwarded, ResponseMapper $mapper, CircuitBreaker $breaker, ?AssertionSigner $signer = null, ?\Closure $identity = null, ?string $mountPrefix = null, bool $stripPrefix = false, array $platformCookies = ['PHPSESSID', 'eZSESSID*', 'IBX_SESSION_ID*', 'REMEMBERME', 'is_logged_in'])
     {
         $this->name = $name;
         $this->kernelType = $kernelType;
@@ -216,6 +222,10 @@ final class ProxyKernel implements ForeignKernelInterface
 
         $response = $this->mapper->map($result['status'], $result['headers'], $result['body']);
         $response->headers->set('x-request-id', $correlationId);
+        if (true === $request->attributes->get(self::ATTR_REWRITE_BODY) && ResponseMapper::isRewritableText($response)) {
+            $response->setContent($this->mapper->rewriteBody((string) $response->getContent()));
+            $response->headers->set('x-exp-mkb-rewritten', 'body');
+        }
 
         return $response;
     }

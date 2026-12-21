@@ -26,7 +26,7 @@ final class PlatformPurgeLayer implements PurgeLayerInterface
         return 'platform';
     }
 
-    public function purge(array $tags, array $urls): array
+    public function purge(array $tags, array $urls, string $correlationId = ''): array
     {
         if ([] === $tags) {
             return ['ok' => true, 'detail' => 'no tags'];

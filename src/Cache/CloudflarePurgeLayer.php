@@ -42,7 +42,7 @@ final class CloudflarePurgeLayer implements PurgeLayerInterface
         return 'cloudflare';
     }
 
-    public function purge(array $tags, array $urls): array
+    public function purge(array $tags, array $urls, string $correlationId = ''): array
     {
         $bodies = [];
         if ($this->tagPurge) {
@@ -54,7 +54,7 @@ final class CloudflarePurgeLayer implements PurgeLayerInterface
         }
         $failed = [];
         foreach ($bodies as $body) {
-            $r = $this->http->send('POST', sprintf('%s/zones/%s/purge_cache', $this->api, rawurlencode($this->zone)), ['authorization' => 'Bearer ' . $this->token, 'content-type' => 'application/json'], (string) json_encode($body));
+            $r = $this->http->send('POST', sprintf('%s/zones/%s/purge_cache', $this->api, rawurlencode($this->zone)), ['authorization' => 'Bearer ' . $this->token, 'content-type' => 'application/json'] + ('' !== $correlationId ? ['x-request-id' => $correlationId] : []), (string) json_encode($body));
             $answer = json_decode($r['body'], true);
             if (200 !== $r['status'] || !\is_array($answer) || true !== ($answer['success'] ?? null)) {
                 $failed[] = sprintf('%d %s', $r['status'], substr($r['body'], 0, 200));

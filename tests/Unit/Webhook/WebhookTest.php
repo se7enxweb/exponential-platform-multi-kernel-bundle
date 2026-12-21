@@ -53,9 +53,10 @@ final class WebhookTest extends TestCase
                 return 'recorder';
             }
 
-            public function purge(array $tags, array $urls): array
+            public function purge(array $tags, array $urls, string $correlationId = ''): array
             {
                 $this->purged[] = $tags;
+                $GLOBALS['mkb_test_purge_correlation'] = $correlationId;
 
                 return ['ok' => true, 'detail' => \count($tags) . ' tags'];
             }
@@ -69,9 +70,12 @@ final class WebhookTest extends TestCase
         return (string) json_encode(['specversion' => '1.0', 'type' => CloudEventVerifier::TYPE, 'source' => 'https://blog.internal', 'id' => $id, 'time' => '2026-12-21T00:00:00Z', 'datacontenttype' => 'application/json', 'data' => ['tags' => $tags]]);
     }
 
-    private function post(WebhookListener $listener, string $path, string $body, ?string $signature, string $method = 'POST'): Response
+    private function post(WebhookListener $listener, string $path, string $body, ?string $signature, string $method = 'POST', ?string $requestId = null): Response
     {
         $request = Request::create('https://www.example.com' . $path, $method, [], [], [], [], $body);
+        if (null !== $requestId) {
+            $request->headers->set('x-request-id', $requestId);
+        }
         if (null !== $signature) {
             $request->headers->set('x-exp-mkb-signature', $signature);
         }
@@ -91,7 +95,7 @@ final class WebhookTest extends TestCase
         $response = $this->post($listener, '/_exp_mkb/events/blog', $body, CloudEventVerifier::sign('blog-secret', $body, time()));
         self::assertLessThan(5.0, microtime(true) - $start, 'purged within 5 s');
         self::assertSame(202, $response->getStatusCode(), (string) $response->getContent());
-        self::assertSame([['blog:post-42']], $this->purged, 'namespaced to the instance the event is for');
+        self::assertSame([['blog.post-42']], $this->purged, 'namespaced to the instance the event is for');
 
         $replay = $this->post($listener, '/_exp_mkb/events/blog', $body, CloudEventVerifier::sign('blog-secret', $body, time()));
         self::assertSame(409, $replay->getStatusCode(), 'the same id again is a replay');
@@ -123,5 +127,18 @@ final class WebhookTest extends TestCase
         $event = new GetResponseEvent($this->createMock(HttpKernelInterface::class), $other, HttpKernelInterface::MASTER_REQUEST);
         $listener->onKernelRequest($event);
         self::assertNull($event->getResponse(), 'other paths are not touched');
+    }
+
+    public function testTheSendersRequestIdReachesThePurgeAndTheAnswer(): void
+    {
+        $listener = $this->listener();
+        $body = self::event('e-cid');
+        $response = $this->post($listener, '/_exp_mkb/events/blog', $body, CloudEventVerifier::sign('blog-secret', $body, time()), 'POST', 'shop-req-0001');
+        self::assertSame(202, $response->getStatusCode());
+        self::assertSame('shop-req-0001', $response->headers->get('x-request-id'));
+        self::assertSame('shop-req-0001', json_decode((string) $response->getContent(), true)['correlation_id']);
+        self::assertSame('shop-req-0001', $GLOBALS['mkb_test_purge_correlation'], 'the purge layers get the same id');
+        $odd = $this->post($listener, '/_exp_mkb/events/blog', self::event('e-cid2'), CloudEventVerifier::sign('blog-secret', self::event('e-cid2'), time()), 'POST', "bad id\n");
+        self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', (string) $odd->headers->get('x-request-id'), 'an unusable id is replaced');
     }
 }
