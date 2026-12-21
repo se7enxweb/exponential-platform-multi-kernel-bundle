@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""WP19 on nas: the visibility sets (MKB-R28) through a real platform login on the DXP 6 project:
+"""WP19 on a throwaway test host: the visibility sets (MKB-R28) through a real platform login on the DXP 6 project:
 anonymous, a member, an editor and the administrator each list /_exp_mkb/summaries."""
 import hashlib, hmac, http.cookiejar, json, os, re, time, html, urllib.parse, urllib.request
 
 BASE = "http://127.0.0.1:8623"
-secret = next(l.split("=", 1)[1].strip() for l in open("/srv/mkb/wp0/dxp6/.env.local") if l.startswith("MKB_BLOG_WEBHOOK_SECRET="))
-admin_pw = open("/srv/mkb/wp0/s12/platform-admin.txt").read().strip()
+secret = next(l.split("=", 1)[1].strip() for l in open(os.environ["MKB_TEST_PROJECT"] + "/.env.local") if l.startswith("MKB_BLOG_WEBHOOK_SECRET="))
+admin_pw = open(os.environ["MKB_PLATFORM_ADMIN_PASSWORD_FILE"]).read().strip()
 reader_pw = os.environ["MKB_READER_PASSWORD"]
 
 def event(ev):

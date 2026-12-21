@@ -1,12 +1,12 @@
 <?php
-// WP19 on nas: the shared layer of the DXP 6.x test project (served on 127.0.0.1:8623) end to end:
+// WP19 on a throwaway test host: the shared layer of the DXP 6.x test project (served on 127.0.0.1:8623) end to end:
 // a signed summary event is queryable in REST and GraphQL within 10 s, a delete event removes it,
 // the schemas are published, the menu fragment is tagged. Anonymous reader.
-require '/srv/mkb/bundle/vendor/autoload.php';
+require __DIR__ . '/../../vendor/autoload.php';
 use Exponential\MultiKernel\Webhook\CloudEventVerifier;
 $base = 'http://127.0.0.1:8623/_exp_mkb';
 $secret = '';
-foreach (file('/srv/mkb/wp0/dxp6/.env.local') ?: [] as $line) {
+foreach (file(getenv('MKB_TEST_PROJECT') . '/.env.local') ?: [] as $line) {
     if (0 === strpos($line, 'MKB_BLOG_WEBHOOK_SECRET=')) {
         $secret = trim(substr($line, strlen('MKB_BLOG_WEBHOOK_SECRET=')));
     }

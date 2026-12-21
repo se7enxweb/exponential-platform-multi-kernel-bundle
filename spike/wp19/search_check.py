@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""WP19 on nas: unified search (MKB-R26): one query returns the platform's own content and the
+"""WP19 on a throwaway test host: unified search (MKB-R26): one query returns the platform's own content and the
 foreign summaries in one list, each with its source; a summary the reader may not see is left out."""
+import os
 import hashlib, hmac, json, time, urllib.request
 
 BASE = "http://127.0.0.1:8623"
-secret = next(l.split("=", 1)[1].strip() for l in open("/srv/mkb/wp0/dxp6/.env.local") if l.startswith("MKB_BLOG_WEBHOOK_SECRET="))
+secret = next(l.split("=", 1)[1].strip() for l in open(os.environ["MKB_TEST_PROJECT"] + "/.env.local") if l.startswith("MKB_BLOG_WEBHOOK_SECRET="))
 
 def event(ev):
     body = json.dumps(ev).encode()
