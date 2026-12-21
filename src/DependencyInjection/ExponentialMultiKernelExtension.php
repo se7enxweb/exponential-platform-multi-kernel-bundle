@@ -87,8 +87,16 @@ final class ExponentialMultiKernelExtension extends Extension
             new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ]);
 
+        $container->register(\Exponential\MultiKernel\Hub\PlatformRoles::class)->setArguments([
+            new Reference('ibexa.api.repository', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+        ]);
+        $container->register(\Exponential\MultiKernel\Identity\PlatformIdentityProvider::class)->setArguments([
+            new Reference('security.token_storage', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            new Reference(\Exponential\MultiKernel\Hub\PlatformRoles::class),
+            new Reference('ibexa.api.repository', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+        ]);
         $container->register(ProxyKernelFactory::class)
-            ->setArguments([new Reference(ForwardedHeaders::class)])
+            ->setArguments([new Reference(ForwardedHeaders::class), new Reference(\Exponential\MultiKernel\Identity\PlatformIdentityProvider::class)])
             ->addTag(self::FACTORY_TAG, ['priority' => -100]);
 
         // One configuration service per instance: env references resolve when that instance is
@@ -156,14 +164,32 @@ final class ExponentialMultiKernelExtension extends Extension
         $container->register(\Exponential\MultiKernel\Webhook\FileEventStore::class)->setArguments(['%kernel.project_dir%/var/multi-kernel/events']);
         $container->register(\Exponential\MultiKernel\Webhook\CloudEventVerifier::class)
             ->setArguments([new Reference(\Exponential\MultiKernel\Webhook\FileEventStore::class), $config['webhooks']['max_age']]);
+        $accept = $config['accept_identity'];
+        if ($accept['enabled']) {
+            $acceptKeys = [];
+            foreach ((array) $accept['keys'] as $id => $secret) {
+                $acceptKeys[(string) $id] = $secret;
+            }
+            $container->register('exponential_multi_kernel.accept_identity.keys', \Exponential\MultiKernel\Identity\KeyRing::class)
+                ->setFactory([\Exponential\MultiKernel\Identity\KeyRing::class, 'fromBase64'])->setArguments([$acceptKeys]);
+            $container->register('exponential_multi_kernel.accept_identity.verifier', \Exponential\MultiKernel\Identity\AssertionVerifier::class)
+                ->setArguments([new Reference('exponential_multi_kernel.accept_identity.keys'), (string) $accept['audience'], new Reference(\Exponential\MultiKernel\Identity\InMemoryNonceStore::class)]);
+            $container->register(\Exponential\MultiKernel\Identity\InMemoryNonceStore::class);
+            $container->register(\Exponential\MultiKernel\Identity\AssertionLoginListener::class)
+                ->setArguments([
+                    new Reference('exponential_multi_kernel.accept_identity.verifier'),
+                    new Reference('ibexa.api.repository', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    new Reference('security.token_storage', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    new Reference((string) $accept['user_provider'], ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                ])
+                ->addTag('kernel.event_subscriber');
+        }
         $hub = $config['hub'];
         $container->register(\Exponential\MultiKernel\Hub\SummaryStore::class)->setArguments([$hub['database_url']]);
         if ($hub['enabled']) {
             $container->register(\Exponential\MultiKernel\Hub\Visibility::class)->setArguments([$hub['visibility']]);
             $container->register(\Exponential\MultiKernel\Hub\MenuProvider::class)->setArguments([array_values((array) $hub['menu'])]);
-            $container->register(\Exponential\MultiKernel\Hub\PlatformRoles::class)->setArguments([
-                new Reference('ibexa.api.repository', ContainerInterface::NULL_ON_INVALID_REFERENCE),
-            ]);
             if (!$container->has(\Exponential\MultiKernel\Hub\PlatformSearchInterface::class)) {
                 $container->register(\Exponential\MultiKernel\Hub\PlatformSearchInterface::class, \Exponential\MultiKernel\Hub\PlatformContentSearch::class)->setArguments([
                     new Reference('ibexa.api.repository', ContainerInterface::NULL_ON_INVALID_REFERENCE),
