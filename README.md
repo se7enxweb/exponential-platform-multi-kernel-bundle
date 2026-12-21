@@ -12,7 +12,8 @@ installs and any HTTP application next to it:
   with the platform still the front door: routing, trusted headers, the signed identity, cookie
   isolation, cache tags and contained failures.
 
-> **Status:** on Packagist as the development version `2.x-dev`; tagged releases follow. This is branch `2.x`:
+> **Status:** released as `1.0.0.0` (2026-12-21; later fixes count the last position, `1.0.0.1`); the
+> branch head is on Packagist as `2.x-dev`. This is branch `2.x`:
 > Exponential Platform DXP 2.5 (Synergy 3.4, PHP 7.4+, no Symfony Flex). Registration and
 > configuration without Flex are described in `docs/no-flex.md`.
 
