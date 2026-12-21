@@ -86,6 +86,11 @@ final class AssertionLoginListener implements EventSubscriberInterface
                 }
                 $request->attributes->set('_exp_mkb_session_restore', [$key, $session->has($key) ? $session->get($key) : null]);
                 $session->set($key, serialize($token));
+                // The firewall reads a session only when the request brought one (hasPreviousSession()).
+                if (!$request->hasPreviousSession()) {
+                    $session->start();
+                    $request->cookies->set($session->getName(), $session->getId());
+                }
             }
         } catch (\Throwable $e) {
             $this->log(sprintf('Identity assertion for "%s" not applied: %s', $login, $e->getMessage()));

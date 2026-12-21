@@ -86,4 +86,15 @@ final class PlatformIdentityTest extends TestCase
         $listener->onKernelResponse(new FilterResponseEvent($kernel, $request, HttpKernelInterface::MASTER_REQUEST, new Response()));
         self::assertSame('previous', $session->get('_security_ibexa'), 'and the session gets its own value back');
     }
+
+    public function testBeforeTheFirewallTheReaderComesFromTheSession(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('_security_ibexa', serialize(new UsernamePasswordToken(new InMemoryUser('editor1', null, ['ROLE_USER']), 'ibexa', ['ROLE_USER'])));
+        $request = Request::create('https://www.example.com/news', 'GET', [], [$session->getName() => 'x']);
+        $request->setSession($session);
+        $identity = (new PlatformIdentityProvider(new TokenStorage(), null, null, 'ibexa'))($request);
+        self::assertSame('editor1', $identity->login);
+        self::assertTrue((new PlatformIdentityProvider(new TokenStorage(), null, null, 'ibexa'))(Request::create('https://www.example.com/news'))->isAnonymous(), 'no session cookie: anonymous');
+    }
 }
