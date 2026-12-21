@@ -4,6 +4,11 @@
     "type": "symfony-bundle",
     "license": "GPL-2.0-or-later",
     "homepage": "https://github.com/se7enxweb/exponential-platform-multi-kernel-bundle",
+    "support": {
+        "issues": "https://github.com/se7enxweb/exponential-platform-multi-kernel-bundle/issues",
+        "source": "https://github.com/se7enxweb/exponential-platform-multi-kernel-bundle/tree/3.x",
+        "docs": "https://github.com/se7enxweb/exponential-platform-multi-kernel-bundle/blob/3.x/README.md"
+    },
     "authors": [
         {
             "name": "7x",
