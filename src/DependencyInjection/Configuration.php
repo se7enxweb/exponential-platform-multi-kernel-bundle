@@ -221,6 +221,7 @@ final class Configuration implements ConfigurationInterface
                             ->integerNode('priority')->defaultValue(0)->end()
                             ->enumNode('routing')->values(['bundle', 'edge'])->defaultValue('bundle')->end()
                             ->booleanNode('strip_prefix')->defaultFalse()->end()
+                            ->booleanNode('rewrite_body')->defaultFalse()->info('MKB-R19, opt in: rewrite the upstream\'s own URLs in text bodies (HTML, CSS, JavaScript, JSON, XML) to the public ones.')->end()
                         ->end()
                     ->end()
                 ->end()

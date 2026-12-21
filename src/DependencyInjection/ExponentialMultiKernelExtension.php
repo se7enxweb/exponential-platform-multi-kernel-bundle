@@ -233,6 +233,7 @@ final class ExponentialMultiKernelExtension extends Extension
             RouteAddCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class)],
             RouteRemoveCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class)],
             RouteExportCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class)],
+            \Exponential\MultiKernel\Console\KernelStatusCommand::class => [new Reference(ConfigFile::class)],
             KernelListCommand::class => [new Reference(ConfigFile::class), '%' . \Exponential\MultiKernel\Legacy\LegacyAdapterPass::PARAMETER . '%'],
             KernelAddCommand::class => [
                 new Reference(ConfigFile::class),

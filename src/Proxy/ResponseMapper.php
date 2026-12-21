@@ -145,6 +145,44 @@ final class ResponseMapper
         return $url;
     }
 
+    /** MKB-R19: a body worth rewriting: text, and not compressed by the upstream. */
+    public static function isRewritableText(Response $response): bool
+    {
+        if ('' !== (string) $response->headers->get('content-encoding', '') && 'identity' !== strtolower((string) $response->headers->get('content-encoding'))) {
+            return false;
+        }
+        $type = strtolower((string) $response->headers->get('content-type', ''));
+
+        return 1 === preg_match('#^(text/(html|css|javascript|xml|plain)|application/(javascript|json|xml|xhtml\+xml|rss\+xml|atom\+xml|ld\+json))\b#', $type);
+    }
+
+    /**
+     * MKB-R19, opt in per route: the upstream's own absolute URLs in a body (plain and JSON-escaped)
+     * become public ones, asset prefixes included. Root-relative paths are left alone: under a path
+     * mount they need the upstream to know its public base, which is what upstream_base_urls says.
+     */
+    public function rewriteBody(string $body): string
+    {
+        foreach ($this->upstreamBases as $base) {
+            $base = rtrim($base, '/');
+            if ('' === $base) {
+                continue;
+            }
+            foreach ([$base, str_replace('/', '\\/', $base)] as $needle) {
+                $escaped = $needle !== $base;
+                $body = (string) preg_replace_callback('#' . preg_quote($needle, '#') . '((?:\\\\?/)[^\s"\'<>)]*)?#', function (array $m) use ($base, $escaped): string {
+                    $rest = $m[1] ?? '';
+                    $url = $base . ($escaped ? str_replace('\\/', '/', $rest) : $rest);
+                    $mapped = $this->rewriteUrl($url);
+
+                    return $escaped ? str_replace('/', '\\/', $mapped) : $mapped;
+                }, $body);
+            }
+        }
+
+        return $body;
+    }
+
     /**
      * MKB-R18: an upstream URL under one of the profile's asset prefixes goes to the public asset
      * location: absolute on an upstream base, or root-relative. The longest prefix wins.

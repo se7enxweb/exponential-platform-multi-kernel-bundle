@@ -75,6 +75,7 @@ final class MultiKernelRequestListener implements EventSubscriberInterface
 
         $request->attributes->set(ProxyKernel::ATTR_SITEACCESS, $siteaccess);
         $request->attributes->set('_exp_mkb_route', $result->winner->name);
+        $request->attributes->set(ProxyKernel::ATTR_REWRITE_BODY, $result->winner->rewriteBody);
         $event->setResponse($this->dispatch($request, $result->winner->upstream, $result->winner->name));
     }
 
