@@ -128,6 +128,6 @@ TXT,
 
     public static function text(string $command): string
     {
-        return (self::TEXTS[$command] ?? '') . self::EXIT_CODES;
+        return (self::TEXTS[$command] ?? '') . "\n" . self::EXIT_CODES;
     }
 }
