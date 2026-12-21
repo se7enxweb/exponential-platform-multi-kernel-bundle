@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Exponential\MultiKernel\Tests\Unit\Console;
 
+use Exponential\MultiKernel\Add\AddRefusedException;
 use Exponential\MultiKernel\Console\ConfigFile;
 use Exponential\MultiKernel\Console\ExitCode;
 use Exponential\MultiKernel\Console\KernelRemoveCommand;
 use Exponential\MultiKernel\Console\PlanWriter;
-use Exponential\MultiKernel\Add\AddRefusedException;
 use Exponential\MultiKernel\Remove\InstanceData;
 use Exponential\MultiKernel\Remove\MoveIntoBackup;
 use Exponential\MultiKernel\Remove\OwnDatabase;
@@ -62,7 +62,7 @@ final class KernelRemoveCommandTest extends TestCase
 
     private function store(): TableStoreInterface
     {
-        return new class ($this->db) implements TableStoreInterface {
+        return new class($this->db) implements TableStoreInterface {
             public function __construct(private object $db)
             {
             }
@@ -222,7 +222,7 @@ final class KernelRemoveCommandTest extends TestCase
 
     private function provider(string $companion, bool $refuse = false): RemoveStepProviderInterface
     {
-        return new class ($companion, $refuse) implements RemoveStepProviderInterface {
+        return new class($companion, $refuse) implements RemoveStepProviderInterface {
             public function __construct(private string $companion, private bool $refuse)
             {
             }

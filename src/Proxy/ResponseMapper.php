@@ -24,9 +24,9 @@ final class ResponseMapper
     private const int MAX_TAGS = 500;
 
     /**
-     * @param string      $instance        instance name, used as tag namespace and cookie prefix
-     * @param string      $publicBase      public base URL of the upstream, e.g. "https://www.example.com/blog"
-     * @param list<string> $upstreamBases  base URLs the upstream believes it lives at
+     * @param string       $instance      instance name, used as tag namespace and cookie prefix
+     * @param string       $publicBase    public base URL of the upstream, e.g. "https://www.example.com/blog"
+     * @param list<string> $upstreamBases base URLs the upstream believes it lives at
      */
     public function __construct(
         private readonly string $instance,

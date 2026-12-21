@@ -13,8 +13,8 @@ final class Route
     public const string ROUTING_EDGE = 'edge';
 
     /**
-     * @param list<string> $methods     upper case; empty means every method
-     * @param list<string> $siteaccess  empty means every siteaccess
+     * @param list<string> $methods    upper case; empty means every method
+     * @param list<string> $siteaccess empty means every siteaccess
      */
     public function __construct(
         public readonly string $name,

@@ -38,7 +38,7 @@ final class ForwardedHeaders
 
     /**
      * @param array<array-key, list<string|null>|string> $clientHeaders the request headers as received
-     * @param string                             $remoteAddr    the address of the hop that reached the platform
+     * @param string                                     $remoteAddr    the address of the hop that reached the platform
      *
      * @return array<string, string> the headers to send upstream (lower-case names)
      */

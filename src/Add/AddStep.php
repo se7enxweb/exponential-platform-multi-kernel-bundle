@@ -11,9 +11,9 @@ namespace Exponential\MultiKernel\Add;
 final class AddStep
 {
     /**
-     * @param array<string, mixed>     $plan     what the plan file and --dry-run show
-     * @param \Closure(): void         $apply
-     * @param (\Closure(): void)|null  $rollback
+     * @param array<string, mixed>    $plan     what the plan file and --dry-run show
+     * @param \Closure(): void        $apply
+     * @param (\Closure(): void)|null $rollback
      */
     public function __construct(
         public readonly string $name,

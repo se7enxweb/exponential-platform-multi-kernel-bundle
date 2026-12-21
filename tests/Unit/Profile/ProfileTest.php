@@ -95,7 +95,7 @@ final class ProfileTest extends TestCase
 
     private static function kernel(callable $answer): ProxyKernel
     {
-        $transport = new class ($answer) implements TransportInterface {
+        $transport = new class($answer) implements TransportInterface {
             /** @var callable */
             private $answer;
 

@@ -24,7 +24,7 @@ final class BundledVersions
 
     /**
      * @return list<array{package: string, platform: string, bundled: string, status: string}>
-     *         status: same-major, different-major or unknown
+     *                                                                                         status: same-major, different-major or unknown
      */
     public static function compare(string $kernel, string $root, string $platformInstalledJson): array
     {
