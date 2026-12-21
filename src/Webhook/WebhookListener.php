@@ -30,9 +30,13 @@ final class WebhookListener implements EventSubscriberInterface
     /** @var string */
     private $path;
 
+    /** @var \Exponential\MultiKernel\Hub\SummaryStore|null */
+    private $summaries;
+
     /** @param array<string, string|null> $secrets instance name => webhook secret */
-    public function __construct(CloudEventVerifier $verifier, PurgeDispatcher $purge, array $secrets, string $path = '/_exp_mkb/events')
+    public function __construct(CloudEventVerifier $verifier, PurgeDispatcher $purge, array $secrets, string $path = '/_exp_mkb/events', ?\Exponential\MultiKernel\Hub\SummaryStore $summaries = null)
     {
+        $this->summaries = $summaries;
         $this->verifier = $verifier;
         $this->purge = $purge;
         $this->secrets = array_map('strval', array_filter($secrets, static function ($s): bool {
@@ -62,13 +66,36 @@ final class WebhookListener implements EventSubscriberInterface
             return;
         }
         $correlationId = ProxyKernel::newCorrelationId();
+        $types = [CloudEventVerifier::TYPE];
+        if (null !== $this->summaries) {
+            $types[] = CloudEventVerifier::TYPE_SUMMARY_UPSERT;
+            $types[] = CloudEventVerifier::TYPE_SUMMARY_DELETE;
+        }
         try {
-            $verified = $this->verifier->verify($this->secrets[$instance] ?? '', (string) $request->getContent(), $request->headers->get('x-exp-mkb-signature'));
+            $cloudEvent = $this->verifier->event($this->secrets[$instance] ?? '', (string) $request->getContent(), $request->headers->get('x-exp-mkb-signature'), $types);
         } catch (WebhookRefusedException $e) {
             $event->setResponse(new JsonResponse(['error' => $e->getMessage(), 'correlation_id' => $correlationId], $e->status));
 
             return;
         }
+        if (CloudEventVerifier::TYPE !== $cloudEvent['type'] && null !== $this->summaries) {
+            // MKB-R25: the summary hub, written to the read model of the instance the event is for.
+            try {
+                if (CloudEventVerifier::TYPE_SUMMARY_DELETE === $cloudEvent['type']) {
+                    $removed = $this->summaries->delete($instance, (string) ($cloudEvent['data']['id'] ?? ''));
+                    $event->setResponse(new JsonResponse(['id' => $cloudEvent['id'], 'removed' => $removed, 'correlation_id' => $correlationId], 202));
+                } else {
+                    $summary = \Exponential\MultiKernel\Hub\Summary::fromArray($instance, (array) $cloudEvent['data']);
+                    $this->summaries->upsert($summary);
+                    $event->setResponse(new JsonResponse(['id' => $cloudEvent['id'], 'summary' => $summary->toArray(), 'correlation_id' => $correlationId], 202));
+                }
+            } catch (\InvalidArgumentException $e) {
+                $event->setResponse(new JsonResponse(['error' => $e->getMessage(), 'correlation_id' => $correlationId], 400));
+            }
+
+            return;
+        }
+        $verified = ['id' => (string) $cloudEvent['id'], 'tags' => array_values(array_map('strval', \array_slice((array) $cloudEvent['data']['tags'], 0, 500)))];
         $tags = array_map(static function (string $tag) use ($instance): string {
             return $instance . ':' . $tag;
         }, $verified['tags']);

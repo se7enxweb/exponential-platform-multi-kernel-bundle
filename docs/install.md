@@ -59,6 +59,33 @@ bin/console exponential:kernel:route:match https://www.example.com/blog/hello
 bin/console exponential:kernel:route:export --server=nginx --check   # edge-routed routes
 ```
 
+## 6. The shared layer (optional)
+
+Foreign applications can publish content summaries to the platform, which serves them with
+the menu contract and unified search under `/_exp_mkb/` (MKB-R25 to R28):
+
+```yaml
+# config/packages/exponential_multi_kernel.yaml
+exponential_multi_kernel:
+    hub:
+        enabled: true
+        menu:
+            - { title: Home, url: / }
+            - { title: Staff, url: /staff, visibility: editors }
+# config/routes/exponential_multi_kernel_hub.yaml
+exponential_multi_kernel_hub:
+    resource: '@ExponentialMultiKernelBundle/Resources/config/routing/hub.yaml'
+```
+
+```bash
+bin/console exponential:kernel:hub install
+bin/console exponential:kernel:hub import blog --feed=https://blog.example.com/feed.json --prune
+```
+
+An instance with a `webhook.secret` can also send signed `com.exponential.mkb.summary.upsert`
+and `.delete` events to `/_exp_mkb/events/<instance>`. The schemas are served at
+`/_exp_mkb/openapi.json` and `/_exp_mkb/schema.graphql`.
+
 ## Removing
 
 ```bash
