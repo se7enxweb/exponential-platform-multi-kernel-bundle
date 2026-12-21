@@ -2,7 +2,7 @@
 
 ## Unreleased (5.x)
 
-Nothing is released yet. The first release of this branch will be `5.0.0.0`. It carries the
+The first tagged release of this branch will be `5.0.0.0`. It carries the
 same code as `6.x`, on Synergy 7.4 and PHP 8.3+.
 
 - Updated: The Velocity purge layer signs in to the panel (`purge.velocity.password`); upstream

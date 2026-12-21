@@ -1,6 +1,6 @@
 {
     "name": "se7enxweb/exponential-platform-multi-kernel-bundle",
-    "description": "Exponential Platform Multi-Kernel Bridge (MKB): run foreign PHP kernels next to Exponential Platform DXP, in-process where they fit the line's Synergy, proxied otherwise.",
+    "description": "Run WordPress, Laravel, Drupal, Joomla, Plone and any PHP, Python or Ruby app inside one Exponential Platform project (DXP 2.5 to 6.x): in-process or proxied, one router with legacy fallback, signed single sign-on, cookie isolation, one cache purge for every layer, console-first exponential:kernel:* commands.",
     "type": "symfony-bundle",
     "license": "GPL-2.0-or-later",
     "homepage": "https://github.com/se7enxweb/exponential-platform-multi-kernel-bundle",
@@ -17,13 +17,25 @@
         }
     ],
     "keywords": [
-        "exponential",
-        "platform",
-        "dxp",
-        "multi-kernel",
         "bridge",
+        "cms",
+        "composer",
+        "drupal",
+        "dxp",
+        "exponential",
+        "exponential-platform",
+        "fastcgi",
+        "joomla",
+        "laravel",
+        "multi-kernel",
+        "php",
+        "platform",
         "proxy",
-        "fastcgi"
+        "reverse-proxy",
+        "single-sign-on",
+        "symfony",
+        "symfony-bundle",
+        "wordpress"
     ],
     "require": {
         "php": "^8.3",
