@@ -277,22 +277,22 @@ final class CommandsTest extends TestCase
         $this->app->addCommand(new KernelAddCommand($this->config, new PlanWriter($this->dir . '/var/multi-kernel/plans'), new CompatibilityChecker(), '6.x', 'mysql', [], $this->dir));
 
         $this->installProfile(['6' => 'supported']);
-        $t = $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--path' => ['/blog'], '--dry-run' => true]);
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--kernel-version' => '6', '--path' => ['/blog'], '--dry-run' => true]);
         self::assertSame(ExitCode::OK, $t->getStatusCode(), $t->getDisplay());
         self::assertStringContainsString('Profile wordpress: wordpress 6 is supported.', $t->getDisplay());
 
         $this->installProfile(['6' => 'deprecated']);
-        $t = $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--path' => ['/blog'], '--dry-run' => true]);
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--kernel-version' => '6', '--path' => ['/blog'], '--dry-run' => true]);
         self::assertSame(ExitCode::OK, $t->getStatusCode(), $t->getDisplay());
         self::assertStringContainsString('wordpress 6 is deprecated in profile wordpress', $t->getDisplay());
 
         $this->installProfile(['6' => 'removed']);
-        $t = $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--path' => ['/blog'], '--dry-run' => true]);
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--kernel-version' => '6', '--path' => ['/blog'], '--dry-run' => true]);
         self::assertSame(ExitCode::REFUSED, $t->getStatusCode());
         self::assertStringContainsString('wordpress 6 is removed in profile wordpress', $t->getDisplay());
 
         $this->installProfile(['5' => 'supported']);
-        $t = $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--path' => ['/blog'], '--dry-run' => true]);
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'wordpress', '--kernel-version' => '6', '--path' => ['/blog'], '--dry-run' => true]);
         self::assertSame(ExitCode::REFUSED, $t->getStatusCode(), 'a version the profile does not list is refused');
         self::assertStringContainsString('not listed in profile wordpress', $t->getDisplay());
     }

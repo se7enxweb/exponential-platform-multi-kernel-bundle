@@ -35,7 +35,7 @@ final class CompatibilityCheckerTest extends TestCase
         'symfony-app/7' => ['2.5' => 'PX', '3.3' => 'PX', '4.6' => 'PX', '5.x' => 'IP*', '6.x' => 'PX'],
         'symfony-app/8' => ['2.5' => 'PX', '3.3' => 'PX', '4.6' => 'PX', '5.x' => 'PX', '6.x' => 'IP*'],
         'joomla/5' => ['2.5' => 'PX', '3.3' => 'PX', '4.6' => 'PX', '5.x' => 'PX', '6.x' => 'PX'],
-        'joomla/6' => ['2.5' => 'PX', '3.3' => 'PX', '4.6' => 'PX', '5.x' => 'IP*', '6.x' => 'PX'],
+        'joomla/6' => ['2.5' => 'PX', '3.3' => 'PX', '4.6' => 'PX', '5.x' => 'PX', '6.x' => 'PX'],
         'codeigniter/4' => ['2.5' => 'PX', '3.3' => 'PX', '4.6' => 'PX', '5.x' => 'IP', '6.x' => 'IP'],
         'exponential/*' => ['2.5' => 'PX', '3.3' => 'PX', '4.6' => 'PX', '5.x' => 'PX', '6.x' => 'PX'],
         'generic/*' => ['2.5' => 'PX', '3.3' => 'PX', '4.6' => 'PX', '5.x' => 'PX', '6.x' => 'PX'],
@@ -81,34 +81,29 @@ final class CompatibilityCheckerTest extends TestCase
         (new CompatibilityChecker())->decide('5.x', 'drupal', '10', 'in-process');
     }
 
-    public function testPreparedVersionsAreOffByDefault(): void
+    public function testWidenedVersionsAreSupported(): void
     {
-        foreach ([['wordpress', '7'], ['wordpress', '7.2'], ['drupal', '12'], ['drupal', '^12.0']] as [$kernel, $version]) {
-            try {
-                (new CompatibilityChecker())->decide('6.x', $kernel, $version);
-                self::fail(sprintf('%s %s was accepted without decision 11 being widened', $kernel, $version));
-            } catch (UnsupportedKernelException $e) {
-                self::assertStringContainsString('prepared and off until decision 11 is widened', $e->getMessage());
-            }
-        }
+        // Decision 11 widened (2026-12-21): WordPress 7 and Drupal 12 are in the matrix.
+        $checker = new CompatibilityChecker();
+        self::assertSame('IP', $checker->decide('6.x', 'wordpress', '7')->cell());
+        self::assertSame('IP', $checker->decide('2.5', 'wordpress', '7.2')->cell(), 'no Symfony, PHP 7.4: every line');
+        self::assertSame('IP*', $checker->decide('6.x', 'drupal', '12', 'auto', 'mysql', '8.5')->cell(), 'the Drupal 12 session gate is still open');
+        self::assertSame('PX', $checker->decide('5.x', 'drupal', '12', 'auto', 'mysql', '8.5')->cell(), 'Symfony ^8.2 only on 6.x');
+        self::assertSame('PX', $checker->decide('6.x', 'drupal', '12', 'auto', 'mysql', '8.4')->cell(), 'Drupal 12 needs PHP 8.5');
+        self::assertSame('8.5', $checker->kernelFacts('drupal', '12.0.1')['php']);
+        self::assertSame(['6', '7'], \Exponential\MultiKernel\Compatibility\CompatibilityMatrix::versions('wordpress'));
+        self::assertSame('IP', (new CompatibilityChecker(['drupal-session-12' => true]))->decide('6.x', 'drupal', '12', 'auto', 'mysql', '8.5')->cell());
+        self::assertSame('IP', (new CompatibilityChecker([], ['wordpress:7']))->decide('6.x', 'wordpress', '7')->cell(), 'an existing extended_versions entry still works');
         $this->expectException(UnsupportedKernelException::class);
-        $this->expectExceptionMessageMatches('/outside the supported versions \(6\)\.$/');
-        (new CompatibilityChecker())->decide('6.x', 'wordpress', '8');
+        $this->expectExceptionMessageMatches('/outside the supported versions \(6, 7\)\.$/');
+        $checker->decide('6.x', 'wordpress', '8');
     }
 
-    public function testPreparedVersionsOnceEnabled(): void
+    public function testJoomlaIsProxiedOnEveryLine(): void
     {
-        $on = new CompatibilityChecker(['drupal-session' => true], ['wordpress:7', 'drupal:12']);
-        self::assertSame('IP', $on->decide('6.x', 'wordpress', '7')->cell());
-        self::assertSame('IP', $on->decide('2.5', 'wordpress', '7.2')->cell(), 'no Symfony, PHP 7.4: every line');
-        self::assertSame('IP', $on->decide('6.x', 'drupal', '12', 'auto', 'mysql', '8.5')->cell());
-        self::assertSame('PX', $on->decide('5.x', 'drupal', '12', 'auto', 'mysql', '8.5')->cell(), 'Symfony ^8.2 only on 6.x');
-        self::assertSame('PX', $on->decide('6.x', 'drupal', '12', 'auto', 'mysql', '8.4')->cell(), 'Drupal 12 needs PHP 8.5');
-        self::assertSame('8.5', $on->kernelFacts('drupal', '12.0.1')['php']);
-        self::assertSame(['6', '7'], \Exponential\MultiKernel\Compatibility\CompatibilityMatrix::versions('wordpress', $on->extendedVersions()));
-        $open = (new CompatibilityChecker([], ['drupal:12']))->decide('6.x', 'drupal', '12', 'auto', 'mysql', '8.5');
-        self::assertSame('IP*', $open->cell(), 'the session gate is still open');
-        self::assertSame(KernelMode::Proxy, $open->mode);
+        foreach (['2.5', '3.3', '4.6', '5.x', '6.x'] as $line) {
+            self::assertSame(ModeDecision::REASON_PROXY_ONLY, (new CompatibilityChecker(['joomla-global-state' => true]))->decide($line, 'joomla', '6')->reason, $line);
+        }
     }
 
     public function testPassedGateGoesInProcess(): void
