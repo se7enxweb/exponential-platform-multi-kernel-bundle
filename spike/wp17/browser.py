@@ -6,7 +6,7 @@ Usage: browser.py <authorization url>"""
 import os
 import html, re, sys, requests
 
-B = 'http://127.0.0.1:8611'
+B = os.environ.get('MKB_ISSUER', 'http://127.0.0.1:8611')
 url = sys.argv[1]
 s = requests.Session()
 r = s.get(url)

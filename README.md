@@ -1,5 +1,7 @@
 # Exponential Platform Multi-Kernel Bridge (MKB)
 
+Run WordPress, Laravel, Drupal, Joomla, Plone and any PHP, Python or Ruby app inside one Exponential Platform project (DXP 2.5 to 6.x): in-process or proxied, one router with legacy fallback, signed single sign-on, cookie isolation, one cache purge for every layer, console-first exponential:kernel:* commands.
+
 `se7enxweb/exponential-platform-multi-kernel-bundle` lets an Exponential Platform DXP install run
 other PHP kernels (WordPress, Laravel, Drupal, Symfony apps, Joomla, CodeIgniter), other Exponential
 installs and any HTTP application next to it:
@@ -10,7 +12,7 @@ installs and any HTTP application next to it:
   with the platform still the front door: routing, trusted headers, the signed identity, cookie
   isolation, cache tags and contained failures.
 
-> **Status: private, in development.** Not on Packagist and not released. Branch `6.x` targets
+> **Status:** on Packagist as the development version `6.x-dev`; tagged releases follow. Branch `6.x` targets
 > Exponential Platform DXP 6.x (Synergy 8.2, PHP 8.4+). The 2.x to 5.x branches follow.
 
 No platform release requires this bundle or any foreign kernel. A site opts in on the console:

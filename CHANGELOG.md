@@ -2,7 +2,7 @@
 
 ## Unreleased (6.x)
 
-Nothing is released yet. The first release of this branch will be `6.0.0.0`.
+The first tagged release of this branch will be `6.0.0.0`.
 
 - Updated: The Velocity purge layer signs in to the panel (`purge.velocity.password`); upstream
   `X-Cache-Tags` are collected like the other tag headers; one `firewall_context` setting for the
