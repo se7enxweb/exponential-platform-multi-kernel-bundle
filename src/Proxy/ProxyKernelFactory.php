@@ -69,7 +69,7 @@ final class ProxyKernelFactory implements KernelFactoryInterface
         }
 
         $publicBase = (string) ($config['public_base_url'] ?? '');
-        $mapper = new ResponseMapper($name, $publicBase, $config['upstream_base_urls'] ?? [], (bool) ($config['prefix_cookies'] ?? false));
+        $mapper = new ResponseMapper($name, $publicBase, $config['upstream_base_urls'] ?? [], (bool) ($config['prefix_cookies'] ?? false), array_map('strval', (array) ($config['asset_prefixes'] ?? [])));
 
         $signer = null;
         $identity = $config['identity'] ?? [];
@@ -91,6 +91,15 @@ final class ProxyKernelFactory implements KernelFactoryInterface
             $mount = '' === $path || '/' === $path ? null : rtrim($path, '/');
         }
 
+        // MKB-R17: the instance's role map decides which roles the assertion carries.
+        $identityOf = $this->identity;
+        $roleMap = (array) ($identity['role_map'] ?? []);
+        if (null !== $identityOf && [] !== $roleMap) {
+            $map = new \Exponential\MultiKernel\Identity\RoleMap($roleMap);
+            $inner = $identityOf;
+            $identityOf = static fn (\Symfony\Component\HttpFoundation\Request $request): \Exponential\MultiKernel\Identity\Identity => $map->identity($inner($request));
+        }
+
         return new ProxyKernel(
             $name,
             (string) $config['kernel'],
@@ -99,7 +108,7 @@ final class ProxyKernelFactory implements KernelFactoryInterface
             $mapper,
             CircuitBreaker::fromSpec((string) ($t['breaker'] ?? '5/30/60')),
             $signer,
-            $this->identity,
+            $identityOf,
             $mount,
             (bool) ($config['options']['strip_prefix'] ?? false),
         );

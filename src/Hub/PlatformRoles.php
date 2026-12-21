@@ -23,7 +23,7 @@ final class PlatformRoles
         $this->repository = $repository;
     }
 
-    /** @return list<string> */
+    /** @return list<string> the current user's role names */
     public function names(): array
     {
         /** @var mixed $repository */
@@ -32,14 +32,34 @@ final class PlatformRoles
             return [];
         }
         try {
-            $resolver = $repository->getPermissionResolver();
-            $userId = $resolver->getCurrentUserReference()->getUserId();
+            return $this->namesFor($repository->getPermissionResolver()->getCurrentUserReference()->getUserId());
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
 
+    /**
+     * The role names of one user (MKB-R17), read with the repository's sudo().
+     *
+     * @param int|string $userId
+     *
+     * @return list<string>
+     */
+    public function namesFor($userId): array
+    {
+        /** @var mixed $repository */
+        $repository = $this->repository;
+        if (!\is_object($repository) || !method_exists($repository, 'getPermissionResolver')) {
+            return [];
+        }
+        // The platform's user ids are integers; a session or a link table carries them as strings.
+        $userId = \is_string($userId) && ctype_digit($userId) ? (int) $userId : $userId;
+        try {
             /** @var list<string> $names */
-            $names = $resolver->sudo(static function ($repo) use ($userId): array {
+            $names = $repository->getPermissionResolver()->sudo(static function ($repo) use ($userId): array {
                 $out = [];
                 foreach ($repo->getRoleService()->getRoleAssignmentsForUser($repo->getUserService()->loadUser($userId), true) as $assignment) {
-                    $out[] = 'ROLE_EXP_' . strtoupper((string) preg_replace('/[^A-Za-z0-9]+/', '_', (string) $assignment->getRole()->identifier));
+                    $out[] = self::roleName((string) $assignment->getRole()->identifier);
                 }
 
                 return array_values(array_unique($out));
@@ -49,5 +69,10 @@ final class PlatformRoles
         } catch (\Throwable $e) {
             return [];
         }
+    }
+
+    public static function roleName(string $identifier): string
+    {
+        return 'ROLE_EXP_' . strtoupper((string) preg_replace('/[^A-Za-z0-9]+/', '_', $identifier));
     }
 }

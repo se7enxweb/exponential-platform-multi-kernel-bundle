@@ -1,0 +1,50 @@
+{% extends '@WebProfiler/Profiler/layout.html.twig' %}
+
+{% block toolbar %}
+    {% if collector.dispatched %}
+        {% set t = collector.timing %}
+        {% set icon %}
+            <span class="sf-toolbar-value">{{ t.instance }}</span>
+            <span class="sf-toolbar-label">{{ t.mode == 'in-process' ? t.boot_ms ~ ' ms boot' : t.handle_ms ~ ' ms' }}</span>
+        {% endset %}
+        {% set text %}
+            <div class="sf-toolbar-info-piece"><b>Instance</b> <span>{{ t.instance }} ({{ t.kernel }})</span></div>
+            <div class="sf-toolbar-info-piece"><b>Mode</b> <span>{{ t.mode }}</span></div>
+            <div class="sf-toolbar-info-piece"><b>Kernel ready</b> <span>{{ t.boot_ms }} ms</span></div>
+            <div class="sf-toolbar-info-piece"><b>Handled</b> <span>{{ t.handle_ms }} ms</span></div>
+            <div class="sf-toolbar-info-piece"><b>Budget</b> <span class="sf-toolbar-status sf-toolbar-status-{{ t.within_budget ? 'green' : 'red' }}">{{ t.budget_ms }} ms</span></div>
+        {% endset %}
+        {{ include('@WebProfiler/Profiler/toolbar_item.html.twig', { link: true, status: t.within_budget ? '' : 'red' }) }}
+    {% endif %}
+{% endblock %}
+
+{% block menu %}
+    <span class="label{{ collector.dispatched ? '' : ' disabled' }}">
+        <span class="icon">MKB</span>
+        <strong>Multi-Kernel</strong>
+    </span>
+{% endblock %}
+
+{% block panel %}
+    <h2>Multi-Kernel Bridge</h2>
+    {% if not collector.dispatched %}
+        <div class="empty"><p>The platform answered this request itself; no kernel instance was dispatched.</p></div>
+    {% else %}
+        {% set t = collector.timing %}
+        <div class="metrics">
+            <div class="metric"><span class="value">{{ t.boot_ms }} ms</span><span class="label">Kernel ready (boot)</span></div>
+            <div class="metric"><span class="value">{{ t.handle_ms }} ms</span><span class="label">Handled</span></div>
+            <div class="metric"><span class="value">{{ t.budget_ms }} ms</span><span class="label">Budget ({{ t.within_budget ? 'kept' : 'exceeded' }})</span></div>
+        </div>
+        <table>
+            <tbody>
+                <tr><th>Instance</th><td>{{ t.instance }}</td></tr>
+                <tr><th>Kernel</th><td>{{ t.kernel }}</td></tr>
+                <tr><th>Mode</th><td>{{ t.mode }}</td></tr>
+                <tr><th>Route</th><td>{{ t.route ?? '(fallback)' }}</td></tr>
+                <tr><th>Status</th><td>{{ t.status }}</td></tr>
+                <tr><th>Correlation id</th><td><code>{{ t.correlation_id }}</code></td></tr>
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

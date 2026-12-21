@@ -44,7 +44,7 @@ final class PurgeDispatcher
         $urls = null !== $this->index ? $this->index->urls($tags) : [];
         $results = [];
         foreach ($this->layers as $layer) {
-            $result = $layer->purge($tags, $urls);
+            $result = $layer->purge($tags, $urls, $correlationId);
             $results[$layer->name()] = $result;
             $this->logger->log($result['ok'] ? 'info' : 'error', 'Multi-kernel purge', [
                 'correlation_id' => $correlationId, 'layer' => $layer->name(), 'tags' => \count($tags), 'urls' => \count($urls), 'ok' => $result['ok'], 'detail' => $result['detail'],

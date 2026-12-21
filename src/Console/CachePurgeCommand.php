@@ -35,7 +35,7 @@ final class CachePurgeCommand extends Command
     {
         $this->setHelp(Help::text('kernel:cache:purge'));
         $this
-            ->addArgument('instance', InputArgument::REQUIRED, 'Instance whose tags are purged (tags are namespaced <instance>:<tag>)')
+            ->addArgument('instance', InputArgument::REQUIRED, 'Instance whose tags are purged (tags are namespaced <instance>.<tag>)')
             ->addOption('tag', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'A tag as the upstream sent it (repeatable)')
             ->addOption('format', null, InputOption::VALUE_REQUIRED, 'text or json', 'text');
     }
@@ -43,15 +43,16 @@ final class CachePurgeCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $instance = (string) $input->getArgument('instance');
-        $tags = array_values(array_map(static fn ($t): string => $instance . ':' . (string) $t, (array) $input->getOption('tag')));
+        $tags = array_values(array_map(static fn ($t): string => \Exponential\MultiKernel\Cache\TagNamespace::tag($instance, (string) $t), (array) $input->getOption('tag')));
         if ([] === $tags) {
             $output->writeln('<error>Name at least one --tag.</error>');
 
             return ExitCode::REFUSED;
         }
-        $results = $this->purge->purge($tags, ProxyKernel::newCorrelationId());
+        $correlationId = ProxyKernel::newCorrelationId();
+        $results = $this->purge->purge($tags, $correlationId);
         if ('json' === $input->getOption('format')) {
-            $output->writeln((string) json_encode($results, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $output->writeln((string) json_encode(['correlation_id' => $correlationId, 'layers' => $results], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
         } else {
             foreach ($results as $layer => $r) {
                 $output->writeln(sprintf('%s %-10s %s', $r['ok'] ? 'PASS' : 'FAIL', $layer, $r['detail']));
@@ -59,6 +60,7 @@ final class CachePurgeCommand extends Command
             if ([] === $results) {
                 $output->writeln('No cache layer is configured (exponential_multi_kernel.purge).');
             }
+            $output->writeln('Correlation id: ' . $correlationId);
         }
 
         return [] === array_filter($results, static fn (array $r): bool => !$r['ok']) ? ExitCode::OK : ExitCode::ERROR;

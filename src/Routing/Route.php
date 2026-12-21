@@ -54,6 +54,10 @@ final class Route
      */
     public bool $stripPrefix = false;
     /**
+     * @readonly
+     */
+    public bool $rewriteBody = false;
+    /**
      * @var string
      */
     public const ROUTING_BUNDLE = 'bundle';
@@ -66,7 +70,7 @@ final class Route
      * @param list<string> $methods    upper case; empty means every method
      * @param list<string> $siteaccess empty means every siteaccess
      */
-    public function __construct(string $name, string $upstream, ?string $path = null, ?string $pathPattern = null, ?string $host = null, array $methods = [], array $siteaccess = [], int $priority = 0, string $routing = self::ROUTING_BUNDLE, bool $stripPrefix = false)
+    public function __construct(string $name, string $upstream, ?string $path = null, ?string $pathPattern = null, ?string $host = null, array $methods = [], array $siteaccess = [], int $priority = 0, string $routing = self::ROUTING_BUNDLE, bool $stripPrefix = false, bool $rewriteBody = false)
     {
         $this->name = $name;
         $this->upstream = $upstream;
@@ -78,6 +82,7 @@ final class Route
         $this->priority = $priority;
         $this->routing = $routing;
         $this->stripPrefix = $stripPrefix;
+        $this->rewriteBody = $rewriteBody;
     }
 
     /**
@@ -96,6 +101,7 @@ final class Route
             (int) ($data['priority'] ?? 0),
             (string) ($data['routing'] ?? self::ROUTING_BUNDLE),
             (bool) ($data['strip_prefix'] ?? false),
+            (bool) ($data['rewrite_body'] ?? false),
         );
     }
 
@@ -123,6 +129,9 @@ final class Route
         }
         if (self::ROUTING_BUNDLE !== $this->routing) {
             $out['routing'] = $this->routing;
+        }
+        if ($this->rewriteBody) {
+            $out['rewrite_body'] = true;
         }
         if ($this->stripPrefix) {
             $out['strip_prefix'] = true;
