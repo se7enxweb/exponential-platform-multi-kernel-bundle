@@ -37,11 +37,11 @@ final class VarnishPurgeLayer implements PurgeLayerInterface
         return 'varnish';
     }
 
-    public function purge(array $tags, array $urls): array
+    public function purge(array $tags, array $urls, string $correlationId = ''): array
     {
         $failed = [];
         foreach ($this->servers as $server) {
-            $r = $this->http->send($this->method, rtrim($server, '/') . '/', [$this->header => implode(' ', $tags)]);
+            $r = $this->http->send($this->method, rtrim($server, '/') . '/', [$this->header => implode(' ', $tags)] + ('' !== $correlationId ? ['x-request-id' => $correlationId] : []));
             if ($r['status'] < 200 || $r['status'] >= 300) {
                 $failed[] = sprintf('%s answered %d', $server, $r['status']);
             }
