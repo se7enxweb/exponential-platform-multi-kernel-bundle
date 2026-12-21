@@ -32,6 +32,8 @@ final class CompatibilityMatrix
         ],
         'wordpress' => [
             '6' => ['symfony' => null, 'php' => '7.2', 'gate' => null],
+            // WordPress 7.0 to 7.2: PHP 7.4+, no Symfony (decision 11 widened, 2026-12-21).
+            '7' => ['symfony' => null, 'php' => '7.4', 'gate' => null],
         ],
         'laravel' => [
             '11' => ['symfony' => [[7, 0]], 'php' => '8.2', 'gate' => 'laravel-shared-deps'],
@@ -42,15 +44,19 @@ final class CompatibilityMatrix
             // WP0: no line ships Synergy 6.4; on 3.3/4.6 only 10.0.0-alpha1 resolves. Proxy only.
             '10' => ['symfony' => [[6, 4]], 'php' => '8.1', 'gate' => null, 'proxy_only' => true],
             '11' => ['symfony' => [[7, 0]], 'php' => '8.3', 'gate' => 'drupal-session'],
+            // Drupal 12: PHP 8.5+, Symfony ^8.2, so in-process only on 6.x (Synergy 8.2) once the
+            // session gate has passed there; proxied everywhere else (decision 11 widened, 2026-12-21).
+            '12' => ['symfony' => [[8, 2]], 'php' => '8.5', 'gate' => 'drupal-session-12'],
         ],
         'symfony-app' => [
             '6.4' => ['symfony' => [[6, 4]], 'php' => '8.1', 'gate' => 'symfony-app-bundles'],
             '7' => ['symfony' => [[7, 4]], 'php' => '8.2', 'gate' => 'symfony-app-bundles'],
             '8' => ['symfony' => [[8, 0]], 'php' => '8.4', 'gate' => 'symfony-app-bundles'],
         ],
+        // Decided (2026-12-21): Joomla is proxied on every line; its global state is not shared in-process.
         'joomla' => [
-            '5' => ['symfony' => [[6, 4]], 'php' => '8.1', 'gate' => 'joomla-global-state'],
-            '6' => ['symfony' => [[7, 0]], 'php' => '8.3', 'gate' => 'joomla-global-state'],
+            '5' => ['symfony' => [[6, 4]], 'php' => '8.1', 'gate' => null, 'proxy_only' => true],
+            '6' => ['symfony' => [[7, 0]], 'php' => '8.3', 'gate' => null, 'proxy_only' => true],
         ],
         'codeigniter' => [
             // WP0: on 2.5 (Synergy 3.4, psr/log 1) only 4.0.0-alpha.3 resolves. Proxy there.
@@ -65,24 +71,29 @@ final class CompatibilityMatrix
     ];
 
     /**
-     * Prepared and off: kernel versions released after decision 11 was taken. Each entry is enabled
-     * only by naming it in `exponential_multi_kernel.extended_versions` ("wordpress:7"), which is the
-     * owner's call when decision 11 is widened; until then these versions are refused like any other
-     * version outside the matrix.
+     * Prepared and off: kernel versions released after the supported versions were decided. Each
+     * entry is enabled only by naming it in `exponential_multi_kernel.extended_versions`
+     * ("kernel:version"). Empty now: WordPress 7 and Drupal 12 moved into KERNELS when decision 11
+     * was widened (2026-12-21).
      *
      * @var array<string, array<int|string, array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool, proxy_lines?: array<string, string>}>>
      */
-    public const PENDING = [
-        'wordpress' => [
-            // WordPress 7.0 to 7.2: PHP 7.4+, no Symfony; the bridge's integration tests pass on 7.2.
-            '7' => ['symfony' => null, 'php' => '7.4', 'gate' => null],
-        ],
-        'drupal' => [
-            // Drupal 12: PHP 8.5+, Symfony ^8.2, so in-process only on 6.x (Synergy 8.2) once the
-            // session gate has passed there; proxied everywhere else.
-            '12' => ['symfony' => [[8, 2]], 'php' => '8.5', 'gate' => 'drupal-session'],
-        ],
-    ];
+    public const PENDING = [];
+
+    /**
+     * Former PENDING entries now in KERNELS: still accepted in extended_versions, so an existing config keeps working.
+     *
+     * @var mixed[]
+     */
+    public const PROMOTED = ['wordpress:7', 'drupal:12'];
+
+    /**
+     * WP0 gates that passed on this line and are on by default (decided 2026-12-21). A gate set in
+     * `exponential_multi_kernel.gates` overrides its default. None passed on this line.
+     *
+     * @var array<string, bool>
+     */
+    public const PASSED_GATES = [];
 
     /**
      * Database engines a kernel can use; `null` means whatever the kernel's own config says.
@@ -117,7 +128,7 @@ final class CompatibilityMatrix
     public static function versions(string $kernel, array $extended = []): array
     {
         $versions = array_map('strval', array_keys(self::KERNELS[$kernel] ?? []));
-        foreach (array_keys(self::PENDING[$kernel] ?? []) as $v) {
+        foreach (array_keys(self::pendingTable()[$kernel] ?? []) as $v) {
             if (\in_array($kernel . ':' . $v, $extended, true)) {
                 $versions[] = (string) $v;
             }
@@ -130,7 +141,7 @@ final class CompatibilityMatrix
     public static function pending(): array
     {
         $out = [];
-        foreach (self::PENDING as $kernel => $versions) {
+        foreach (self::pendingTable() as $kernel => $versions) {
             foreach (array_keys($versions) as $v) {
                 $out[] = $kernel . ':' . $v;
             }
@@ -157,7 +168,7 @@ final class CompatibilityMatrix
         if (null !== $key) {
             return $versions[$key];
         }
-        $pendingRows = self::PENDING[$kernel] ?? [];
+        $pendingRows = self::pendingTable()[$kernel] ?? [];
         $pending = self::row($pendingRows, $version);
         if (null !== $pending && isset($pendingRows[$pending]) && \in_array($kernel . ':' . $pending, $extended, true)) {
             return $pendingRows[$pending];
@@ -203,5 +214,15 @@ final class CompatibilityMatrix
         }
 
         return false;
+    }
+
+    /**
+     * PENDING with its declared type (an empty constant would otherwise be read as array{}).
+     *
+     * @return array<string, array<int|string, array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool, proxy_lines?: array<string, string>}>>
+     */
+    private static function pendingTable(): array
+    {
+        return self::PENDING;
     }
 }
