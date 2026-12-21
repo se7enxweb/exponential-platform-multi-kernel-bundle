@@ -86,3 +86,7 @@ Nothing is released yet. The first release of this branch will be `6.0.0.0`.
   /_exp_mkb/events/<instance> (R24).
 - Added: Exponential target pair test, prefix_cookies forwarding the target's own session (R11);
   WSGI, ASGI and Rack fixtures passing their reference profiles (R35).
+- Added: The shared layer (MKB-R25 to R28): content summaries from signed CloudEvents or feeds in a
+  read model, REST and GraphQL with published OpenAPI and GraphQL schemas, unified search with the
+  platform's own results, the menu contract tagged for one purge, and visibilities from the
+  platform's roles (`exponential:kernel:hub`, route `exponential_multi_kernel_hub`).
