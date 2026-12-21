@@ -1,4 +1,4 @@
-# Drop readiness: MKB-R01 to MKB-R36 (2026-12-20, updated in session 10)
+# Drop readiness: MKB-R01 to MKB-R36 (2026-12-20, updated 2026-12-21)
 
 Every requirement of the plan, mapped to the code that meets it, its tests and the proof on record.
 **Met** means the acceptance criteria (AC) are met or covered by an equivalent check. **Partial**
@@ -8,7 +8,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 | | Met | Partial | Gap |
 |---|---|---|---|
-| Count | 33 | 3 | 0 |
+| Count | 36 | 0 | 0 |
 
 ## A. Execution model
 
@@ -29,7 +29,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 | R08 Route console | Met | `Console\Route*Command`, `Console\PlanWriter` | `CommandsTest::testRouteAddListRemoveLeavesFileByteIdentical`, `testDryRunChangesNothing` | | Prompts in `route:add`; every change writes a plan. |
 | R09 Edge and bundle routing | Met | `Edge\EdgeExporter` (nginx sends other methods to the next broader route, as the matcher), `Edge\ConfigCheck` | `EdgeExporterTest` (golden files, `apachectl -t`, `nginx -t`, `caddy validate`), `Integration\EdgeParityTest` (real nginx and Caddy) | `e2e/partials-closed.md` | Velocity takes whole hosts only. |
 | R10 Legacy in-process fallback | Met | `Legacy\LegacyAdapterPass`, `Legacy\LegacyKernel` | `LegacyAdapterTest`, `spike/legacy/run-inside.php` | `wp0/README.md` (real 2.5 and 3.3 kernels, 6/6 checks) | Legacy appears in `route:list` as the fallback row. |
-| R11 Exponential as targets | Partial | matrix row `exponential` (proxy only), profile package `exponential`, `prefix_cookies` for the target's own `eZSESSID` | `ProxyKernelTest::testPrefixedCookiesTravelBackUnprefixedAndAloneUpstream` | `e2e/wp24-exponential-target.md` (DXP 6.x -> Exponential 6.0.15; 6.x -> 2.5 and 4.6 -> 6.x PASS; 5.x -> 3.3 13 of 14; identity and purge into a target); `e2e/partials-closed-2026-12-21.md` (5.x -> 3.3 now passes) | No purge round trip against a 2.5 target yet. |
+| R11 Exponential as targets | Met | matrix row `exponential` (proxy only), profile package `exponential`, `prefix_cookies` for the target's own `eZSESSID` | `ProxyKernelTest::testPrefixedCookiesTravelBackUnprefixedAndAloneUpstream` | `e2e/wp24-exponential-target.md` (four pairs, identity and purge into a target); `e2e/partials-closed-r11-r14-r34.md`, `e2e/r11-purge-2.5-target.json` (purge round trip against a 2.5 target) | A target behind the platform runs without its own internal HttpCache. |
 
 ## C. Headers and trust
 
@@ -42,7 +42,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 | Req | Status | Code | Tests | Proof | Gap or note |
 |---|---|---|---|---|---|
-| R14 No shared sessions | Partial | `NativeSessionSwitch`, platform cookies never forwarded | `NativeSessionSwitchTest`, `ProxyKernelTest::testForwardsSignedIdentityAndOnlyUpstreamCookies` | Drupal session gate in `wp0/README.md`; `e2e/r14-session-roles.json` (generic, WordPress, a 2.5 target) | Laravel, Drupal and Joomla not run live; companions do not apply mapped roles yet. |
+| R14 No shared sessions | Met | `NativeSessionSwitch`, platform cookies never forwarded; companions apply only the mapped roles to their own users (`EXP_MKB_APPLY_ROLES=0` turns it off) | `NativeSessionSwitchTest`, `ProxyKernelTest::testForwardsSignedIdentityAndOnlyUpstreamCookies`, companion tests in every bridge | Drupal session gate in `wp0/README.md`; `e2e/r14-session-roles.json`; `e2e/r14-companion-roles.json` (WordPress, Joomla, Drupal, Laravel, Symfony app, CodeIgniter live) | |
 | R15 Signed identity assertion | Met | `Identity\AssertionSigner`, `AssertionVerifier`, `KeyRing`, nonce store; companions in every bridge | `AssertionTest` (expiry, replay, audience, wrong key, rotation, TTL at most 30 s) | `e2e/proxied-laravel-apply-system.md` (identity verified) | Rotation under load not measured. |
 | R16 OAuth 2.0 with PKCE | Met | `kernel:add --identity=oauth` or `--identity=oidc` registers a public PKCE client in Exponential (`Identity\OAuth\ClientRegistration`), `Identity\OAuth\Pkce`, `ServerMetadata`, `Discovery`, the doctor's OpenID Connect check | `OAuthTest`, `CommandsTest::testKernelAddWithOAuthIdentityRegistersAPublicClient`, `testKernelAddWithOidcIdentityRecordsDiscoveryAndScopes` | `e2e/wp17-oauth.md` (OAuth: PHP, Python, Ruby; OpenID Connect against kernel `main`: authlib, league/oauth2-client + php-jwt, oauth2 + jwt, ID tokens checked against the JWKS, userinfo, refresh, revocation, end session) | |
 | R17 User links and role map | Met | companions link users by the asserted id (WordPress, Laravel, Drupal, Joomla) | bridge `CompanionTest`s; `e2e/r17-sync-users.json`, golden file, traffic capture | |
@@ -92,7 +92,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 | Req | Status | Code | Tests | Proof | Gap or note |
 |---|---|---|---|---|---|
-| R34 PHP frameworks in scope | Partial | bridges and profiles for WordPress, Laravel, Drupal, Joomla, with passing conformance | bridge suites, conformance | `e2e/conformance-runs.md` | Symfony app and CodeIgniter have matrix rows and gates but no bridge or profile; the Exponential target profile is missing (R11). |
+| R34 PHP frameworks in scope | Met | bridges and profiles for WordPress, Laravel, Drupal, Joomla, Symfony apps and CodeIgniter, with passing conformance | bridge suites, conformance | `e2e/conformance-runs.md`, `e2e/r34-symfony-app-codeigniter.json`, `e2e/partials-closed-r11-r14-r34.md` | CodeIgniter in-process needs 4.7 (worker mode): proxied on 2.5, 3.3 and 4.6. |
 | R35 Non-PHP stacks | Met | matrix rows `plone`, `wsgi`, `asgi`, `rack` (proxy only); reference profiles in the generic package (`standards/`) | fixtures `tests/Fixtures/standards/` | `e2e/wp25-non-php-standards.md` (WSGI, ASGI, Rack, a real Plone 6 site: PASS) | |
 | R36 Opt-in only | Met | nothing in the platform requires the bundle; `Doctor\PrincipleCheck`; principle gate in this bundle's and every bridge's CI | `DoctorChecksTest` | | The gate in the platform repositories' own CI is the platform's to add (not touched here). |
 
@@ -100,7 +100,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 | Area | Status | Proof |
 |---|---|---|
-| Five lines (2.5, 3.3, 4.6, 5.x, 6.x), bundle and four bridges | all branches green on the throwaway test host; bundle CI green on GitHub | |
+| Five lines (2.5, 3.3, 4.6, 5.x, 6.x), bundle and six bridges | all branches green on the throwaway test host; bundle CI green on GitHub | |
 | Static analysis | PHPStan level 8 clean on every branch of every repository | `phpstan.neon.dist` |
 | Coding standard | Symfony rules, clean on every branch | `.php-cs-fixer.dist.php` |
 | kernel:remove | keep data by default; purge backed up first, undone on failure; bridge steps | `e2e/kernel-remove.md` |
@@ -111,4 +111,4 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 1. **Decisions:** all taken on 2026-12-21 (`decisions.md`); the first release waits.
 2. **Not built (Gap):** none.
-3. **Not proven (Partial):** R11, R14, R34.
+3. **Not proven (Partial):** none.

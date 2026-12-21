@@ -1,0 +1,114 @@
+{
+  "date": "2026-12-21",
+  "what": "Symfony app and CodeIgniter bridges on DXP 6.x: kernel:add in-process and proxied, conformance of the proxied instances, kernel:run, kernel:remove --purge and add again.",
+  "conformance": {
+    "symfony-app": {
+      "result": "pass",
+      "profile": "symfony-app",
+      "instance": "sproxy",
+      "checks": [
+        {
+          "check": "health route",
+          "ok": true,
+          "detail": "status 200"
+        },
+        {
+          "check": "health route: correlation id",
+          "ok": true,
+          "detail": "9243451e08cf8ef6157efba09832ecd5"
+        },
+        {
+          "check": "health route: no hop-by-hop headers",
+          "ok": true,
+          "detail": "none"
+        },
+        {
+          "check": "missing page stays a 404",
+          "ok": true,
+          "detail": "status 404"
+        },
+        {
+          "check": "missing page stays a 404: correlation id",
+          "ok": true,
+          "detail": "7a2ef5e007cf74b2dd9900e12378d182"
+        },
+        {
+          "check": "missing page stays a 404: no hop-by-hop headers",
+          "ok": true,
+          "detail": "none"
+        },
+        {
+          "check": "p95 of 20 requests at most 500 ms",
+          "ok": true,
+          "detail": "57.3 ms"
+        }
+      ],
+      "p95_ms": 57.3,
+      "upstream_version": "8",
+      "date": "2026-12-21T08:23:43Z"
+    },
+    "codeigniter": {
+      "result": "pass",
+      "profile": "codeigniter",
+      "instance": "ciproxy",
+      "checks": [
+        {
+          "check": "front page",
+          "ok": true,
+          "detail": "status 200"
+        },
+        {
+          "check": "front page: correlation id",
+          "ok": true,
+          "detail": "d816436a745c15d0c0ca2eb7c40b661a"
+        },
+        {
+          "check": "front page: no hop-by-hop headers",
+          "ok": true,
+          "detail": "none"
+        },
+        {
+          "check": "missing page stays a 404",
+          "ok": true,
+          "detail": "status 404"
+        },
+        {
+          "check": "missing page stays a 404: correlation id",
+          "ok": true,
+          "detail": "22a14a9d2b80acc30bc424a6acb7e5bf"
+        },
+        {
+          "check": "missing page stays a 404: no hop-by-hop headers",
+          "ok": true,
+          "detail": "none"
+        },
+        {
+          "check": "p95 of 20 requests at most 500 ms",
+          "ok": true,
+          "detail": "36.9 ms"
+        }
+      ],
+      "p95_ms": 36.9,
+      "upstream_version": "4",
+      "date": "2026-12-21T08:24:13Z"
+    }
+  },
+  "in_process": {
+    "symfony-app": {
+      "/sapp/": 200,
+      "/sapp/missing": 404,
+      "kernel:run -- debug:router": "routes listed"
+    },
+    "codeigniter": {
+      "/ciin/": 200,
+      "/ciin/missing": 404,
+      "kernel:run -- routes": "routes listed",
+      "composer step": "codeigniter4/framework required by kernel:add"
+    }
+  },
+  "remove_and_add_again": {
+    "symfony-app": "purged (configuration, pool file, keys and directory into the backup), added again",
+    "codeigniter": "purged, added again"
+  },
+  "pass": true
+}

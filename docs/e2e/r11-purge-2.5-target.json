@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-21",
+  "what": "Purge round trip against a 2.5 target (DXP 6.x host, platform HTTP cache): stored, a signed CloudEvent for another tag leaves it, one for its tag takes it out, stored again, kernel:cache:purge for another of its tags takes it out, stored again.",
+  "first": {
+    "status": 200,
+    "trace": "GET /: miss, store",
+    "tags": ""
+  },
+  "stored": {
+    "status": 200,
+    "trace": "GET /: fresh",
+    "tags": ""
+  },
+  "other_tag": {
+    "status": 202,
+    "after": {
+      "status": 200,
+      "trace": "GET /: fresh",
+      "tags": ""
+    }
+  },
+  "event": {
+    "status": 202,
+    "layers": {
+      "platform": true
+    }
+  },
+  "after_event": {
+    "status": 200,
+    "trace": "GET /: miss, store",
+    "tags": ""
+  },
+  "stored_again": {
+    "status": 200,
+    "trace": "GET /: fresh",
+    "tags": ""
+  },
+  "console": {
+    "correlation_id": "e7d22c731d07127b8407297e062129bf",
+    "layers": {
+      "platform": {
+        "ok": true,
+        "detail": "1 tags"
+      }
+    }
+  },
+  "after_console": {
+    "status": 200,
+    "trace": "GET /: miss, store",
+    "tags": ""
+  },
+  "stored_third": {
+    "status": 200,
+    "trace": "GET /: fresh",
+    "tags": ""
+  },
+  "pass": true
+}

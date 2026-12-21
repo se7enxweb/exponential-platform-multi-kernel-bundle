@@ -1,0 +1,331 @@
+{
+  "date": "2026-12-21",
+  "what": "Session roles with the companions applying the mapped roles to their own users (MKB-R14): anonymous, signed in, role added on the platform, role removed, signed out.",
+  "companions": {
+    "wordpress": {
+      "anonymous": {
+        "login": null,
+        "roles": [],
+        "platform_cookie_sent": false,
+        "wordpress_user": null,
+        "wordpress_roles": []
+      },
+      "signed_in": {
+        "login": "mkbmember",
+        "roles": [
+          "member"
+        ],
+        "platform_cookie_sent": false,
+        "wordpress_user": "mkbmember",
+        "wordpress_roles": [
+          "subscriber"
+        ]
+      },
+      "after_role_added": {
+        "login": "mkbmember",
+        "roles": [
+          "member",
+          "editor"
+        ],
+        "platform_cookie_sent": false,
+        "wordpress_user": "mkbmember",
+        "wordpress_roles": [
+          "editor",
+          "subscriber"
+        ]
+      },
+      "after_role_removed": {
+        "login": "mkbmember",
+        "roles": [
+          "member"
+        ],
+        "platform_cookie_sent": false,
+        "wordpress_user": "mkbmember",
+        "wordpress_roles": [
+          "subscriber"
+        ]
+      },
+      "after_logout": {
+        "login": null,
+        "roles": [],
+        "platform_cookie_sent": false,
+        "wordpress_user": null,
+        "wordpress_roles": []
+      },
+      "pass": true
+    },
+    "joomla": {
+      "anonymous": {
+        "login": null,
+        "roles": [],
+        "platform_cookie_sent": false,
+        "upstream_signed_in": false,
+        "upstream_roles": [
+          "Registered"
+        ]
+      },
+      "signed_in": {
+        "login": "mkbmember",
+        "roles": [
+          "member"
+        ],
+        "platform_cookie_sent": false,
+        "upstream_signed_in": true,
+        "upstream_roles": [
+          "Registered"
+        ]
+      },
+      "after_role_added": {
+        "login": "mkbmember",
+        "roles": [
+          "member",
+          "editor"
+        ],
+        "platform_cookie_sent": false,
+        "upstream_signed_in": true,
+        "upstream_roles": [
+          "Editor",
+          "Registered"
+        ]
+      },
+      "after_role_removed": {
+        "login": "mkbmember",
+        "roles": [
+          "member"
+        ],
+        "platform_cookie_sent": false,
+        "upstream_signed_in": true,
+        "upstream_roles": [
+          "Registered"
+        ]
+      },
+      "after_logout": {
+        "login": null,
+        "roles": [],
+        "platform_cookie_sent": false,
+        "upstream_signed_in": false,
+        "upstream_roles": [
+          "Registered"
+        ]
+      },
+      "pass": true
+    },
+    "drupal": {
+      "anonymous": {
+        "login": null,
+        "roles": [],
+        "platform_cookie_sent": false,
+        "upstream_signed_in": false,
+        "upstream_roles": [
+          "member"
+        ]
+      },
+      "signed_in": {
+        "login": "mkbmember",
+        "roles": [
+          "member"
+        ],
+        "platform_cookie_sent": false,
+        "upstream_signed_in": true,
+        "upstream_roles": [
+          "member"
+        ]
+      },
+      "after_role_added": {
+        "login": "mkbmember",
+        "roles": [
+          "member",
+          "editor"
+        ],
+        "platform_cookie_sent": false,
+        "upstream_signed_in": true,
+        "upstream_roles": [
+          "editor",
+          "member"
+        ]
+      },
+      "after_role_removed": {
+        "login": "mkbmember",
+        "roles": [
+          "member"
+        ],
+        "platform_cookie_sent": false,
+        "upstream_signed_in": true,
+        "upstream_roles": [
+          "member"
+        ]
+      },
+      "after_logout": {
+        "login": null,
+        "roles": [],
+        "platform_cookie_sent": false,
+        "upstream_signed_in": false,
+        "upstream_roles": [
+          "member"
+        ]
+      },
+      "pass": true
+    },
+    "laravel": {
+      "anonymous": {
+        "login": null,
+        "roles": [],
+        "platform_cookie_sent": false,
+        "upstream_signed_in": false,
+        "upstream_roles": []
+      },
+      "signed_in": {
+        "login": "mkbmember",
+        "roles": [
+          "member"
+        ],
+        "platform_cookie_sent": false,
+        "upstream_signed_in": true,
+        "upstream_roles": [
+          "member"
+        ]
+      },
+      "after_role_added": {
+        "login": "mkbmember",
+        "roles": [
+          "member",
+          "editor"
+        ],
+        "platform_cookie_sent": false,
+        "upstream_signed_in": true,
+        "upstream_roles": [
+          "editor",
+          "member"
+        ]
+      },
+      "after_role_removed": {
+        "login": "mkbmember",
+        "roles": [
+          "member"
+        ],
+        "platform_cookie_sent": false,
+        "upstream_signed_in": true,
+        "upstream_roles": [
+          "member"
+        ]
+      },
+      "after_logout": {
+        "login": null,
+        "roles": [],
+        "platform_cookie_sent": false,
+        "upstream_signed_in": false,
+        "upstream_roles": [
+          "member"
+        ]
+      },
+      "pass": true
+    }
+  },
+  "new_bridges": {
+    "symfony-app": {
+      "anonymous": {
+        "login": null,
+        "roles": [],
+        "platform_cookie_sent": false,
+        "app_login": null,
+        "app_roles": []
+      },
+      "signed_in": {
+        "login": "mkbmember",
+        "roles": [
+          "member"
+        ],
+        "platform_cookie_sent": false,
+        "app_login": "mkbmember",
+        "app_roles": [
+          "member"
+        ]
+      },
+      "after_role_added": {
+        "login": "mkbmember",
+        "roles": [
+          "member",
+          "editor"
+        ],
+        "platform_cookie_sent": false,
+        "app_login": "mkbmember",
+        "app_roles": [
+          "editor",
+          "member"
+        ]
+      },
+      "after_role_removed": {
+        "login": "mkbmember",
+        "roles": [
+          "member"
+        ],
+        "platform_cookie_sent": false,
+        "app_login": "mkbmember",
+        "app_roles": [
+          "member"
+        ]
+      },
+      "after_logout": {
+        "login": null,
+        "roles": [],
+        "platform_cookie_sent": false,
+        "app_login": null,
+        "app_roles": []
+      },
+      "pass": true
+    },
+    "codeigniter": {
+      "anonymous": {
+        "login": null,
+        "roles": [],
+        "platform_cookie_sent": false,
+        "app_login": null,
+        "app_roles": []
+      },
+      "signed_in": {
+        "login": "mkbmember",
+        "roles": [
+          "member"
+        ],
+        "platform_cookie_sent": false,
+        "app_login": "mkbmember",
+        "app_roles": [
+          "member"
+        ]
+      },
+      "after_role_added": {
+        "login": "mkbmember",
+        "roles": [
+          "member",
+          "editor"
+        ],
+        "platform_cookie_sent": false,
+        "app_login": "mkbmember",
+        "app_roles": [
+          "editor",
+          "member"
+        ]
+      },
+      "after_role_removed": {
+        "login": "mkbmember",
+        "roles": [
+          "member"
+        ],
+        "platform_cookie_sent": false,
+        "app_login": "mkbmember",
+        "app_roles": [
+          "member"
+        ]
+      },
+      "after_logout": {
+        "login": null,
+        "roles": [],
+        "platform_cookie_sent": false,
+        "app_login": null,
+        "app_roles": []
+      },
+      "pass": true
+    }
+  },
+  "pass": true
+}
