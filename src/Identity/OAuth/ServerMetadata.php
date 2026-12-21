@@ -73,6 +73,27 @@ final class ServerMetadata
         return \in_array('refresh_token', (array) ($this->document['grant_types_supported'] ?? []), true);
     }
 
+    public function jwksUri(): ?string
+    {
+        return \is_string($this->document['jwks_uri'] ?? null) ? $this->document['jwks_uri'] : null;
+    }
+
+    public function userinfoEndpoint(): ?string
+    {
+        return \is_string($this->document['userinfo_endpoint'] ?? null) ? $this->document['userinfo_endpoint'] : null;
+    }
+
+    public function endSessionEndpoint(): ?string
+    {
+        return \is_string($this->document['end_session_endpoint'] ?? null) ? $this->document['end_session_endpoint'] : null;
+    }
+
+    /** @return list<string> the ID token signing algorithms the server announces */
+    public function idTokenAlgorithms(): array
+    {
+        return array_values(array_map('strval', (array) ($this->document['id_token_signing_alg_values_supported'] ?? [])));
+    }
+
     /** OpenID Connect: ID tokens, the userinfo endpoint and an end-session endpoint. */
     public function oidc(): bool
     {
