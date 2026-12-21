@@ -6,13 +6,13 @@ cover the development builds installed so far and the move from one platform lin
 ## Development builds (before the first release)
 
 - **Profiles are required.** Each bridge now requires its profile package
-  (`se7enxweb/exponential-platform-multi-kernel-profile-<kernel>`); add its repository next to the
-  bridge's until the first release. `kernel:add` then refuses a version the profile marks removed
+  (`se7enxweb/exponential-platform-multi-kernel-profile-<kernel>`); Composer installs it from
+  Packagist with the bridge. `kernel:add` then refuses a version the profile marks removed
   or does not list.
-- **Core versions are pinned.** The bridges conflict with WordPress core 7.0+, Drupal core 12.0+
-  and Laravel 14.0+ (decision 11). WordPress 7 and Drupal 12 are prepared and off:
-  `exponential_multi_kernel.extended_versions` (empty by default) and the bridges' `next`
-  branches, for when decision 11 is widened.
+- **Core versions are pinned.** The bridges conflict with WordPress core 8.0+, Drupal core 13.0+
+  and Laravel 14.0+. WordPress 7 and Drupal 12 are supported since decision 11 was widened
+  (2026-12-21); `exponential_multi_kernel.extended_versions` still accepts `wordpress:7` and
+  `drupal:12`, so an existing configuration keeps working.
 - **No `--reconfigure` option.** Earlier doctor messages named one; it never existed. To change an
   instance's mode: `exponential:kernel:remove <name>` (keeps the data), then `kernel:add` again
   with `--set reconfigure=1` (WordPress reuses its tables). To change a pool's PHP: set
