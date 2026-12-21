@@ -54,6 +54,9 @@ final class OwnDatabase
             return [];
         }
         $store = $context->tables;
+        if (null === $store) {
+            return [];
+        }
         $file = $context->backupDir . '/database-' . preg_replace('/[^a-z0-9_.-]+/i', '-', strtolower($label)) . '.sql';
 
         return [new AddStep(

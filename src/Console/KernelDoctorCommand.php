@@ -144,7 +144,8 @@ final class KernelDoctorCommand extends Command
     /**
      * The pool's PHP: set, installed, and new enough for the kernel (kernel:run and the pool use it).
      *
-     * @param mixed $poolPhp
+     * @param mixed        $poolPhp
+     * @param list<string> $extended enabled prepared versions
      *
      * @return list<array{0: string, 1: string}>
      */

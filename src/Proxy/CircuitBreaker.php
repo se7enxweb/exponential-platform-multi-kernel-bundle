@@ -56,7 +56,7 @@ final class CircuitBreaker
         return match ($this->state()) {
             self::CLOSED => true,
             self::OPEN => false,
-            self::HALF_OPEN => !$this->trialInFlight && ($this->trialInFlight = true),
+            default => !$this->trialInFlight && ($this->trialInFlight = true),
         };
     }
 

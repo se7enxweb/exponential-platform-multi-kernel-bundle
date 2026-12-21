@@ -25,7 +25,7 @@ final class RouteTable
      * Builds the table from the normalized configuration (`routes:` of exponential_multi_kernel.yaml).
      *
      * @param array<string, array<string, mixed>> $config
-     * @param list<string>|null                   $knownUpstreams when given, every route must name one
+     * @param array<int|string>|null              $knownUpstreams when given, every route must name one (instance names)
      */
     public static function fromConfig(array $config, ?array $knownUpstreams = null): self
     {
@@ -84,7 +84,7 @@ final class RouteTable
     /**
      * Checks every route; the first problem is thrown and names the route.
      *
-     * @param list<string>|null $knownUpstreams
+     * @param array<int|string>|null $knownUpstreams instance names
      */
     public function validate(?array $knownUpstreams = null): void
     {
@@ -118,7 +118,7 @@ final class RouteTable
             if (Route::ROUTING_EDGE === $route->routing && null !== $route->pathPattern) {
                 throw new InvalidRouteTableException(sprintf('Route "%s": edge routes take a path prefix, not a pattern.', $name));
             }
-            if (null !== $knownUpstreams && !\in_array($route->upstream, $knownUpstreams, true)) {
+            if (null !== $knownUpstreams && !\in_array($route->upstream, array_map('strval', $knownUpstreams), true)) {
                 throw new InvalidRouteTableException(sprintf('Route "%s": upstream "%s" is not a registered kernel instance.', $name, $route->upstream));
             }
         }

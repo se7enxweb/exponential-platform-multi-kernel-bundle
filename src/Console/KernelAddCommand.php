@@ -170,7 +170,7 @@ final class KernelAddCommand extends Command
                 'script_filename' => $input->getOption('script-filename'),
             ]);
             if ('assertion' === $instance['identity']['mode']) {
-                $instance['identity']['keys'] = sprintf('%%env(json:EXP_MKB_KEYS_%s)%%', strtoupper(preg_replace('/[^a-z0-9]+/i', '_', $name)));
+                $instance['identity']['keys'] = sprintf('%%env(json:EXP_MKB_KEYS_%s)%%', strtoupper((string) preg_replace('/[^a-z0-9]+/i', '_', $name)));
             }
         }
 
@@ -335,7 +335,9 @@ final class KernelAddCommand extends Command
         }
         if (!$input->getOption('yes') && $input->isInteractive()) {
             $q = new ConfirmationQuestion('Apply these steps? [y/N] ', false);
-            if (!$this->getHelper('question')->ask($input, $output, $q)) {
+            /** @var \Symfony\Component\Console\Helper\QuestionHelper $helper */
+            $helper = $this->getHelper('question');
+            if (!$helper->ask($input, $output, $q)) {
                 $output->writeln('Nothing changed.');
 
                 return ExitCode::REFUSED;
