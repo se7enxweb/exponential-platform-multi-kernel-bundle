@@ -36,7 +36,7 @@ final class ClientRegistration
     {
         $id = 'exp-mkb-' . strtolower((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $site . '-' . $name));
 
-        return substr(trim($id, '-'), 0, 64);
+        return (string) substr(trim($id, '-'), 0, 64);
     }
 
     /**
