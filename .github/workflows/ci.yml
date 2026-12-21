@@ -36,3 +36,23 @@ jobs:
             } echo "PASS\n";'
       - name: Tests
         run: vendor/bin/phpunit
+
+  quality:
+    name: Static analysis and coding standard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2, phpstan:2, php-cs-fixer:3
+      - name: Install
+        run: composer update --no-interaction --no-progress --prefer-dist
+      - name: PHPStan (phpstan.neon.dist)
+        run: phpstan analyse --no-progress
+      - name: Coding standard (.php-cs-fixer.dist.php)
+        run: php-cs-fixer fix --dry-run --diff
+      - name: No TODO or FIXME without an issue
+        run: |
+          if grep -rnwE 'TODO|FIXME' --include='*.php' src tests bin | grep -vE '(TODO|FIXME)\(#[0-9]+\)'; then exit 1; fi
