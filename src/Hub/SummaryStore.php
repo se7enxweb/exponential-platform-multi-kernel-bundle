@@ -93,7 +93,7 @@ final class SummaryStore
         $stmt = $this->pdo()->prepare(sprintf('SELECT * FROM %s WHERE %s ORDER BY updated DESC, instance, id LIMIT %d OFFSET %d', self::TABLE, implode(' AND ', $where), max(1, min(200, $limit)), max(0, $offset)));
         $stmt->execute($args);
 
-        return array_map([self::class, 'row'], $stmt->fetchAll(\PDO::FETCH_ASSOC));
+        return array_values(array_map([self::class, 'row'], $stmt->fetchAll(\PDO::FETCH_ASSOC)));
     }
 
     /** @param array<string, mixed> $row */

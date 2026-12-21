@@ -24,7 +24,8 @@ final class MenuProvider
     }
 
     /**
-     * @param list<string> $visibilities
+     * @param list<string>                     $visibilities
+     * @param list<array<string, mixed>>|null $items
      *
      * @return list<array{title: string, url: string, children: list<mixed>}>
      */
