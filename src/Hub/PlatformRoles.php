@@ -63,12 +63,13 @@ final class PlatformRoles
      */
     private function sudo(): array
     {
-        if (!\is_callable([$this->permissions, 'sudo'])) {
+        /** @var mixed $permissions */
+        $permissions = $this->permissions;
+        if (!\is_object($permissions) || !method_exists($permissions, 'sudo') || !method_exists($permissions, 'getCurrentUserReference')) {
             return [];
         }
         $users = $this->users;
         $roles = $this->roles;
-        $permissions = $this->permissions;
         try {
             $userId = $permissions->getCurrentUserReference()->getUserId();
 
