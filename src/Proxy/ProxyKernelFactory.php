@@ -17,11 +17,15 @@ use Exponential\MultiKernel\Proxy\Http\HttpTransport;
 /** Builds the proxy instance of any kernel type from its configuration. */
 final class ProxyKernelFactory implements KernelFactoryInterface
 {
-    /** @param (\Closure(\Symfony\Component\HttpFoundation\Request): \Exponential\MultiKernel\Identity\Identity)|null $identity */
+    /** @var (\Closure(\Symfony\Component\HttpFoundation\Request): \Exponential\MultiKernel\Identity\Identity)|null */
+    private readonly ?\Closure $identity;
+
+    /** @param (callable(\Symfony\Component\HttpFoundation\Request): \Exponential\MultiKernel\Identity\Identity)|null $identity the visitor's identity, e.g. PlatformIdentityProvider */
     public function __construct(
         private readonly ForwardedHeaders $forwarded,
-        private readonly ?\Closure $identity = null,
+        ?callable $identity = null,
     ) {
+        $this->identity = null === $identity ? null : \Closure::fromCallable($identity);
     }
 
     public function supports(string $kernelType, KernelMode $mode, array $config): bool
