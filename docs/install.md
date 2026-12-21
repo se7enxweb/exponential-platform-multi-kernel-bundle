@@ -27,6 +27,10 @@ composer require se7enxweb/exponential-platform-wordpress-bridge:^6.0@dev   # al
 bin/console exponential:kernel:doctor
 ```
 
+The bridges: `exponential-platform-wordpress-bridge`, `-laravel-bridge`, `-drupal-bridge`,
+`-joomla-bridge`, `-symfony-app-bridge` and `-codeigniter-bridge` (all `se7enxweb/`), each with
+the branch of your platform line (`2.x` for 2.5, `3.x` for 3.3, `4.x` for 4.6, `5.x`, `6.x`).
+
 No platform package requires the bundle or a foreign kernel (the doctor's principle check says
 so if one does). A foreign kernel's own packages are installed by `exponential:kernel:add`, never
 by the bridge.

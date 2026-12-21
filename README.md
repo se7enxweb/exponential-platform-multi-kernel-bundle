@@ -150,7 +150,8 @@ version lifecycle, transport, conformance probes. `kernel:doctor` reads the inst
 or removed versions, the last weekly conformance result); `exponential:kernel:conformance <name>`
 runs the probes through the platform's own proxy path, plus the bridge's rules (correlation id, no
 hop-by-hop headers, cookie scope, no internal redirects, a missing page stays a 404, p95 budget).
-Profiles so far: wordpress, laravel, drupal, joomla, generic (branch `1.x`). Each bridge requires its
+Profiles so far: wordpress, laravel, drupal, joomla, symfony-app, codeigniter, exponential, generic
+(branch `1.x`). Each bridge requires its
 profile; `kernel:add` refuses a version the installed profile marks removed or does not list, and
 warns about a deprecated one. Reports of the first runs: `docs/e2e/conformance-runs.md`.
 
