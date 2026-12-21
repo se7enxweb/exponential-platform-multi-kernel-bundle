@@ -27,6 +27,7 @@ final class Route
         public readonly int $priority = 0,
         public readonly string $routing = self::ROUTING_BUNDLE,
         public readonly bool $stripPrefix = false,
+        public readonly bool $rewriteBody = false,
     ) {
     }
 
@@ -46,6 +47,7 @@ final class Route
             (int) ($data['priority'] ?? 0),
             (string) ($data['routing'] ?? self::ROUTING_BUNDLE),
             (bool) ($data['strip_prefix'] ?? false),
+            (bool) ($data['rewrite_body'] ?? false),
         );
     }
 
@@ -73,6 +75,9 @@ final class Route
         }
         if (self::ROUTING_BUNDLE !== $this->routing) {
             $out['routing'] = $this->routing;
+        }
+        if ($this->rewriteBody) {
+            $out['rewrite_body'] = true;
         }
         if ($this->stripPrefix) {
             $out['strip_prefix'] = true;

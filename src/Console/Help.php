@@ -103,6 +103,18 @@ the URLs the tag index saw). Upstreams can ask for the same with a signed CloudE
   <info>%command.full_name% blog --tag=post-42</info>
   <info>%command.full_name% shop --tag=product-7 --tag=category-3 --format=json</info>
 TXT,
+        'kernel:status' => <<<'TXT'
+Shows each instance, how its routes treat responses (prefix stripped, body rewritten or passed
+through as it is) and whether a proxied upstream answers a connection. Exit code 5 when one
+does not.
+
+  <info>%command.full_name%</info>
+  <info>%command.full_name% --format=json --timeout=1</info>
+
+Body rewriting is off by default and opt in per route (MKB-R19):
+  routes:
+      blog: { upstream: blog, path: /blog, rewrite_body: true }
+TXT,
         'kernel:hub' => <<<'TXT'
 The shared layer (MKB-R25 to R28): foreign applications publish content summaries (signed
 CloudEvents to /_exp_mkb/events/<instance>, or a feed imported here); the platform serves them

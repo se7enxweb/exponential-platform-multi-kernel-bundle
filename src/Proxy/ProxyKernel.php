@@ -23,6 +23,8 @@ final class ProxyKernel implements ForeignKernelInterface
     public const string HEADER_CHAIN = 'x-exp-kernel-chain';
     public const string ATTR_CORRELATION_ID = '_exp_mkb_correlation_id';
     public const string ATTR_SITEACCESS = '_exp_mkb_siteaccess';
+    /** Set by the route (rewrite_body, MKB-R19): the upstream's URLs in a text body become public ones. */
+    public const string ATTR_REWRITE_BODY = '_exp_mkb_rewrite_body';
 
     /**
      * @param list<string>                       $platformCookies cookie names (or "prefix*") never sent upstream
@@ -150,6 +152,10 @@ final class ProxyKernel implements ForeignKernelInterface
 
         $response = $this->mapper->map($result['status'], $result['headers'], $result['body']);
         $response->headers->set('x-request-id', $correlationId);
+        if (true === $request->attributes->get(self::ATTR_REWRITE_BODY) && ResponseMapper::isRewritableText($response)) {
+            $response->setContent($this->mapper->rewriteBody((string) $response->getContent()));
+            $response->headers->set('x-exp-mkb-rewritten', 'body');
+        }
 
         return $response;
     }
