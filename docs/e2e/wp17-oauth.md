@@ -92,3 +92,29 @@ Once the kernel pull request is merged, on a throwaway test host (throwaway agai
    against the JWKS (`iss`, `aud`, `exp`, `nonce`), userinfo, refresh, end-session (logout), and
    the role map arriving as scopes or claims. `browser.py` signs in and consents as today.
 5. Record in this document, move R16 to met in `drop-readiness.md` if every check passes.
+
+## OpenID Connect run (2026-12-21)
+
+The kernel's OpenID Connect pull request is merged (Exponential `main`, 729502a43c2). A fresh
+throwaway install of kernel `main` on a test host (kickstarter, SQLite, two-factor off; the upgrade
+step `6.0.15-oauth-openid-connect` reports its schema in place) served discovery at
+`/.well-known/openid-configuration` and the JWKS at `/api/auth/v1/oauth/jwks`, with
+`[OAuthSettings] Issuer` set to the test address. One public client (PKCE), signed in and
+consented by `browser.py` as the throwaway administrator.
+
+| Library | Login (PKCE S256, nonce) | ID token checked against the JWKS | userinfo | refresh | revocation, end session, JSON errors |
+|---|---|---|---|---|---|
+| Python: authlib 1.6.12 (OIDC `CodeIDToken`) | pass | RS256; iss, aud, exp, nonce, at_hash | pass | pass | pass, pass, pass |
+| PHP: league/oauth2-client 2.10.0 + firebase/php-jwt 6.11.1 | pass, state checked | RS256; iss, aud, exp, nonce | pass | pass | |
+| Ruby: oauth2 2.0.9 + jwt 2.10.3 (JWKS) | pass, state checked | RS256; iss, aud, exp, nonce | pass | pass | |
+
+Records: `wp17-oidc-client-run.jsonl`; scripts `spike/wp17/oidc_python.py`, `oidc_php.php`,
+`oidc_ruby.rb`. The Ruby `openid_connect` gem did not install on the test host's Ruby 3.0 (its
+`json` dependency needs a native build), so Ruby uses the oauth2 and jwt gems, which check the same
+claims. The RFC 6749 JSON error the earlier run missed is now there (`invalid_grant`).
+
+Bridge side: `kernel:add generic --identity=oidc --oauth-issuer=<issuer>` registered its public
+client in the install (`exp-mkb-<site>-<name>`, PKCE), recorded discovery and the scopes
+`openid profile email`, and `kernel:doctor` found the issuer ready. The kernel refuses a public
+client whose redirect is plain http on a non-loopback host, as it should; the instance uses https.
+
