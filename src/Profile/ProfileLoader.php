@@ -94,6 +94,17 @@ final class ProfileLoader
                 }
             }
         }
+        if (isset($d['conformance']['csrf'])) {
+            $c = $d['conformance']['csrf'];
+            foreach (['form', 'action', 'token', 'with_token', 'without_token'] as $k) {
+                if (!\is_array($c) || !isset($c[$k])) {
+                    $e[] = sprintf('conformance.csrf.%s is required', $k);
+                }
+            }
+            if (\is_array($c) && isset($c['token']) && false === @preg_match('#' . str_replace('#', '\\#', (string) $c['token']) . '#', '')) {
+                $e[] = 'conformance.csrf.token is not a valid regular expression';
+            }
+        }
         if (isset($d['conformance']['missing_path']) && 0 !== strpos((string) $d['conformance']['missing_path'], '/')) {
             $e[] = 'conformance.missing_path must start with /';
         }
