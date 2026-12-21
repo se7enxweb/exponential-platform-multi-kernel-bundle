@@ -41,7 +41,7 @@ final class ProxyKernel implements ForeignKernelInterface
         private readonly ?\Closure $identity = null,
         private readonly ?string $mountPrefix = null,
         private readonly bool $stripPrefix = false,
-        private readonly array $platformCookies = ['PHPSESSID', 'eZSESSID*', 'REMEMBERME', 'is_logged_in'],
+        private readonly array $platformCookies = ['PHPSESSID', 'eZSESSID*', 'IBX_SESSION_ID*', 'REMEMBERME', 'is_logged_in'],
     ) {
     }
 
