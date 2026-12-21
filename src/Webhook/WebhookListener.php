@@ -41,12 +41,13 @@ final class WebhookListener implements EventSubscriberInterface
         $this->path = rtrim($path, '/');
     }
 
+    /** @return array<string, array{string, int}> */
     public static function getSubscribedEvents(): array
     {
         return [KernelEvents::REQUEST => ['onKernelRequest', 300]];
     }
 
-    /** @param \Symfony\Component\HttpKernel\Event\RequestEvent $event */
+    /** @param \Symfony\Component\HttpKernel\Event\GetResponseEvent $event */
     public function onKernelRequest($event): void
     {
         $request = $event->getRequest();

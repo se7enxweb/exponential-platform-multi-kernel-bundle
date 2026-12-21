@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\Event\GetResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /** MKB-R24: signed CloudEvents invalidate an upstream's own tags; unsigned and replayed ones are refused. */
@@ -75,7 +75,7 @@ final class WebhookTest extends TestCase
         if (null !== $signature) {
             $request->headers->set('x-exp-mkb-signature', $signature);
         }
-        $event = new RequestEvent($this->createStub(HttpKernelInterface::class), $request, HttpKernelInterface::MAIN_REQUEST);
+        $event = new GetResponseEvent($this->createMock(HttpKernelInterface::class), $request, HttpKernelInterface::MASTER_REQUEST);
         $listener->onKernelRequest($event);
         $response = $event->getResponse();
         self::assertNotNull($response);
@@ -120,7 +120,7 @@ final class WebhookTest extends TestCase
         self::assertSame([], $this->purged, 'nothing refused was purged');
 
         $other = Request::create('https://www.example.com/blog/hello');
-        $event = new RequestEvent($this->createStub(HttpKernelInterface::class), $other, HttpKernelInterface::MAIN_REQUEST);
+        $event = new GetResponseEvent($this->createMock(HttpKernelInterface::class), $other, HttpKernelInterface::MASTER_REQUEST);
         $listener->onKernelRequest($event);
         self::assertNull($event->getResponse(), 'other paths are not touched');
     }

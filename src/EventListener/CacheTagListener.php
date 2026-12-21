@@ -58,7 +58,7 @@ final class CacheTagListener implements EventSubscriberInterface
     {
         $result = $this->apply($event->getResponse());
         // URL-based layers (Velocity, Cloudflare without tag purge) find the pages by tag later.
-        if (null !== $this->index && [] !== $result['kept'] && $event->isMainRequest()) {
+        if (null !== $this->index && [] !== $result['kept'] && $event->isMasterRequest()) {
             $this->index->record($result['kept'], $event->getRequest()->getUri());
         }
     }
