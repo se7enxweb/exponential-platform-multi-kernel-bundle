@@ -52,6 +52,8 @@ final class PlatformRoles
         if (!\is_object($repository) || !method_exists($repository, 'getPermissionResolver')) {
             return [];
         }
+        // The platform's user ids are integers; a session or a link table carries them as strings.
+        $userId = \is_string($userId) && ctype_digit($userId) ? (int) $userId : $userId;
         try {
             /** @var list<string> $names */
             $names = $repository->getPermissionResolver()->sudo(static function ($repo) use ($userId): array {
