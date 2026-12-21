@@ -1,0 +1,1 @@
+{"results": [{"source": "blog", "title": "Platform news from the blog (public)", "url": "https://www.example.com/blog/search-public"}, {"source": "platform", "title": "Ibexa Platform", "url": "http://127.0.0.1:8623/"}], "sources": ["blog", "platform"], "pass": true}
