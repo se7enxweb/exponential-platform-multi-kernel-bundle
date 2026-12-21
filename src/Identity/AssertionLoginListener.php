@@ -68,29 +68,52 @@ final class AssertionLoginListener implements EventSubscriberInterface
         if (!\is_string($login) || '' === $login) {
             return;
         }
-        /** @var mixed $repository */
-        $repository = $this->repository;
         try {
-            if (\is_object($repository) && method_exists($repository, 'getUserService')) {
-                $user = $repository->getUserService()->loadUserByLogin($login);
-                $repository->getPermissionResolver()->setCurrentUserReference($user);
-            }
-            /** @var mixed $users */
-            $users = $this->users;
-            /** @var mixed $tokens */
-            $tokens = $this->tokens;
-            if (\is_object($users) && \is_object($tokens) && method_exists($tokens, 'setToken')) {
-                $securityUser = method_exists($users, 'loadUserByIdentifier') ? $users->loadUserByIdentifier($login) : $users->loadUserByUsername($login);
-                $class = 'Symfony\\Component\\Security\\Core\\Authentication\\Token\\UsernamePasswordToken';
-                $roles = $securityUser->getRoles();
-                $tokens->setToken((new \ReflectionClass($class))->getConstructor()->getNumberOfParameters() >= 4
-                    ? new $class($securityUser, null, 'exp_mkb_assertion', $roles)
-                    : new $class($securityUser, 'exp_mkb_assertion', $roles));
-            }
+            $this->signIn($login);
             $request->attributes->set('_exp_mkb_identity', $login);
         } catch (\Throwable $e) {
             $this->log(sprintf('Identity assertion for "%s" not applied: %s', $login, $e->getMessage()));
         }
+    }
+
+    /**
+     * @param mixed $object
+     * @param mixed ...$args
+     *
+     * @return mixed
+     */
+    private static function call($object, string $method, ...$args)
+    {
+        return \is_object($object) && method_exists($object, $method) ? $object->{$method}(...$args) : null;
+    }
+
+    private function signIn(string $login): void
+    {
+        $repository = $this->repository;
+        if (\is_object($repository) && method_exists($repository, 'getUserService')) {
+            $user = self::call($repository->getUserService(), 'loadUserByLogin', $login);
+            self::call(self::call($repository, 'getPermissionResolver'), 'setCurrentUserReference', $user);
+        }
+        $users = $this->users;
+        $tokens = $this->tokens;
+        if (!\is_object($users) || !\is_object($tokens)) {
+            return;
+        }
+        $securityUser = method_exists($users, 'loadUserByIdentifier') ? $users->loadUserByIdentifier($login) : self::call($users, 'loadUserByUsername', $login);
+        $roles = (array) self::call($securityUser, 'getRoles');
+        $class = '\\Symfony\\Component\\Security\\Core\\Authentication\\Token\\UsernamePasswordToken';
+        if (!class_exists($class)) {
+            return;
+        }
+        $constructor = (new \ReflectionClass($class))->getConstructor();
+        // Symfony 3.4 and 5.4: (user, credentials, firewall, roles); 6 and later: (user, firewall, roles).
+        if (null === $constructor) {
+            return;
+        }
+        $token = $constructor->getNumberOfParameters() >= 4
+            ? $constructor->getDeclaringClass()->newInstance($securityUser, null, 'exp_mkb_assertion', $roles)
+            : $constructor->getDeclaringClass()->newInstance($securityUser, 'exp_mkb_assertion', $roles);
+        self::call($tokens, 'setToken', $token);
     }
 
     private function log(string $message): void
