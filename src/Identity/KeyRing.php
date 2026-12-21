@@ -59,4 +59,20 @@ final class KeyRing
     {
         return random_bytes(32);
     }
+
+    /**
+     * Keys from configuration: base64 secrets (a value that is not base64 is used as is).
+     *
+     * @param array<string, string> $keys
+     */
+    public static function fromBase64(array $keys): self
+    {
+        $out = [];
+        foreach ($keys as $id => $secret) {
+            $raw = base64_decode((string) $secret, true);
+            $out[(string) $id] = false === $raw ? (string) $secret : $raw;
+        }
+
+        return new self($out);
+    }
 }
