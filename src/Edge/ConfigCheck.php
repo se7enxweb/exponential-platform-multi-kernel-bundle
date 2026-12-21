@@ -43,7 +43,11 @@ final class ConfigCheck
         }
     }
 
-    /** @param list<EdgeRoute> $routes */
+    /**
+     * @param list<EdgeRoute> $routes
+     *
+     * @return array{status: string, detail: string}
+     */
     private function nginx(string $dir, array $routes, ?string $binary): array
     {
         $binary ??= (new ExecutableFinder())->find('nginx', null, ['/usr/sbin', '/usr/local/sbin']);
@@ -68,7 +72,11 @@ final class ConfigCheck
         return $this->run([$binary, '-t', '-q', '-p', $dir, '-c', $dir . '/nginx.conf']);
     }
 
-    /** @param list<EdgeRoute> $routes */
+    /**
+     * @param list<EdgeRoute> $routes
+     *
+     * @return array{status: string, detail: string}
+     */
     private function apache(string $dir, array $routes, ?string $binary): array
     {
         $binary ??= (new ExecutableFinder())->find('httpd', null, ['/usr/sbin']) ?? (new ExecutableFinder())->find('apache2', null, ['/usr/sbin']);
@@ -103,7 +111,11 @@ final class ConfigCheck
         return $this->run([$binary, '-t', '-f', $dir . '/httpd.conf']);
     }
 
-    /** @param list<EdgeRoute> $routes */
+    /**
+     * @param list<EdgeRoute> $routes
+     *
+     * @return array{status: string, detail: string}
+     */
     private function caddy(string $dir, array $routes, ?string $binary): array
     {
         $binary ??= (new ExecutableFinder())->find('caddy') ?? (new ExecutableFinder())->find('frankenphp');
@@ -116,7 +128,11 @@ final class ConfigCheck
         return $this->run([$binary, 'validate', '--adapter', 'caddyfile', '--config', $dir . '/Caddyfile']);
     }
 
-    /** @param list<EdgeRoute> $routes */
+    /**
+     * @param list<EdgeRoute> $routes
+     *
+     * @return array{status: string, detail: string}
+     */
     private function velocity(array $routes): array
     {
         try {
@@ -142,7 +158,11 @@ final class ConfigCheck
         return $port;
     }
 
-    /** @param list<string> $command */
+    /**
+     * @param list<string> $command
+     *
+     * @return array{status: string, detail: string}
+     */
     private function run(array $command): array
     {
         $process = new Process($command);

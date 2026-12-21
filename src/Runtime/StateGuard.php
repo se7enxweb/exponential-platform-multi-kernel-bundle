@@ -16,7 +16,7 @@ final class StateGuard
     private string $lastLeakedOutput = '';
 
     /**
-     * @param (callable(): void)|null $enter called after the snapshot, before the callback: chdir,
+     * @param (\Closure(): void)|null $enter called after the snapshot, before the callback: chdir,
      *                                       set the foreign superglobals, timezone, ...
      */
     public function __construct(

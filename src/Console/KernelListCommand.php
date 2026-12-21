@@ -43,7 +43,7 @@ final class KernelListCommand extends Command
                 'version' => (string) ($i['version'] ?? '*'),
                 'mode' => ($i['mode'] ?? '?') . (isset($i['mode_reason']) ? ' (' . $i['mode_reason'] . ')' : ''),
                 'mounts' => implode(' ', $mounts) ?: '-',
-                'fallback' => false === $fallback ? '-' : (string) ($fallback + 1),
+                'fallback' => false === $fallback ? '-' : (string) ((int) $fallback + 1),
                 'transport' => 'proxy' === ($i['mode'] ?? null) ? ($i['transport']['type'] ?? 'fastcgi') : '-',
                 'identity' => $i['identity']['mode'] ?? 'assertion',
             ];

@@ -24,7 +24,7 @@ final class CompatibilityMatrix
     ];
 
     /**
-     * @var array<string, array<string, array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool, proxy_lines?: array<string, string>}>>
+     * @var array<string, array<int|string, array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool, proxy_lines?: array<string, string>}>>
      */
     public const array KERNELS = [
         'legacy' => [
@@ -70,7 +70,7 @@ final class CompatibilityMatrix
      * owner's call when decision 11 is widened; until then these versions are refused like any other
      * version outside the matrix.
      *
-     * @var array<string, array<string, array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool, proxy_lines?: array<string, string>}>>
+     * @var array<string, array<int|string, array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool, proxy_lines?: array<string, string>}>>
      */
     public const array PENDING = [
         'wordpress' => [
@@ -138,7 +138,7 @@ final class CompatibilityMatrix
     /**
      * @param list<string> $extended enabled PENDING entries, "kernel:version"
      *
-     * @return array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool}
+     * @return array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool, proxy_lines?: array<string, string>}
      */
     public static function kernelVersion(string $kernel, string $version, array $extended = []): array
     {
@@ -153,9 +153,10 @@ final class CompatibilityMatrix
         if (null !== $key) {
             return $versions[$key];
         }
-        $pending = self::row(self::PENDING[$kernel] ?? [], $version);
-        if (null !== $pending && \in_array($kernel . ':' . $pending, $extended, true)) {
-            return self::PENDING[$kernel][$pending];
+        $pendingRows = self::PENDING[$kernel] ?? [];
+        $pending = self::row($pendingRows, $version);
+        if (null !== $pending && isset($pendingRows[$pending]) && \in_array($kernel . ':' . $pending, $extended, true)) {
+            return $pendingRows[$pending];
         }
 
         throw new UnsupportedKernelException(sprintf(
@@ -170,7 +171,7 @@ final class CompatibilityMatrix
     /**
      * The matrix row a version selects: "11.2" or "^11.0" both select "11"; "6.2" is tried before "6".
      *
-     * @param array<string, mixed> $versions
+     * @param array<int|string, mixed> $versions
      */
     private static function row(array $versions, string $version): ?string
     {

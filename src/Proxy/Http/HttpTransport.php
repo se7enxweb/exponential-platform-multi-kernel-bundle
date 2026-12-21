@@ -227,7 +227,7 @@ final class HttpTransport implements TransportInterface
         $data = '';
         while (\strlen($data) < $length) {
             $this->checkDeadline($socket, $deadline);
-            $chunk = fread($socket, $length - \strlen($data));
+            $chunk = fread($socket, max(1, $length - \strlen($data)));
             if (false === $chunk || '' === $chunk) {
                 if (feof($socket) && $untilEof) {
                     return $data;
