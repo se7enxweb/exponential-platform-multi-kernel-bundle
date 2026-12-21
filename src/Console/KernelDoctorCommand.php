@@ -13,6 +13,7 @@ use Exponential\MultiKernel\Doctor\AdvisoryReference;
 use Exponential\MultiKernel\Doctor\BundledVersions;
 use Exponential\MultiKernel\Doctor\PrincipleCheck;
 use Exponential\MultiKernel\Doctor\RouteLint;
+use Exponential\MultiKernel\Doctor\VendorIsolation;
 use Exponential\MultiKernel\Routing\InvalidRouteTableException;
 use Exponential\MultiKernel\Routing\RouteTable;
 use Exponential\MultiKernel\Run\PhpBinary;
@@ -79,6 +80,15 @@ final class KernelDoctorCommand extends Command
             $profiles = [];
         }
 
+        $proxiedRoots = [];
+        foreach ($instances as $name => $i) {
+            if ('proxy' === ($i['mode'] ?? null) && !empty($i['root'])) {
+                $proxiedRoots[(string) $name] = (string) $i['root'];
+            }
+        }
+        foreach (VendorIsolation::check($this->projectDir, $proxiedRoots) as $finding) {
+            $report('error', sprintf('Instance "%s" is proxied, but the platform autoloader loads %s from it (%s). A proxied target keeps its own vendor/ (MKB-R02). Fix: remove that autoload entry or package from the platform\'s composer.json and run composer dump-autoload.', $finding['instance'], $finding['path'], $finding['entry']));
+        }
         foreach ($instances as $name => $i) {
             if (null !== $only && $only !== $name) {
                 continue;
