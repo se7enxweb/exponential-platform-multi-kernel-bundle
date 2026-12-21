@@ -1,5 +1,8 @@
 # Prepared, off: WordPress 7 and Drupal 12 (2026-12-20)
 
+> Superseded on 2026-12-21: decision 11 was widened, both versions are supported, the `next`
+> branches are merged (`docs/decisions.md`). The record below is how they were prepared.
+
 Both were released after decision 11 set the supported versions. Everything below is ready and
 nothing of it is on: `exponential_multi_kernel.extended_versions` is empty by default, the bridges'
 `6.x` branches keep their Composer conflicts (`johnpbloch/wordpress-core >=7.0`,
