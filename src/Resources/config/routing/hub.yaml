@@ -1,0 +1,10 @@
+# The shared layer's routes (MKB-R25 to R28). Import from the platform's config/routes:
+#   exponential_multi_kernel_hub:
+#       resource: '@ExponentialMultiKernelBundle/Resources/config/routing/hub.yaml'
+# A route (not a request listener) so the platform's firewall has run and the reader's roles are known.
+exponential_multi_kernel_hub:
+    path: /_exp_mkb/{route}
+    controller: Exponential\MultiKernel\Hub\HubListener
+    methods: [GET, POST]
+    requirements:
+        route: '(?!events/).+'

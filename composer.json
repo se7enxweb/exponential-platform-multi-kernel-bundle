@@ -40,9 +40,11 @@
         "symfony/yaml": "^5.4"
     },
     "require-dev": {
-        "phpunit/phpunit": "^9.6"
+        "phpunit/phpunit": "^9.6",
+        "webonyx/graphql-php": "^15.0"
     },
     "suggest": {
+        "webonyx/graphql-php": "The shared layer's GraphQL endpoint (/_exp_mkb/graphql); the platform already has it",
         "se7enxweb/exponential-platform-wordpress-bridge": "Adds WordPress 6.x as a kernel (in-process or proxied)"
     },
     "autoload": {

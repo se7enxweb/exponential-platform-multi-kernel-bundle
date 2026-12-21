@@ -1,0 +1,27 @@
+# Exponential Platform Multi-Kernel Bridge: the shared layer's GraphQL schema (MKB-R25, R27, R28).
+# Every field is filtered by the reader's visibilities.
+
+type Summary {
+  instance: String!
+  id: ID!
+  type: String!
+  title: String!
+  url: String!
+  language: String
+  summary: String
+  tags: [String!]!
+  visibility: String!
+  updated: String!
+}
+
+type MenuItem {
+  title: String!
+  url: String!
+  children: [MenuItem!]!
+}
+
+type Query {
+  summaries(q: String, type: String, language: String, instance: String, limit: Int = 50, offset: Int = 0): [Summary!]!
+  summary(instance: String!, id: ID!): Summary
+  menu: [MenuItem!]!
+}

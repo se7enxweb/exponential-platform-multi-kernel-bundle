@@ -85,3 +85,7 @@ Nothing is released yet. The first release of this branch will be `3.0.0.0`. Sam
 - Added: One purge over the platform's HTTP cache, Varnish, Velocity and Cloudflare
   (exponential:kernel:cache:purge, R23); signed CloudEvents from upstreams (R24); prefix_cookies
   forwards an upstream's own session cookie (R11); WSGI, ASGI and Rack fixtures (R35).
+- Added: The shared layer (MKB-R25 to R28): content summaries from signed CloudEvents or feeds in a
+  read model, REST and GraphQL with published OpenAPI and GraphQL schemas, unified search with the
+  platform's own results, the menu contract tagged for one purge, and visibilities from the
+  platform's roles (`exponential:kernel:hub`, route `exponential_multi_kernel_hub`).
