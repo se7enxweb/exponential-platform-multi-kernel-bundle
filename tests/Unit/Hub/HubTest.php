@@ -229,6 +229,7 @@ final class HubTest extends TestCase
         };
         self::assertSame(['ROLE_EXP_EDITOR', 'ROLE_EXP_MEMBER_AREA'], (new \Exponential\MultiKernel\Hub\PlatformRoles($repository))->names());
         self::assertSame([], (new \Exponential\MultiKernel\Hub\PlatformRoles())->names(), 'no platform: no extra roles');
+        self::assertSame([], (new \Exponential\MultiKernel\Hub\PlatformContentSearch())->search('cats', [], 5), 'no platform: no platform results');
         self::assertSame(['public', 'members', 'editors'], (new Visibility())->allowed(['ROLE_USER', 'ROLE_EXP_EDITOR']));
     }
 }

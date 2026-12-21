@@ -164,6 +164,12 @@ final class ExponentialMultiKernelExtension extends Extension
             $container->register(\Exponential\MultiKernel\Hub\PlatformRoles::class)->setArguments([
                 new Reference('ibexa.api.repository', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ]);
+            if (!$container->has(\Exponential\MultiKernel\Hub\PlatformSearchInterface::class)) {
+                $container->register(\Exponential\MultiKernel\Hub\PlatformSearchInterface::class, \Exponential\MultiKernel\Hub\PlatformContentSearch::class)->setArguments([
+                    new Reference('ibexa.api.repository', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    new Reference('router', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                ]);
+            }
             $container->register(\Exponential\MultiKernel\Hub\HubListener::class)
                 ->setArguments([
                     new Reference(\Exponential\MultiKernel\Hub\SummaryStore::class),
