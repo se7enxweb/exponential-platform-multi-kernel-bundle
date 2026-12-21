@@ -17,7 +17,7 @@ $s11 = '/srv/mkb/wp0/s11';
 $servers = [
     'wsgi' => fn (int $p) => ['python3', $fixtures . '/wsgi_app.py', (string) $p],
     'asgi' => fn (int $p) => [$s11 . '/venv/bin/uvicorn', '--app-dir', $fixtures, 'asgi_app:app', '--host', '127.0.0.1', '--port', (string) $p, '--log-level', 'warning'],
-    'rack' => fn (int $p) => [$s11 . '/gems/bin/rackup', $fixtures . '/config.ru', '-s', 'webrick', '-o', '127.0.0.1', '-p', (string) $p, '-q'],
+    'rack' => fn (int $p) => [$s11 . '/gems/gems/rackup-2.3.1/bin/rackup', $fixtures . '/config.ru', '-s', 'webrick', '-o', '127.0.0.1', '-p', (string) $p, '-q'],
 ];
 $out = [];
 foreach ($servers as $name => $command) {
