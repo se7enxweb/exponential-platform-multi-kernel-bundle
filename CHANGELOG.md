@@ -81,3 +81,6 @@ Nothing is released yet. The first release of this branch will be `6.0.0.0`.
   a minimal app (R31).
 - Added: `kernel:add --identity=oauth`: the instance becomes a public PKCE client of the platform's
   Exponential (`exp:oauth:client`); PKCE and server metadata helpers (WP17, R16 partial).
+- Added: One purge over the platform's HTTP cache, Varnish, Velocity and Cloudflare
+  (`exponential:kernel:cache:purge`, R23), and signed CloudEvents from upstreams at
+  /_exp_mkb/events/<instance> (R24).

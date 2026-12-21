@@ -8,7 +8,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 | | Met | Partial | Gap |
 |---|---|---|---|
-| Count | 18 | 10 | 8 |
+| Count | 19 | 11 | 6 |
 
 ## A. Execution model
 
@@ -44,7 +44,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 |---|---|---|---|---|---|
 | R14 No shared sessions | Partial | `NativeSessionSwitch`, platform cookies never forwarded | `NativeSessionSwitchTest`, `ProxyKernelTest::testForwardsSignedIdentityAndOnlyUpstreamCookies` | Drupal session gate in `wp0/README.md` | Login, logout and role changes not yet run end to end for every profile. |
 | R15 Signed identity assertion | Met | `Identity\AssertionSigner`, `AssertionVerifier`, `KeyRing`, nonce store; companions in every bridge | `AssertionTest` (expiry, replay, audience, wrong key, rotation, TTL at most 30 s) | `e2e/proxied-laravel-apply-system.md` (identity verified) | Rotation under load not measured. |
-| R16 OAuth 2.0 with PKCE | Partial | `kernel:add --identity=oauth` registers a public PKCE client in Exponential (`Identity\OAuth\ClientRegistration`), `Identity\OAuth\Pkce`, `Identity\OAuth\ServerMetadata` | `OAuthTest`, `CommandsTest::testKernelAddWithOAuthIdentityRegistersAPublicClient` | `e2e/wp17-oauth.md` | Exponential's OAuth server has no OpenID Connect yet (ID token, userinfo, end-session, scopes): a kernel feature. No client-library run against a test install yet. |
+| R16 OAuth 2.0 with PKCE | Partial | `kernel:add --identity=oauth` registers a public PKCE client in Exponential (`Identity\OAuth\ClientRegistration`), `Identity\OAuth\Pkce`, `Identity\OAuth\ServerMetadata` | `OAuthTest`, `CommandsTest::testKernelAddWithOAuthIdentityRegistersAPublicClient` | `e2e/wp17-oauth.md` (PHP, Python and Ruby libraries: login, refresh, rotation, reuse refused against a throwaway Exponential) | OpenID Connect (ID token, userinfo, end-session, scopes) is not in Exponential's OAuth server: owner decision. Token errors are text/html, not RFC 6749 JSON. |
 | R17 User links and role map | Partial | companions link users by the asserted id (WordPress, Laravel, Drupal, Joomla) | bridge `CompanionTest`s | | No `kernel:sync-users`, no golden file, no traffic-capture check. |
 
 ## E. Rewriting, cookies, CSRF
@@ -61,8 +61,8 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 | Req | Status | Code | Tests | Proof | Gap or note |
 |---|---|---|---|---|---|
 | R22 Tag ingestion | Met | `ResponseMapper` (collect and namespace), `EventListener\CacheTagListener` (FOSHttpCache tagger or the platform tag header, limits) | `CacheTagListenerTest`, `ProxyKernelTest` | `e2e/partials-closed.md` | |
-| R23 One purge | Gap | | | | WP18 not started (platform cache, Varnish, Velocity, Cloudflare). |
-| R24 Upstream-driven invalidation | Gap | | | | Signed CloudEvents webhooks not built. |
+| R23 One purge | Partial | `Cache\PurgeDispatcher` with the platform, Varnish (xkey), Velocity (by URL) and Cloudflare (by tag or URL) layers, `Cache\TagUrlIndex`, `exponential:kernel:cache:purge` | `PurgeTest` | `e2e/wp18-purge-and-events.md` (real Varnish: HIT to MISS) | Velocity and Cloudflare proven at the API level only; the platform cache's MISS not checked. |
+| R24 Upstream-driven invalidation | Met | `Webhook\CloudEventVerifier` (HMAC, 300 s, replay store), `Webhook\WebhookListener` (`/_exp_mkb/events/<instance>`, tags namespaced to the instance) | `WebhookTest` | `e2e/wp18-purge-and-events.md` (real project: 401, 202 in 28 ms with Varnish MISS, 409) | |
 
 ## G. Shared layer
 
@@ -111,6 +111,5 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 1. **Owner decisions:** the bridge CI token (decision 1), widening decision 11, the gates, and the
    three advisory entries of the 2.5 project that belong in the nexus projects.
-2. **Not built (Gap):** R11, R23, R24, R25 to R28, R35, which is WP18, WP19, WP24 and WP25 of the
-   plan. WP17 (R16) is started: see `e2e/wp17-oauth.md`.
-3. **Not proven (Partial):** R05, R12, R13, R14, R16, R17 to R19, R30, R34.
+2. **Not built (Gap):** R11, R25 to R28, R35, which is WP19, WP24 and WP25 of the plan.
+3. **Not proven (Partial):** R05, R12, R13, R14, R16, R17 to R19, R23, R30, R34.
