@@ -4,6 +4,11 @@
     "type": "symfony-bundle",
     "license": "GPL-2.0-or-later",
     "homepage": "https://github.com/se7enxweb/exponential-platform-multi-kernel-bundle",
+    "support": {
+        "issues": "https://github.com/se7enxweb/exponential-platform-multi-kernel-bundle/issues",
+        "source": "https://github.com/se7enxweb/exponential-platform-multi-kernel-bundle/tree/6.x",
+        "docs": "https://github.com/se7enxweb/exponential-platform-multi-kernel-bundle/blob/6.x/README.md"
+    },
     "authors": [
         {
             "name": "7x",
@@ -11,7 +16,15 @@
             "homepage": "https://se7enx.com"
         }
     ],
-    "keywords": ["exponential", "platform", "dxp", "multi-kernel", "bridge", "proxy", "fastcgi"],
+    "keywords": [
+        "exponential",
+        "platform",
+        "dxp",
+        "multi-kernel",
+        "bridge",
+        "proxy",
+        "fastcgi"
+    ],
     "require": {
         "php": "^8.4",
         "ext-json": "*",
