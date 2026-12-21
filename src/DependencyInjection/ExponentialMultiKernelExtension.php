@@ -169,7 +169,8 @@ final class ExponentialMultiKernelExtension extends Extension
                     new Reference(\Exponential\MultiKernel\Hub\PlatformSearchInterface::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
                     new Reference('security.token_storage', ContainerInterface::NULL_ON_INVALID_REFERENCE),
                 ])
-                ->addTag('kernel.event_subscriber');
+                ->setPublic(true)
+                ->addTag('controller.service_arguments');
         }
         $container->register(\Exponential\MultiKernel\Webhook\WebhookListener::class)
             ->setArguments([new Reference(\Exponential\MultiKernel\Webhook\CloudEventVerifier::class), new Reference(\Exponential\MultiKernel\Cache\PurgeDispatcher::class), $secrets, $config['webhooks']['path'], $hub['enabled'] ? new Reference(\Exponential\MultiKernel\Hub\SummaryStore::class) : null])
