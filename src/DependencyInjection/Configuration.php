@@ -24,6 +24,7 @@ final class Configuration implements ConfigurationInterface
         $root
             ->children()
                 ->scalarNode('line')->defaultValue('3.3')->info('The platform line this install runs (2.5, 3.3, 4.6, 5.x, 6.x).')->end()
+                ->scalarNode('firewall_context')->defaultValue('ezpublish_front')->info('The firewall context of the site (session key _security_<context>): where the proxy finds the signed-in reader before the firewall runs, and where accept_identity places an asserted one.')->end()
                 ->arrayNode('gates')
                     ->info('WP0 gate results: true passed, false failed; a missing gate is not proven yet. The gates that passed on this line are on by default (CompatibilityMatrix::PASSED_GATES).')
                     ->useAttributeAsKey('name')
@@ -101,7 +102,7 @@ final class Configuration implements ConfigurationInterface
                         ->scalarNode('audience')->defaultNull()->info('The instance name the other platform gave this one.')->end()
                         ->variableNode('keys')->defaultValue([])->info('key id => base64 secret, the same as the other platform\'s identity.keys; an env reference, never a literal.')->end()
                         ->scalarNode('user_provider')->defaultValue('ibexa.security.user_provider')->end()
-                        ->scalarNode('firewall_context')->defaultValue('ezpublish_front')->info('The firewall context of the site\'s firewall (its session key _security_<context>); "" leaves the session alone.')->end()
+                        ->scalarNode('firewall_context')->defaultNull()->info('Overrides exponential_multi_kernel.firewall_context for accept_identity; "" leaves the session alone.')->end()
                     ->end()
                 ->end()
                 ->arrayNode('hub')
