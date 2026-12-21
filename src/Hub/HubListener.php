@@ -35,12 +35,15 @@ final class HubListener
     private $platformSearch;
     /** @var object|null Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface */
     private $tokens;
+    /** @var PlatformRoles|null */
+    private $platformRoles;
 
     /**
      * @param object|null $tokens the platform's security token storage
      */
-    public function __construct(SummaryStore $store, Visibility $visibility, MenuProvider $menu, ?PlatformSearchInterface $platformSearch = null, $tokens = null)
+    public function __construct(SummaryStore $store, Visibility $visibility, MenuProvider $menu, ?PlatformSearchInterface $platformSearch = null, $tokens = null, ?PlatformRoles $platformRoles = null)
     {
+        $this->platformRoles = $platformRoles;
         $this->store = $store;
         $this->visibility = $visibility;
         $this->menu = $menu;
@@ -165,11 +168,12 @@ final class HubListener
     private function roles(): array
     {
         $token = null !== $this->tokens && method_exists($this->tokens, 'getToken') ? $this->tokens->getToken() : null;
-        if (!\is_object($token) || !method_exists($token, 'getRoleNames')) {
-            return [];
+        $names = \is_object($token) && method_exists($token, 'getRoleNames') ? array_map('strval', $token->getRoleNames()) : [];
+        if (null !== $this->platformRoles) {
+            $names = array_merge($names, $this->platformRoles->names());
         }
 
-        return array_values(array_map('strval', $token->getRoleNames()));
+        return array_values(array_unique($names));
     }
 
     /** @param mixed $value */

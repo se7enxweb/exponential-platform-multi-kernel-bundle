@@ -71,10 +71,11 @@ final class HubTest extends TestCase
         $hub = $this->hub();
         $ids = fn (array $roles): array => array_column(json_decode((string) $this->get($hub, 'summaries', $roles)['body'], true)['items'], 'id');
         self::assertSame(['p1'], $ids([]), 'anonymous');
-        self::assertSame(['e1', 'm1', 'p1'], $ids(['ROLE_USER', 'ROLE_EDITOR']), 'editor');
-        self::assertSame(['x1', 'e1', 'm1', 'p1'], $ids(['ROLE_USER', 'ROLE_ADMIN']), 'admin');
+        self::assertSame(['p1'], $ids(['ROLE_USER']), 'the platform\'s anonymous user holds ROLE_USER too');
+        self::assertSame(['e1', 'm1', 'p1'], $ids(['ROLE_USER', 'ROLE_EXP_EDITOR']), 'editor');
+        self::assertSame(['x1', 'e1', 'm1', 'p1'], $ids(['ROLE_USER', 'ROLE_EXP_ADMINISTRATOR']), 'admin');
         self::assertSame(404, $this->get($hub, 'summaries/blog/m1', [])['status'], 'a members summary is not there for anonymous readers');
-        $one = $this->get($hub, 'summaries/blog/m1', ['ROLE_USER']);
+        $one = $this->get($hub, 'summaries/blog/m1', ['ROLE_EXP_MEMBER']);
         self::assertSame('Members post about dogs', json_decode((string) $one['body'], true)['title']);
         self::assertStringContainsString('private', (string) $one['response']->headers->get('cache-control'), 'role-dependent answers stay private');
         self::assertStringContainsString('public', (string) $this->get($hub, 'summaries', [])['response']->headers->get('cache-control'));
@@ -169,5 +170,51 @@ final class HubTest extends TestCase
         unlink($file);
         $this->expectException(\InvalidArgumentException::class);
         SummaryStore::connect('ftp://x/y');
+    }
+
+    public function testPlatformRolesBecomeRoleNames(): void
+    {
+        $role = static fn (string $id): object => new class($id) {
+            public function __construct(private string $id)
+            {
+            }
+
+            public function getRole(): object
+            {
+                return (object) ['identifier' => $this->id];
+            }
+        };
+        $permissions = new class {
+            public function getCurrentUserReference(): object
+            {
+                return new class {
+                    public function getUserId(): int
+                    {
+                        return 14;
+                    }
+                };
+            }
+        };
+        $users = new class {
+            public function loadUser(int $id): object
+            {
+                return (object) ['id' => $id];
+            }
+        };
+        $roles = new class([$role('Editor'), $role('Member area'), $role('Editor')]) {
+            /** @param list<object> $a */
+            public function __construct(private array $a)
+            {
+            }
+
+            /** @return list<object> */
+            public function getRoleAssignmentsForUser(object $user, bool $inherited): array
+            {
+                return $this->a;
+            }
+        };
+        self::assertSame(['ROLE_EXP_EDITOR', 'ROLE_EXP_MEMBER_AREA'], (new \Exponential\MultiKernel\Hub\PlatformRoles($permissions, $users, $roles))->names());
+        self::assertSame([], (new \Exponential\MultiKernel\Hub\PlatformRoles())->names(), 'no platform: no extra roles');
+        self::assertSame(['public', 'members', 'editors'], (new Visibility())->allowed(['ROLE_USER', 'ROLE_EXP_EDITOR']));
     }
 }
