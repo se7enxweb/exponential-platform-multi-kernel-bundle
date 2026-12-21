@@ -25,7 +25,7 @@ final class ProxyKernel implements ForeignKernelInterface
     public const string ATTR_SITEACCESS = '_exp_mkb_siteaccess';
 
     /**
-     * @param list<string>                     $platformCookies cookie names (or "prefix*") never sent upstream
+     * @param list<string>                       $platformCookies cookie names (or "prefix*") never sent upstream
      * @param (\Closure(Request): Identity)|null $identity
      */
     public function __construct(

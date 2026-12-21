@@ -34,8 +34,6 @@ final class GlobalState
      * @param array<string, array<mixed>> $superglobals
      * @param array<string, string|false> $ini
      * @param array<int, string|false>    $locale
-     * @param mixed                       $errorHandler
-     * @param mixed                       $exceptionHandler
      */
     private function __construct(
         public readonly array $superglobals,

@@ -12,7 +12,6 @@ use Symfony\Component\Process\Process;
  * Runs the web server's own configuration test on generated edge config (MKB-R09): `nginx -t`,
  * `httpd -t` (apachectl), `caddy validate`, and a structure check for Velocity. The generated file
  * is wrapped in a minimal throwaway configuration in a temporary directory; nothing is installed.
- *
  */
 final class ConfigCheck
 {

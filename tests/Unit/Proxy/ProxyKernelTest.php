@@ -25,7 +25,7 @@ final class ProxyKernelTest extends TestCase
 {
     private static function transport(int $status = 200, array $headers = [], ?\Throwable $fail = null): TransportInterface
     {
-        return new class ($status, $headers, $fail) implements TransportInterface {
+        return new class($status, $headers, $fail) implements TransportInterface {
             /** @var list<array<string, mixed>> */
             public array $sent = [];
 

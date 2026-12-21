@@ -61,8 +61,6 @@ final class AdvisoryDrift
     /**
      * Both list forms Composer accepts: ["ID", ...] or {"ID": "reason"}.
      *
-     * @param mixed $list
-     *
      * @return array<string, string>
      */
     private static function normalize($list): array

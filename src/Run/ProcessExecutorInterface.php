@@ -8,9 +8,9 @@ namespace Exponential\MultiKernel\Run;
 interface ProcessExecutorInterface
 {
     /**
-     * @param list<string>          $command
-     * @param array<string, string> $env
-     * @param callable(string, string): void $output receives (type, chunk) when no TTY is used
+     * @param list<string>                   $command
+     * @param array<string, string>          $env
+     * @param callable(string, string): void $output  receives (type, chunk) when no TTY is used
      */
     public function execute(array $command, string $cwd, array $env, callable $output): int;
 }

@@ -18,8 +18,8 @@ final class TreeScanner
     private readonly SymbolExtractor $extractor;
 
     /**
-     * @param list<string> $excludes       directory names skipped anywhere in the tree
-     * @param list<string> $skipPatterns   files skipped by relative path, see {@see NonWebFiles}
+     * @param list<string> $excludes        directory names skipped anywhere in the tree
+     * @param list<string> $skipPatterns    files skipped by relative path, see {@see NonWebFiles}
      * @param list<string> $bundledPatterns autoload-only third-party copies, see {@see BundledLibraries}
      */
     public function __construct(

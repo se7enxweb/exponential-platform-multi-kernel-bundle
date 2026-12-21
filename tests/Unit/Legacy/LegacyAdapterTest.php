@@ -37,7 +37,7 @@ final class LegacyAdapterTest extends TestCase
     {
         $c = self::container(true);
         $calls = 0;
-        $legacy = new class ($calls) {
+        $legacy = new class($calls) {
             /** @var int */
             private $calls;
 

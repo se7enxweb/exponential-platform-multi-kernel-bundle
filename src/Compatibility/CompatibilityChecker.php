@@ -44,9 +44,9 @@ final class CompatibilityChecker
     }
 
     /**
-     * @param string      $requestedMode    auto, in-process or proxy
-     * @param string|null $sitePhp          the PHP version the site runs; defaults to the line's floor
-     * @param string|null $collidesWith     name of an in-process instance the scanner found a clash with
+     * @param string      $requestedMode auto, in-process or proxy
+     * @param string|null $sitePhp       the PHP version the site runs; defaults to the line's floor
+     * @param string|null $collidesWith  name of an in-process instance the scanner found a clash with
      */
     public function decide(
         string $line,

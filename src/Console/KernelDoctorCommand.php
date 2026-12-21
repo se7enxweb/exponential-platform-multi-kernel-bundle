@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace Exponential\MultiKernel\Console;
 
 use Exponential\MultiKernel\Compatibility\CompatibilityChecker;
+use Exponential\MultiKernel\Compatibility\CompatibilityMatrix;
 use Exponential\MultiKernel\Compatibility\ModeRefusedException;
 use Exponential\MultiKernel\Compatibility\UnsupportedKernelException;
-use Exponential\MultiKernel\Compatibility\CompatibilityMatrix;
 use Exponential\MultiKernel\Doctor\AdvisoryDrift;
 use Exponential\MultiKernel\Doctor\AdvisoryReference;
 use Exponential\MultiKernel\Doctor\BundledVersions;
-use Exponential\MultiKernel\Run\PhpBinary;
 use Exponential\MultiKernel\Doctor\PrincipleCheck;
 use Exponential\MultiKernel\Doctor\RouteLint;
 use Exponential\MultiKernel\Routing\InvalidRouteTableException;
 use Exponential\MultiKernel\Routing\RouteTable;
+use Exponential\MultiKernel\Run\PhpBinary;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -144,7 +144,6 @@ final class KernelDoctorCommand extends Command
     /**
      * The pool's PHP: set, installed, and new enough for the kernel (kernel:run and the pool use it).
      *
-     * @param mixed        $poolPhp
      * @param list<string> $extended enabled prepared versions
      *
      * @return list<array{0: string, 1: string}>
