@@ -20,6 +20,24 @@ use Symfony\Component\HttpFoundation\Response;
 final class ResponseMapper
 {
     /**
+     * @readonly
+     */
+    private string $instance;
+    /**
+     * @readonly
+     */
+    private string $publicBase;
+    /**
+     * @var list<string>
+     *
+     * @readonly
+     */
+    private array $upstreamBases = [];
+    /**
+     * @readonly
+     */
+    private bool $prefixCookieNames = false;
+    /**
      * @var string
      */
     public const ATTR_CACHE_TAGS = '_exp_mkb_cache_tags';
