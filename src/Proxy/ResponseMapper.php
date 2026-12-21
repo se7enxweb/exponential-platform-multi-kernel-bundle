@@ -20,17 +20,16 @@ use Symfony\Component\HttpFoundation\Response;
 final class ResponseMapper
 {
     /**
-     * @var string
      * @readonly
      */
     private string $instance;
     /**
-     * @var string
      * @readonly
      */
     private string $publicBase;
     /**
      * @var list<string>
+     *
      * @readonly
      */
     private array $upstreamBases = [];
@@ -52,9 +51,9 @@ final class ResponseMapper
     private const MAX_TAGS = 500;
 
     /**
-     * @param string      $instance        instance name, used as tag namespace and cookie prefix
-     * @param string      $publicBase      public base URL of the upstream, e.g. "https://www.example.com/blog"
-     * @param list<string> $upstreamBases  base URLs the upstream believes it lives at
+     * @param string       $instance      instance name, used as tag namespace and cookie prefix
+     * @param string       $publicBase    public base URL of the upstream, e.g. "https://www.example.com/blog"
+     * @param list<string> $upstreamBases base URLs the upstream believes it lives at
      */
     public function __construct(string $instance, string $publicBase, array $upstreamBases = [], bool $prefixCookieNames = false)
     {
@@ -111,7 +110,7 @@ final class ResponseMapper
                 continue;
             }
             if ('refresh' === $name) {
-                $response->headers->set($name, preg_replace_callback(
+                $response->headers->set($name, (string) preg_replace_callback(
                     '/(url\s*=\s*)(\S+)/i',
                     fn (array $m): string => $m[1] . $this->rewriteUrl($m[2]),
                     $values[0],
@@ -132,6 +131,7 @@ final class ResponseMapper
     public static function cacheTags(Response $response): array
     {
         $value = $response->headers->get('x-exp-mkb-cache-tags');
+        $value = \is_array($value) ? ($value[0] ?? null) : $value;
 
         return null === $value ? [] : explode(' ', $value);
     }
@@ -141,11 +141,11 @@ final class ResponseMapper
         $public = rtrim($this->publicBase, '/');
         foreach ($this->upstreamBases as $base) {
             $base = rtrim($base, '/');
-            if ($url === $base || strncmp($url, $base . '/', strlen($base . '/')) === 0 || strncmp($url, $base . '?', strlen($base . '?')) === 0) {
+            if ($url === $base || 0 === strncmp($url, $base . '/', strlen($base . '/')) || 0 === strncmp($url, $base . '?', strlen($base . '?'))) {
                 return $public . substr($url, \strlen($base));
             }
         }
-        if (strncmp($url, '/', strlen('/')) === 0 && strncmp($url, '//', strlen('//')) !== 0) {
+        if (0 === strncmp($url, '/', strlen('/')) && 0 !== strncmp($url, '//', strlen('//'))) {
             $publicPath = rtrim((string) parse_url($public, PHP_URL_PATH), '/');
             if ('' !== $publicPath && !RoutePath::under($publicPath, $url)) {
                 return $publicPath . $url;
@@ -178,7 +178,7 @@ final class ResponseMapper
             $cookie->isSecure(),
             $cookie->isHttpOnly(),
             $cookie->isRaw(),
-            $cookie->getSameSite()
+            $cookie->getSameSite(),
         );
     }
 }

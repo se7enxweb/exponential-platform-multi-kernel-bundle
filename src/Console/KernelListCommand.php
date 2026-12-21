@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Exponential\MultiKernel\Console;
 
-use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputInterface;
@@ -35,10 +34,12 @@ final class KernelListCommand extends Command
         $this->legacy = $legacy;
         parent::__construct();
     }
+
     protected function configure(): void
     {
         $this->addOption('format', null, InputOption::VALUE_REQUIRED, 'table, json or yaml', 'table');
     }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $section = $this->config->read();
@@ -65,7 +66,6 @@ final class KernelListCommand extends Command
         if ($this->legacy) {
             $rows[] = ['name' => 'legacy', 'kernel' => 'legacy', 'version' => '-', 'mode' => 'in-process (legacy bridge)', 'mounts' => '-', 'fallback' => 'last', 'transport' => '-', 'identity' => 'shared session'];
         }
-
 
         switch ($input->getOption('format')) {
             case 'json':

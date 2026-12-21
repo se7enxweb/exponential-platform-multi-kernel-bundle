@@ -13,3 +13,7 @@ parameters:
         -
             identifier: method.nonObject
             path: src/DependencyInjection/Configuration.php
+        # Process::isTtySupported() is checked for the Synergy releases that predate it.
+        -
+            identifier: function.alreadyNarrowedType
+            path: src/Run/ProcessExecutor.php

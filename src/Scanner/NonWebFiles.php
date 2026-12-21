@@ -56,7 +56,7 @@ final class NonWebFiles
     public static function matches(array $patterns, string $relativePath): bool
     {
         foreach ($patterns as $pattern) {
-            if (fnmatch($pattern, $relativePath, FNM_PATHNAME) || (substr_compare($pattern, '/*', -strlen('/*')) === 0 && strncmp($relativePath, (string) substr($pattern, 0, -1), strlen((string) substr($pattern, 0, -1))) === 0)) {
+            if (fnmatch($pattern, $relativePath, FNM_PATHNAME) || (0 === substr_compare($pattern, '/*', -strlen('/*')) && 0 === strncmp($relativePath, (string) substr($pattern, 0, -1), strlen((string) substr($pattern, 0, -1))))) {
                 return true;
             }
         }

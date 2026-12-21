@@ -27,6 +27,7 @@ final class AssertionVerifier
      * @readonly
      */
     private int $leeway = 5;
+
     public function __construct(KeyRing $keys, string $audience, NonceStore $nonces, int $leeway = 5)
     {
         $this->keys = $keys;

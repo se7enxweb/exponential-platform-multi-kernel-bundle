@@ -17,6 +17,7 @@ final class StateGuard
     private ?string $workingDirectory = null;
     /**
      * @var (\Closure(): void)|null
+     *
      * @readonly
      */
     private ?\Closure $enter = null;

@@ -16,9 +16,11 @@ final class MatchResult
     public ?Route $winner;
     /**
      * @var list<Candidate>
+     *
      * @readonly
      */
     public array $losers;
+
     /** @param list<Candidate> $losers */
     public function __construct(RequestContext $context, ?Route $winner, array $losers)
     {

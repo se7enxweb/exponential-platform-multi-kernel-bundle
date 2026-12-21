@@ -13,6 +13,7 @@ final class FastCgiResponse
     public int $status;
     /**
      * @var array<string, list<string>>
+     *
      * @readonly
      */
     public array $headers;
@@ -28,6 +29,7 @@ final class FastCgiResponse
      * @readonly
      */
     public int $appStatus = 0;
+
     /** @param array<string, list<string>> $headers keyed by lower-case name */
     public function __construct(int $status, array $headers, string $body, string $stderr = '', int $appStatus = 0)
     {
@@ -56,7 +58,7 @@ final class FastCgiResponse
         $statusSeen = false;
         $headers = [];
         foreach (preg_split('/\r?\n/', $head) ?: [] as $line) {
-            if ('' === $line || strpos($line, ':') === false) {
+            if ('' === $line || false === strpos($line, ':')) {
                 continue;
             }
             [$name, $value] = explode(':', $line, 2);

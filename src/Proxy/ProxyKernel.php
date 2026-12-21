@@ -49,6 +49,7 @@ final class ProxyKernel implements ForeignKernelInterface
     private ?AssertionSigner $signer = null;
     /**
      * @var \Closure(Request): Identity|null
+     *
      * @readonly
      */
     private ?\Closure $identity = null;
@@ -62,6 +63,7 @@ final class ProxyKernel implements ForeignKernelInterface
     private bool $stripPrefix = false;
     /**
      * @var list<string>
+     *
      * @readonly
      */
     private array $platformCookies = ['PHPSESSID', 'eZSESSID*', 'REMEMBERME', 'is_logged_in'];
@@ -83,7 +85,7 @@ final class ProxyKernel implements ForeignKernelInterface
     public const ATTR_SITEACCESS = '_exp_mkb_siteaccess';
 
     /**
-     * @param list<string>                     $platformCookies cookie names (or "prefix*") never sent upstream
+     * @param list<string>                       $platformCookies cookie names (or "prefix*") never sent upstream
      * @param (\Closure(Request): Identity)|null $identity
      */
     public function __construct(string $name, string $kernelType, TransportInterface $transport, ForwardedHeaders $forwarded, ResponseMapper $mapper, CircuitBreaker $breaker, ?AssertionSigner $signer = null, ?\Closure $identity = null, ?string $mountPrefix = null, bool $stripPrefix = false, array $platformCookies = ['PHPSESSID', 'eZSESSID*', 'REMEMBERME', 'is_logged_in'])
@@ -178,6 +180,7 @@ final class ProxyKernel implements ForeignKernelInterface
             $headers['cookie'] = $cookie;
         }
         $chain = $request->headers->get(self::HEADER_CHAIN);
+        $chain = \is_array($chain) ? ($chain[0] ?? null) : $chain;
         $headers[self::HEADER_CHAIN] = (null !== $chain && '' !== $chain ? $chain . ',' : '') . $this->name;
 
         $signer = $this->signer;
@@ -229,7 +232,7 @@ final class ProxyKernel implements ForeignKernelInterface
     private function isPlatformCookie(string $name): bool
     {
         foreach ($this->platformCookies as $pattern) {
-            if (substr_compare($pattern, '*', -strlen('*')) === 0 ? strncmp($name, (string) substr($pattern, 0, -1), strlen((string) substr($pattern, 0, -1))) === 0 : $name === $pattern) {
+            if (0 === substr_compare($pattern, '*', -strlen('*')) ? 0 === strncmp($name, (string) substr($pattern, 0, -1), strlen((string) substr($pattern, 0, -1))) : $name === $pattern) {
                 return true;
             }
         }

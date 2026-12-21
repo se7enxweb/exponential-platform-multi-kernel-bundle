@@ -21,9 +21,11 @@ final class CollisionScanner
 {
     /**
      * @var list<string>
+     *
      * @readonly
      */
     private array $ignore = [];
+
     /**
      * Symbols that are expected to exist on both sides with the same meaning and that PHP
      * itself provides polyfills for; listed by key.

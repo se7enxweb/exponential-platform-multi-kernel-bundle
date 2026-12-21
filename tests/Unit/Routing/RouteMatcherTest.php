@@ -109,6 +109,7 @@ final class RouteMatcherTest extends TestCase
 
     /**
      * @param array<string, array<string, mixed>> $config
+     *
      * @dataProvider invalid
      */
     public function testInvalidTableNamesTheRoute(array $config, string $message): void

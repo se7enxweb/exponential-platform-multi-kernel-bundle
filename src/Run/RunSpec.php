@@ -9,6 +9,7 @@ final class RunSpec
 {
     /**
      * @var list<string>
+     *
      * @readonly
      */
     public array $script;
@@ -18,9 +19,11 @@ final class RunSpec
     public string $cwd;
     /**
      * @var array<string, string>
+     *
      * @readonly
      */
     public array $env = [];
+
     /**
      * @param list<string>          $script the script and its arguments, run with the instance's PHP
      * @param array<string, string> $env    added to the inherited environment

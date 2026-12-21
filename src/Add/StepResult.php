@@ -22,6 +22,7 @@ final class StepResult
      * @readonly
      */
     public ?string $error;
+
     public function __construct(bool $ok, bool $rollbackComplete, ?string $failedStep, ?string $error)
     {
         $this->ok = $ok;

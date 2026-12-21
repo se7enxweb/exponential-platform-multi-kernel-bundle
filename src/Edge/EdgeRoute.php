@@ -42,6 +42,7 @@ final class EdgeRoute
 
     /**
      * Request headers a client may never send upstream; removed or overwritten at the edge.
+     *
      * @var mixed[]
      */
     public const STRIPPED_HEADERS = [
@@ -78,7 +79,7 @@ final class EdgeRoute
         if ('' === $address) {
             throw new EdgeExportException(sprintf('Route "%s": instance "%s" has no transport address.', $route->name, $route->upstream));
         }
-        $type = (string) ($t['type'] ?? (strncmp($address, 'http', strlen('http')) === 0 ? self::HTTP : self::FASTCGI));
+        $type = (string) ($t['type'] ?? (0 === strncmp($address, 'http', strlen('http')) ? self::HTTP : self::FASTCGI));
         if (self::FASTCGI === $type && empty($t['script_filename'])) {
             throw new EdgeExportException(sprintf('Route "%s": FastCGI instance "%s" has no script_filename.', $route->name, $route->upstream));
         }
@@ -96,12 +97,12 @@ final class EdgeRoute
     public function socketPath(): ?string
     {
         foreach (['unix://', 'unix:'] as $prefix) {
-            if (strncmp($this->address, $prefix, strlen($prefix)) === 0) {
+            if (0 === strncmp($this->address, $prefix, strlen($prefix))) {
                 return (string) substr($this->address, \strlen($prefix));
             }
         }
 
-        return strncmp($this->address, '/', strlen('/')) === 0 ? $this->address : null;
+        return 0 === strncmp($this->address, '/', strlen('/')) ? $this->address : null;
     }
 
     public function tcpAddress(): ?string

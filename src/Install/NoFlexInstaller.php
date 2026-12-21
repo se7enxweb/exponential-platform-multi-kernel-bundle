@@ -72,7 +72,11 @@ final class NoFlexInstaller
         return $added;
     }
 
-    /** @return list<string> the classes removed */
+    /**
+     * @param list<string> $bundles
+     *
+     * @return list<string> the classes removed
+     */
     public function unregister(array $bundles = [], bool $dryRun = false): array
     {
         $file = $this->project . '/app/AppKernel.php';

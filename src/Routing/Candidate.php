@@ -15,6 +15,7 @@ final class Candidate
      * @readonly
      */
     public string $reason;
+
     public function __construct(Route $route, string $reason)
     {
         $this->route = $route;

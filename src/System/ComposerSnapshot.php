@@ -17,9 +17,11 @@ final class ComposerSnapshot
     private string $projectDir;
     /**
      * @var array<string, string|null>
+     *
      * @readonly
      */
     private array $files;
+
     /** @param array<string, string|null> $files path => content (null: the file did not exist) */
     private function __construct(string $projectDir, array $files)
     {

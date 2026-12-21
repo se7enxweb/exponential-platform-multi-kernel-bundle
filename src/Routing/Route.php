@@ -31,11 +31,13 @@ final class Route
     public ?string $host = null;
     /**
      * @var list<string>
+     *
      * @readonly
      */
     public array $methods = [];
     /**
      * @var list<string>
+     *
      * @readonly
      */
     public array $siteaccess = [];
@@ -61,8 +63,8 @@ final class Route
     public const ROUTING_EDGE = 'edge';
 
     /**
-     * @param list<string> $methods     upper case; empty means every method
-     * @param list<string> $siteaccess  empty means every siteaccess
+     * @param list<string> $methods    upper case; empty means every method
+     * @param list<string> $siteaccess empty means every siteaccess
      */
     public function __construct(string $name, string $upstream, ?string $path = null, ?string $pathPattern = null, ?string $host = null, array $methods = [], array $siteaccess = [], int $priority = 0, string $routing = self::ROUTING_BUNDLE, bool $stripPrefix = false)
     {
@@ -137,7 +139,7 @@ final class Route
     {
         $score = 0;
         if (null !== $this->host) {
-            $score += strncmp($this->host, '*.', strlen('*.')) === 0 ? 5000 : 10000;
+            $score += 0 === strncmp($this->host, '*.', strlen('*.')) ? 5000 : 10000;
         }
         if (null !== $this->path) {
             $score += 10 * \strlen(rtrim($this->path, '/'));

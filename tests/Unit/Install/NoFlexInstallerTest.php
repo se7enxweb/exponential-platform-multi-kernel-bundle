@@ -51,7 +51,7 @@ PHP;
 
         self::assertSame(['Exponential\\MultiKernel\\ExponentialMultiKernelBundle', 'Exponential\\MultiKernel\\WordPress\\ExponentialWordPressBridgeBundle'], $i->register(['Exponential\\MultiKernel\\ExponentialMultiKernelBundle', '\\Exponential\\MultiKernel\\WordPress\\ExponentialWordPressBridgeBundle']));
         $code = (string) file_get_contents($this->dir . '/app/AppKernel.php');
-        self::assertStringContainsString("new \\Exponential\\MultiKernel\\ExponentialMultiKernelBundle(), // exponential-multi-kernel", $code);
+        self::assertStringContainsString('new \\Exponential\\MultiKernel\\ExponentialMultiKernelBundle(), // exponential-multi-kernel', $code);
         self::assertSame([], $i->register(['Exponential\\MultiKernel\\ExponentialMultiKernelBundle']), 'already there');
         self::assertCount(1, glob($this->dir . '/var/multi-kernel/backup/*/AppKernel.php') ?: []);
 

@@ -31,6 +31,7 @@ final class FpmLayout
      * @readonly
      */
     public string $masterConfig;
+
     public function __construct(string $family, string $poolDir, string $binary, string $service, string $masterConfig)
     {
         $this->family = $family;

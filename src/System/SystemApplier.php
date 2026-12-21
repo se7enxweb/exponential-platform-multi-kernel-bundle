@@ -63,7 +63,7 @@ final class SystemApplier
         $target = $layout->poolDir . '/' . $poolName . '.conf';
         $real = $this->root . $target;
         $previous = is_file($real) ? (string) file_get_contents($real) : null;
-        if (null !== $previous && strncmp($previous, self::MARKER, strlen(self::MARKER)) !== 0) {
+        if (null !== $previous && 0 !== strncmp($previous, self::MARKER, strlen(self::MARKER))) {
             throw new \RuntimeException(sprintf('%s exists and was not written by exponential:kernel:add; it is left alone.', $target));
         }
         $commands = $this->commands;
@@ -87,7 +87,7 @@ final class SystemApplier
                 ['layout' => $layout->family, 'copy' => [$source => $target], 'test' => implode(' ', $test), 'reload' => implode(' ', $reload), 'replaces' => null !== $previous],
                 static function () use ($source, $real, $commands, $test, $reload, $restore, $service, $socketFile, $wait): void {
                     // The pool is written by an earlier step of the same run.
-                    if (!is_file($source) || strncmp((string) file_get_contents($source), self::MARKER, strlen(self::MARKER)) !== 0) {
+                    if (!is_file($source) || 0 !== strncmp((string) file_get_contents($source), self::MARKER, strlen(self::MARKER))) {
                         throw new \RuntimeException(sprintf('Generated pool %s is missing.', $source));
                     }
                     if (!copy($source, $real)) {
@@ -133,7 +133,7 @@ final class SystemApplier
         if (!is_file($real)) {
             return [];
         }
-        if (strncmp((string) file_get_contents($real), self::MARKER, strlen(self::MARKER)) !== 0) {
+        if (0 !== strncmp((string) file_get_contents($real), self::MARKER, strlen(self::MARKER))) {
             throw new \RuntimeException(sprintf('%s was not written by exponential:kernel:add; it is left alone.', $target));
         }
         $commands = $this->commands;

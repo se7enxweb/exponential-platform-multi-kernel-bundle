@@ -52,14 +52,17 @@ final class MultiKernelRequestListener implements EventSubscriberInterface
     private bool $platformRoutesFirst = true;
     /**
      * @var list<string>
+     *
      * @readonly
      */
     private array $catchAllRoutes = [];
     /**
      * @var list<string>
+     *
      * @readonly
      */
     private array $fallback = [];
+
     /**
      * @param list<string> $catchAllRoutes
      * @param list<string> $fallback

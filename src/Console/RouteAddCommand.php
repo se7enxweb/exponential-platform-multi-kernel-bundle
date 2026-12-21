@@ -7,7 +7,6 @@ namespace Exponential\MultiKernel\Console;
 use Exponential\MultiKernel\Routing\InvalidRouteTableException;
 use Exponential\MultiKernel\Routing\Route;
 use Exponential\MultiKernel\Routing\RouteTable;
-use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -17,6 +16,7 @@ use Symfony\Component\Console\Question\Question;
 
 final class RouteAddCommand extends Command
 {
+    use SiteaccessOptionTrait;
     /** @var string */
     protected static $defaultName = 'exponential:kernel:route:add';
 
@@ -31,11 +31,12 @@ final class RouteAddCommand extends Command
      * @readonly
      */
     private PlanWriter $plans;
-    use SiteaccessOptionTrait;
+
     protected function siteaccessIsArray(): bool
     {
         return true;
     }
+
     public function __construct(
         ConfigFile $config,
         PlanWriter $plans
@@ -44,6 +45,7 @@ final class RouteAddCommand extends Command
         $this->plans = $plans;
         parent::__construct();
     }
+
     protected function configure(): void
     {
         $this
@@ -59,6 +61,7 @@ final class RouteAddCommand extends Command
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Print the change, write nothing')
             ->addOption('plan-file', null, InputOption::VALUE_REQUIRED, 'Where to write the plan');
     }
+
     protected function interact(InputInterface $input, OutputInterface $output): void
     {
         /** @var \Symfony\Component\Console\Helper\QuestionHelper $helper */
@@ -72,6 +75,7 @@ final class RouteAddCommand extends Command
             $input->setOption('path', $helper->ask($input, $output, new Question('Path prefix (for example /blog): ')));
         }
     }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $name = (string) $input->getArgument('name');

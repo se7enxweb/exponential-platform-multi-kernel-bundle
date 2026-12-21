@@ -22,7 +22,6 @@ use Exponential\MultiKernel\Routing\RouteTable;
 use Exponential\MultiKernel\System\FpmPoolGenerator;
 use Exponential\MultiKernel\System\PhpVersions;
 use Exponential\MultiKernel\System\SystemApplier;
-use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -65,6 +64,7 @@ final class KernelAddCommand extends Command
     private string $databaseEngine = 'mysql';
     /**
      * @var iterable<AddStepProviderInterface>
+     *
      * @readonly
      */
     private iterable $providers = [];
@@ -76,6 +76,7 @@ final class KernelAddCommand extends Command
      * @readonly
      */
     private ?SystemApplier $system = null;
+
     /**
      * @param iterable<AddStepProviderInterface> $providers
      */
@@ -99,6 +100,7 @@ final class KernelAddCommand extends Command
         $this->system = $system;
         parent::__construct();
     }
+
     protected function configure(): void
     {
         $this
@@ -130,6 +132,7 @@ final class KernelAddCommand extends Command
             ->addOption('yes', 'y', InputOption::VALUE_NONE, 'Do not ask for confirmation')
             ->addOption('plan-file', null, InputOption::VALUE_REQUIRED, 'Where to write the plan');
     }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $kernel = strtolower((string) $input->getArgument('kernel'));
@@ -211,7 +214,7 @@ final class KernelAddCommand extends Command
         if (KernelMode::Proxy === $decision->mode) {
             $address = $input->getOption('upstream-url') ?? sprintf('unix:///run/php-fpm/exp-mk-%s.sock', $name);
             $instance['transport'] = array_filter([
-                'type' => strncmp((string) $address, 'http', strlen('http')) === 0 ? 'http' : 'fastcgi',
+                'type' => 0 === strncmp((string) $address, 'http', strlen('http')) ? 'http' : 'fastcgi',
                 'address' => (string) $address,
                 'script_filename' => $input->getOption('script-filename'),
             ]);
@@ -418,6 +421,7 @@ final class KernelAddCommand extends Command
 
         return ExitCode::OK;
     }
+
     /**
      * The command's options plus the --set key=value pairs, which bridges read like options.
      *
@@ -428,7 +432,7 @@ final class KernelAddCommand extends Command
     public static function bridgeOptions(array $options): array
     {
         foreach ((array) ($options['set'] ?? []) as $pair) {
-            if (strpos((string) $pair, '=') === false) {
+            if (false === strpos((string) $pair, '=')) {
                 throw new \InvalidArgumentException(sprintf('--set takes key=value, not "%s".', $pair));
             }
             [$key, $value] = explode('=', (string) $pair, 2);
@@ -438,12 +442,14 @@ final class KernelAddCommand extends Command
 
         return $options;
     }
+
     public static function defaultVersion(string $kernel): string
     {
         $versions = CompatibilityMatrix::versions($kernel);
 
         return [] === $versions ? '*' : (string) end($versions);
     }
+
     /** @return list<string> */
     public static function packagesFor(string $kernel): array
     {

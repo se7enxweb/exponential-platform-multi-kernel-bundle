@@ -25,6 +25,7 @@ final class CircuitBreaker
     private int $open = 60;
     /**
      * @var \Closure(): float|null
+     *
      * @readonly
      */
     private ?\Closure $clock = null;

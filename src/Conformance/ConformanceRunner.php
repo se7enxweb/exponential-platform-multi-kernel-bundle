@@ -86,6 +86,14 @@ final class ConformanceRunner
         return null;
     }
 
+    /** Symfony 3.4's HeaderBag::get() may return an array; the first value as a string. */
+    private static function header(Response $response, string $name, string $default): string
+    {
+        $value = $response->headers->get($name, $default);
+
+        return \is_array($value) ? (string) ($value[0] ?? $default) : (string) $value;
+    }
+
     /** @param array<string, mixed> $expect */
     public static function expected(Response $response, array $expect, string &$detail = ''): bool
     {
@@ -114,7 +122,7 @@ final class ConformanceRunner
     public static function bridgeRules(Response $response, string $basePath): array
     {
         $out = [];
-        $out[] = ['correlation id', $response->headers->has('x-request-id'), (string) $response->headers->get('x-request-id', 'missing')];
+        $out[] = ['correlation id', $response->headers->has('x-request-id'), self::header($response, 'x-request-id', 'missing')];
         $hop = array_values(array_intersect(array_keys($response->headers->all()), array_diff(ForwardedHeaders::HOP_BY_HOP, ['transfer-encoding'])));
         $out[] = ['no hop-by-hop headers', [] === $hop, [] === $hop ? 'none' : implode(', ', $hop)];
         foreach ($response->headers->getCookies() as $cookie) {
@@ -122,7 +130,7 @@ final class ConformanceRunner
             $ok = '' === $basePath || $path === $basePath || 0 === strpos($path, $basePath . '/');
             $out[] = ['cookie ' . $cookie->getName() . ' scoped to ' . ('' === $basePath ? '/' : $basePath), $ok, 'path ' . $path];
         }
-        $location = $response->headers->get('location');
+        $location = $response->headers->has('location') ? self::header($response, 'location', '') : null;
         if (null !== $location) {
             $internal = (bool) preg_match('#^https?://(127\.|10\.|192\.168\.|localhost|[^/]*\.internal)#', $location);
             $out[] = ['redirect points to the public site', !$internal, $location];
