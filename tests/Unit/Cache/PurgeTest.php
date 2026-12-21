@@ -94,7 +94,9 @@ final class PurgeTest extends TestCase
             self::assertTrue($r['ok'], $layer . ': ' . $r['detail']);
         }
         self::assertSame(['blog:post-1'], $platform->purged);
-        self::assertSame(['PURGE', 'http://127.0.0.1:6081/', ['xkey-purge' => 'blog:post-1'], ''], $varnish->sent[0]);
+        self::assertSame(['PURGE', 'http://127.0.0.1:6081/', ['xkey-purge' => 'blog:post-1', 'x-request-id' => 'corr-1'], ''], $varnish->sent[0]);
+        self::assertSame('corr-1', $velocity->sent[0][2]['x-request-id'], 'MKB-R13: every layer that calls out sends the id');
+        self::assertSame('corr-1', $cloudflare->sent[0][2]['x-request-id']);
         self::assertCount(2, $varnish->sent);
         self::assertSame(['/blog/hello', '/blog/?page=2'], array_map(static fn (array $s): string => json_decode($s[3], true)['url'], $velocity->sent));
         self::assertSame('Bearer dash-token', $velocity->sent[0][2]['authorization']);

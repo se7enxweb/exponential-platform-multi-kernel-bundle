@@ -60,12 +60,14 @@ final class WebhookListener implements EventSubscriberInterface
             return;
         }
         $instance = substr($pathInfo, \strlen($prefix));
+        // MKB-R13: the sender's id when it sent a sane one, so its logs and ours line up.
+        $incoming = (string) $request->headers->get('x-request-id', '');
+        $correlationId = 1 === preg_match('/^[A-Za-z0-9._-]{8,128}$/', $incoming) ? $incoming : ProxyKernel::newCorrelationId();
         if ('POST' !== $request->getMethod()) {
-            $event->setResponse(new JsonResponse(['error' => 'POST a signed CloudEvent.'], 405, ['allow' => 'POST']));
+            $event->setResponse(self::tagged($correlationId, new JsonResponse(['error' => 'POST a signed CloudEvent.'], 405, ['allow' => 'POST'])));
 
             return;
         }
-        $correlationId = ProxyKernel::newCorrelationId();
         $types = [CloudEventVerifier::TYPE];
         if (null !== $this->summaries) {
             $types[] = CloudEventVerifier::TYPE_SUMMARY_UPSERT;
@@ -74,7 +76,7 @@ final class WebhookListener implements EventSubscriberInterface
         try {
             $cloudEvent = $this->verifier->event($this->secrets[$instance] ?? '', (string) $request->getContent(), $request->headers->get('x-exp-mkb-signature'), $types);
         } catch (WebhookRefusedException $e) {
-            $event->setResponse(new JsonResponse(['error' => $e->getMessage(), 'correlation_id' => $correlationId], $e->status));
+            $event->setResponse(self::tagged($correlationId, new JsonResponse(['error' => $e->getMessage(), 'correlation_id' => $correlationId], $e->status)));
 
             return;
         }
@@ -83,14 +85,14 @@ final class WebhookListener implements EventSubscriberInterface
             try {
                 if (CloudEventVerifier::TYPE_SUMMARY_DELETE === $cloudEvent['type']) {
                     $removed = $this->summaries->delete($instance, (string) ($cloudEvent['data']['id'] ?? ''));
-                    $event->setResponse(new JsonResponse(['id' => $cloudEvent['id'], 'removed' => $removed, 'correlation_id' => $correlationId], 202));
+                    $event->setResponse(self::tagged($correlationId, new JsonResponse(['id' => $cloudEvent['id'], 'removed' => $removed, 'correlation_id' => $correlationId], 202)));
                 } else {
                     $summary = \Exponential\MultiKernel\Hub\Summary::fromArray($instance, (array) $cloudEvent['data']);
                     $this->summaries->upsert($summary);
-                    $event->setResponse(new JsonResponse(['id' => $cloudEvent['id'], 'summary' => $summary->toArray(), 'correlation_id' => $correlationId], 202));
+                    $event->setResponse(self::tagged($correlationId, new JsonResponse(['id' => $cloudEvent['id'], 'summary' => $summary->toArray(), 'correlation_id' => $correlationId], 202)));
                 }
             } catch (\InvalidArgumentException $e) {
-                $event->setResponse(new JsonResponse(['error' => $e->getMessage(), 'correlation_id' => $correlationId], 400));
+                $event->setResponse(self::tagged($correlationId, new JsonResponse(['error' => $e->getMessage(), 'correlation_id' => $correlationId], 400)));
             }
 
             return;
@@ -103,6 +105,13 @@ final class WebhookListener implements EventSubscriberInterface
         $ok = [] === array_filter($results, static function (array $r): bool {
             return !$r['ok'];
         });
-        $event->setResponse(new JsonResponse(['id' => $verified['id'], 'tags' => $tags, 'layers' => $results, 'correlation_id' => $correlationId], $ok ? 202 : 502));
+        $event->setResponse(self::tagged($correlationId, new JsonResponse(['id' => $verified['id'], 'tags' => $tags, 'layers' => $results, 'correlation_id' => $correlationId], $ok ? 202 : 502)));
+    }
+
+    private static function tagged(string $correlationId, JsonResponse $response): JsonResponse
+    {
+        $response->headers->set('x-request-id', $correlationId);
+
+        return $response;
     }
 }

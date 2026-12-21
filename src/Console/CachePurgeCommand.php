@@ -40,9 +40,10 @@ final class CachePurgeCommand extends Command
 
             return ExitCode::REFUSED;
         }
-        $results = $this->purge->purge($tags, ProxyKernel::newCorrelationId());
+        $correlationId = ProxyKernel::newCorrelationId();
+        $results = $this->purge->purge($tags, $correlationId);
         if ('json' === $input->getOption('format')) {
-            $output->writeln((string) json_encode($results, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $output->writeln((string) json_encode(['correlation_id' => $correlationId, 'layers' => $results], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
         } else {
             foreach ($results as $layer => $r) {
                 $output->writeln(sprintf('%s %-10s %s', $r['ok'] ? 'PASS' : 'FAIL', $layer, $r['detail']));
@@ -50,6 +51,7 @@ final class CachePurgeCommand extends Command
             if ([] === $results) {
                 $output->writeln('No cache layer is configured (exponential_multi_kernel.purge).');
             }
+            $output->writeln('Correlation id: ' . $correlationId);
         }
 
         return [] === array_filter($results, static fn (array $r): bool => !$r['ok']) ? ExitCode::OK : ExitCode::ERROR;
