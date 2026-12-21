@@ -148,7 +148,7 @@ final class KernelDoctorCommand extends Command
      *
      * @return list<array{0: string, 1: string}>
      */
-    public static function poolPhpFindings(string $kernel, string $version, $poolPhp, string $root = '', array $extended = []): array
+    public static function poolPhpFindings(string $kernel, string $version, mixed $poolPhp, string $root = '', array $extended = []): array
     {
         if (null === $poolPhp || '' === $poolPhp) {
             return [['warning', 'no pool_php recorded; kernel:run uses the platform\'s PHP. Fix: exponential:kernel:add ... --reconfigure --pool-php=<version>']];

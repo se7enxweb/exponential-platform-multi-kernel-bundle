@@ -11,6 +11,7 @@ return (new PhpCsFixer\Config())
         '@Symfony' => true,
         'concat_space' => ['spacing' => 'one'],
         'yoda_style' => true,
+        'no_superfluous_phpdoc_tags' => ['allow_mixed' => true],
         'phpdoc_to_comment' => false,
         'single_line_throw' => false,
         'global_namespace_import' => false,
