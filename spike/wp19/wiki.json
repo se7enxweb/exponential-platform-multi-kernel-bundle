@@ -1,0 +1,4 @@
+{"version": "https://jsonfeed.org/version/1.1", "title": "Wiki", "language": "eng-GB", "items": [
+  {"id": "w1", "title": "Getting started", "url": "https://wiki.example.com/w1", "summary": "First steps", "tags": ["howto"], "date_modified": "2026-12-20T10:00:00Z"},
+  {"id": "w2", "title": "Deployment", "url": "https://wiki.example.com/w2", "summary": "How to deploy", "date_modified": "2026-12-21T10:00:00Z"}
+]}
