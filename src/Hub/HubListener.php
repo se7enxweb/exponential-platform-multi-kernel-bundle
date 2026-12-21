@@ -159,7 +159,8 @@ final class HubListener
 
     private function tagged(Response $response): Response
     {
-        $response->headers->set('xkey', trim($response->headers->get('xkey', '') . ' ' . MenuProvider::TAG));
+        $existing = $response->headers->get('xkey');
+        $response->headers->set('xkey', trim((\is_string($existing) ? $existing : '') . ' ' . MenuProvider::TAG));
 
         return $response;
     }
