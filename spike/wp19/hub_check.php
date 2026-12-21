@@ -51,6 +51,6 @@ $out['openapi'] = '3.1.0' === (json_decode($http('GET', $base . '/openapi.json')
 $out['schema_graphql'] = false !== strpos($http('GET', $base . '/schema.graphql')[1], 'type Summary');
 [$status, $html, $meta] = $http('GET', $base . '/menu.html');
 $out['menu_html'] = 200 === $status && false !== strpos($html, '<ul class="exp-mkb-menu">');
-$out['menu_tagged'] = 1 === preg_match('/^xkey:.*exp-mkb:menu/mi', implode("\n", $meta));
+$out['menu_tagged'] = 1 === preg_match('/^xkey:.*exp-mkb.menu/mi', implode("\n", $meta));
 $out['feed_items'] = count(json_decode($http('GET', $base . '/summaries?instance=wiki')[1], true)['items'] ?? []);
 echo json_encode($out), "\n";

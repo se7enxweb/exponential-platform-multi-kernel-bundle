@@ -89,7 +89,7 @@ final class WebhookTest extends TestCase
         $response = $this->post($listener, '/_exp_mkb/events/blog', $body, CloudEventVerifier::sign('blog-secret', $body, time()));
         self::assertLessThan(5.0, microtime(true) - $start, 'purged within 5 s');
         self::assertSame(202, $response->getStatusCode(), (string) $response->getContent());
-        self::assertSame([['blog:post-42']], $this->purged, 'namespaced to the instance the event is for');
+        self::assertSame([['blog.post-42']], $this->purged, 'namespaced to the instance the event is for');
 
         $replay = $this->post($listener, '/_exp_mkb/events/blog', $body, CloudEventVerifier::sign('blog-secret', $body, time()));
         self::assertSame(409, $replay->getStatusCode(), 'the same id again is a replay');

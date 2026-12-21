@@ -52,8 +52,8 @@ final class PurgeTest extends TestCase
     public function testOnePurgeEveryLayer(): void
     {
         $index = new TagUrlIndex($this->dir);
-        $index->record(['blog:post-1'], 'https://www.example.com/blog/hello');
-        $index->record(['blog:post-1', 'blog:term-2'], 'https://www.example.com/blog/?page=2');
+        $index->record(['blog.post-1'], 'https://www.example.com/blog/hello');
+        $index->record(['blog.post-1', 'blog.term-2'], 'https://www.example.com/blog/?page=2');
         $platform = new class {
             /** @var list<string> */
             public array $purged = [];
@@ -88,30 +88,30 @@ final class PurgeTest extends TestCase
             new CloudflarePurgeLayer('zone-2', 'cf-token', $cloudflareByUrl, false),
         ], $index, $logger);
 
-        $results = $dispatcher->purge(['blog:post-1', 'blog:post-1', ''], 'corr-1');
+        $results = $dispatcher->purge(['blog.post-1', 'blog.post-1', ''], 'corr-1');
         self::assertSame(['platform', 'varnish', 'velocity', 'cloudflare'], array_keys($results));
         foreach ($results as $layer => $r) {
             self::assertTrue($r['ok'], $layer . ': ' . $r['detail']);
         }
-        self::assertSame(['blog:post-1'], $platform->purged);
-        self::assertSame(['PURGE', 'http://127.0.0.1:6081/', ['xkey-purge' => 'blog:post-1', 'x-request-id' => 'corr-1'], ''], $varnish->sent[0]);
+        self::assertSame(['blog.post-1'], $platform->purged);
+        self::assertSame(['PURGE', 'http://127.0.0.1:6081/', ['xkey-purge' => 'blog.post-1', 'x-request-id' => 'corr-1'], ''], $varnish->sent[0]);
         self::assertSame('corr-1', $velocity->sent[0][2]['x-request-id'], 'MKB-R13: every layer that calls out sends the id');
         self::assertSame('corr-1', $cloudflare->sent[0][2]['x-request-id']);
         self::assertCount(2, $varnish->sent);
         self::assertSame(['/blog/hello', '/blog/?page=2'], array_map(static fn (array $s): string => json_decode($s[3], true)['url'], $velocity->sent));
         self::assertSame('Bearer dash-token', $velocity->sent[0][2]['authorization']);
         self::assertSame('https://api.cloudflare.com/client/v4/zones/zone-1/purge_cache', $cloudflare->sent[0][1]);
-        self::assertSame(['tags' => ['blog:post-1']], json_decode($cloudflare->sent[0][3], true));
+        self::assertSame(['tags' => ['blog.post-1']], json_decode($cloudflare->sent[0][3], true));
         self::assertSame(['files' => ['https://www.example.com/blog/hello', 'https://www.example.com/blog/?page=2']], json_decode($cloudflareByUrl->sent[0][3], true));
         self::assertSame(['corr-1'], array_values(array_unique(array_column($log, 'correlation_id'))), 'one id across the layers');
-        self::assertSame([], $index->urls(['blog:post-1']), 'a purged tag leaves the index');
-        self::assertSame(['https://www.example.com/blog/?page=2'], $index->urls(['blog:term-2']));
+        self::assertSame([], $index->urls(['blog.post-1']), 'a purged tag leaves the index');
+        self::assertSame(['https://www.example.com/blog/?page=2'], $index->urls(['blog.term-2']));
     }
 
     public function testFailuresAreReportedPerLayerAndKeepTheIndex(): void
     {
         $index = new TagUrlIndex($this->dir);
-        $index->record(['shop:p-1'], 'https://www.example.com/shop/p/1');
+        $index->record(['shop.p-1'], 'https://www.example.com/shop/p/1');
         $results = (new PurgeDispatcher([
             new VarnishPurgeLayer(['http://127.0.0.1:6081'], self::sender(405, 'Not allowed')),
             new CloudflarePurgeLayer('z', 't', self::sender(200, '{"success": false, "errors": [{"code": 1134}]}')),
@@ -122,12 +122,12 @@ final class PurgeTest extends TestCase
                     throw new \RuntimeException('proxy down');
                 }
             }),
-        ], $index))->purge(['shop:p-1'], 'c');
+        ], $index))->purge(['shop.p-1'], 'c');
         self::assertFalse($results['varnish']['ok']);
         self::assertStringContainsString('answered 405', $results['varnish']['detail']);
         self::assertFalse($results['cloudflare']['ok']);
         self::assertFalse($results['platform']['ok']);
-        self::assertSame(['https://www.example.com/shop/p/1'], $index->urls(['shop:p-1']), 'kept for a retry');
+        self::assertSame(['https://www.example.com/shop/p/1'], $index->urls(['shop.p-1']), 'kept for a retry');
     }
 
     public function testIndexLimitsAndExpiry(): void
@@ -163,10 +163,10 @@ final class PurgeTest extends TestCase
             }
         };
         $layer = new VelocityPurgeLayer('http://127.0.0.1:8080', $panel, null, 'secret');
-        self::assertTrue($layer->purge(['blog:a'], ['https://www.example.com/a', 'https://www.example.com/b'])['ok']);
+        self::assertTrue($layer->purge(['blog.a'], ['https://www.example.com/a', 'https://www.example.com/b'])['ok']);
         self::assertSame(['/Q/api/auth/login', '/Q/api/cache/purge', '/Q/api/cache/purge', '/Q/api/auth/login', '/Q/api/cache/purge'], array_map(static fn (array $s): string => (string) parse_url($s[1], PHP_URL_PATH), $panel->sent));
         self::assertSame('Bearer session-2', $panel->sent[4][2]['authorization'], 'signed in again after the session expired');
         $refused = new VelocityPurgeLayer('http://127.0.0.1:8080', $panel, null, 'wrong');
-        self::assertSame(['ok' => false, 'detail' => 'the Velocity panel refused the password'], $refused->purge(['blog:a'], ['https://www.example.com/a']));
+        self::assertSame(['ok' => false, 'detail' => 'the Velocity panel refused the password'], $refused->purge(['blog.a'], ['https://www.example.com/a']));
     }
 }

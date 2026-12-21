@@ -93,7 +93,7 @@ final class ProxyKernelTest extends TestCase
         self::assertSame('https://www.example.com/blog/wp-admin/', $response->headers->get('location'));
         $cookie = $response->headers->getCookies()[0];
         self::assertSame('/blog', $cookie->getPath(), 'upstream cookies are scoped to the public path');
-        self::assertSame(['blog:post-1', 'blog:post-2'], ResponseMapper::cacheTags($response));
+        self::assertSame(['blog.post-1', 'blog.post-2'], ResponseMapper::cacheTags($response));
         self::assertNull($response->headers->get('cache-tag'));
         self::assertSame($sent['headers']['x-request-id'], $response->headers->get('x-request-id'));
     }
