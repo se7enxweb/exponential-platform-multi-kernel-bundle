@@ -110,4 +110,44 @@ final class OAuthTest extends TestCase
             (new Filesystem())->remove($root);
         }
     }
+
+    public function testDiscoveryPrefersOpenIdConfigurationAndFallsBackToOAuth(): void
+    {
+        $oidcDocument = self::EXPONENTIAL + ['userinfo_endpoint' => 'https://www.example.com/oauth/userinfo', 'end_session_endpoint' => 'https://www.example.com/oauth/logout', 'jwks_uri' => 'https://www.example.com/oauth/jwks', 'scopes_supported' => ['openid', 'profile'], 'id_token_signing_alg_values_supported' => ['RS256']];
+        $http = static function (array $served): \Exponential\MultiKernel\Cache\HttpSenderInterface {
+            return new class($served) implements \Exponential\MultiKernel\Cache\HttpSenderInterface {
+                /**
+                 * @var array<string, array<string, mixed>>
+                 */
+                private array $served;
+
+                /** @param array<string, array<string, mixed>> $served */
+                public function __construct(array $served)
+                {
+                    $this->served = $served;
+                }
+
+                public function send(string $method, string $url, array $headers = [], string $body = ''): array
+                {
+                    $path = (string) parse_url($url, PHP_URL_PATH);
+
+                    return isset($this->served[$path]) ? ['status' => 200, 'body' => (string) json_encode($this->served[$path])] : ['status' => 404, 'body' => ''];
+                }
+            };
+        };
+        $today = (new \Exponential\MultiKernel\Identity\OAuth\Discovery($http(['/.well-known/oauth-authorization-server' => self::EXPONENTIAL])))->fetch('https://www.example.com');
+        self::assertSame('/.well-known/oauth-authorization-server', $today['source']);
+        self::assertFalse($today['metadata']->oidc());
+
+        $later = (new \Exponential\MultiKernel\Identity\OAuth\Discovery($http(['/.well-known/openid-configuration' => $oidcDocument, '/.well-known/oauth-authorization-server' => self::EXPONENTIAL])))->fetch('https://www.example.com/');
+        self::assertSame('/.well-known/openid-configuration', $later['source']);
+        self::assertTrue($later['metadata']->oidc());
+        self::assertSame('https://www.example.com/oauth/jwks', $later['metadata']->jwksUri());
+        self::assertSame('https://www.example.com/oauth/userinfo', $later['metadata']->userinfoEndpoint());
+        self::assertSame('https://www.example.com/oauth/logout', $later['metadata']->endSessionEndpoint());
+        self::assertSame(['RS256'], $later['metadata']->idTokenAlgorithms());
+
+        $this->expectException(\InvalidArgumentException::class);
+        (new \Exponential\MultiKernel\Identity\OAuth\Discovery($http([])))->fetch('https://www.example.com');
+    }
 }

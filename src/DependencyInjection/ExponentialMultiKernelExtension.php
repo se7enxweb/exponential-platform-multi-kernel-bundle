@@ -134,6 +134,7 @@ final class ExponentialMultiKernelExtension extends Extension
         $container->register(\Exponential\MultiKernel\Cache\TagUrlIndex::class)
             ->setArguments(['%kernel.project_dir%/var/multi-kernel/tag-index', $config['purge']['index_ttl']]);
         $container->register(\Exponential\MultiKernel\Cache\StreamHttpSender::class);
+        $container->register(\Exponential\MultiKernel\Identity\OAuth\Discovery::class)->setArguments([new Reference(\Exponential\MultiKernel\Cache\StreamHttpSender::class)]);
         $layers = [];
         if ($config['purge']['platform']) {
             $container->register('exponential_multi_kernel.purge.platform', \Exponential\MultiKernel\Cache\PlatformPurgeLayer::class)
@@ -225,7 +226,7 @@ final class ExponentialMultiKernelExtension extends Extension
             ],
             \Exponential\MultiKernel\Console\AdvisoriesRefreshCommand::class => ['%kernel.project_dir%'],
             \Exponential\MultiKernel\Console\CachePurgeCommand::class => [new Reference(\Exponential\MultiKernel\Cache\PurgeDispatcher::class)],
-            KernelDoctorCommand::class => [new Reference(ConfigFile::class), new Reference(CompatibilityChecker::class), '%exponential_multi_kernel.line%', '%kernel.project_dir%'],
+            KernelDoctorCommand::class => [new Reference(ConfigFile::class), new Reference(CompatibilityChecker::class), '%exponential_multi_kernel.line%', '%kernel.project_dir%', new Reference(\Exponential\MultiKernel\Identity\OAuth\Discovery::class)],
         ];
         foreach ($commands as $class => $arguments) {
             $container->setDefinition($class, (new Definition($class, $arguments))->addTag('console.command'));

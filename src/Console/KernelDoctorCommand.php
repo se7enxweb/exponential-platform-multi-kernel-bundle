@@ -47,17 +47,23 @@ final class KernelDoctorCommand extends Command
      * @readonly
      */
     private string $projectDir;
+    /**
+     * @readonly
+     */
+    private ?\Exponential\MultiKernel\Identity\OAuth\Discovery $discovery = null;
 
     public function __construct(
         ConfigFile $config,
         CompatibilityChecker $checker,
         string $line,
-        string $projectDir
+        string $projectDir,
+        ?\Exponential\MultiKernel\Identity\OAuth\Discovery $discovery = null
     ) {
         $this->config = $config;
         $this->checker = $checker;
         $this->line = $line;
         $this->projectDir = $projectDir;
+        $this->discovery = $discovery;
         parent::__construct();
     }
 
@@ -155,6 +161,21 @@ final class KernelDoctorCommand extends Command
                 $last = $profile->lastConformance();
                 if ('fail' === ($last['result'] ?? null)) {
                     $report('warning', sprintf('Profile %s: the last weekly conformance run failed (%s, upstream %s).', $profile->name(), $last['date'] ?? '?', $last['upstream_version'] ?? '?'));
+                }
+            }
+            if ('oidc' === ($i['identity']['mode'] ?? null) && null !== $this->discovery) {
+                $issuer = \Exponential\MultiKernel\Remove\RemoveContext::resolve((string) ($i['identity']['issuer'] ?? ''));
+                if (null === $issuer) {
+                    $report('error', sprintf('Instance "%s": identity oidc has no issuer (set EXP_MKB_OAUTH_ISSUER or identity.issuer).', $name));
+                } else {
+                    try {
+                        $metadata = $this->discovery->fetch($issuer)['metadata'];
+                        if (!$metadata->oidc()) {
+                            $report('error', sprintf('Instance "%s": %s offers OAuth but not OpenID Connect yet (missing %s). Fix: an Exponential with OpenID Connect, or --identity=oauth.', $name, $issuer, implode(', ', $metadata->missingForOidc())));
+                        }
+                    } catch (\InvalidArgumentException $e) {
+                        $report('error', sprintf('Instance "%s": %s', $name, $e->getMessage()));
+                    }
                 }
             }
             if ('proxy' === ($i['mode'] ?? null) && 'fastcgi' === ($i['transport']['type'] ?? 'fastcgi')) {

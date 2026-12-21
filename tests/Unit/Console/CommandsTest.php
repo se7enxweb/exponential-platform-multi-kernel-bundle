@@ -359,4 +359,22 @@ final class CommandsTest extends TestCase
         self::assertSame(['mode' => 'oauth', 'client_id' => 'exp-mkb-mkb-site-shop', 'issuer' => 'https://www.example.com', 'redirect_uris' => ['https://www.example.com/shop/oauth/callback']], $identity);
         self::assertContains('--redirect-uri=https://www.example.com/shop/oauth/callback', $runner->ran[1]);
     }
+
+    public function testKernelAddWithOidcIdentityRecordsDiscoveryAndScopes(): void
+    {
+        (new Filesystem())->dumpFile($this->dir . '/ezpublish_legacy/' . \Exponential\MultiKernel\Identity\OAuth\ClientRegistration::SCRIPT, '<?php');
+        $runner = new class implements \Exponential\MultiKernel\System\CommandRunnerInterface {
+            public function run(array $command): array
+            {
+                return \in_array('show', $command, true) ? ['code' => 1, 'output' => ''] : ['code' => 0, 'output' => '{"client_id": "exp-mkb-mkb-site-crm"}'];
+            }
+        };
+        $this->app->add(new KernelAddCommand($this->config, new PlanWriter($this->dir . '/var/multi-kernel/plans'), new CompatibilityChecker(), '6.x', 'mysql', [], $this->dir, null, new \Exponential\MultiKernel\Identity\OAuth\ClientRegistration($runner)));
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'generic', '--name' => 'crm', '--host' => ['crm.example.com'], '--public-base-url' => 'https://crm.example.com', '--identity' => 'oidc', '--oauth-issuer' => 'https://www.example.com', '--upstream-url' => 'http://127.0.0.1:9001', '--site' => 'mkb-site', '--yes' => true]);
+        self::assertSame(ExitCode::OK, $t->getStatusCode(), $t->getDisplay());
+        $identity = $this->config->read()['instances']['crm']['identity'];
+        self::assertSame('oidc', $identity['mode']);
+        self::assertSame('https://www.example.com/.well-known/openid-configuration', $identity['discovery']);
+        self::assertSame(['openid', 'profile', 'email'], $identity['scopes']);
+    }
 }
