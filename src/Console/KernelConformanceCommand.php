@@ -48,6 +48,7 @@ final class KernelConformanceCommand extends Command
 
     protected function configure(): void
     {
+        $this->setHelp(Help::text('kernel:conformance'));
         $this
             ->setName((string) self::$defaultName)
             ->setDescription((string) self::$defaultDescription)

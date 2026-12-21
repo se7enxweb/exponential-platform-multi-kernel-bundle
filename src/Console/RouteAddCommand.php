@@ -34,6 +34,7 @@ final class RouteAddCommand extends Command
 
     protected function configure(): void
     {
+        $this->setHelp(Help::text('kernel:route:add'));
         $this
             ->addArgument('name', InputArgument::REQUIRED, 'Route name (a-z, 0-9, "_", ".", "-")')
             ->addOption('path', null, InputOption::VALUE_REQUIRED, 'Path prefix, for example /blog')

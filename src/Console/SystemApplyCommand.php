@@ -35,6 +35,7 @@ final class SystemApplyCommand extends Command
 
     protected function configure(): void
     {
+        $this->setHelp(Help::text('kernel:system:apply'));
         $this
             ->addArgument('name', InputArgument::REQUIRED, 'Instance name')
             ->addOption('pool-php', null, InputOption::VALUE_REQUIRED, 'PHP version of the FPM master that takes the pool', PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION)
