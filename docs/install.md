@@ -1,7 +1,7 @@
 # Installing the Multi-Kernel Bridge
 
-> Private and unreleased: the packages are not on Packagist. Until the first release they install
-> from the private GitHub repositories with a read-only token (Composer `github-oauth`).
+> Unreleased: the packages are not on Packagist yet. Until the first release they install from
+> their public GitHub repositories as Composer VCS repositories.
 
 ## 1. Pick the branch for the platform line
 
@@ -20,7 +20,6 @@ composer config repositories.mkb-bundle vcs https://github.com/se7enxweb/exponen
 composer config repositories.mkb-wordpress vcs https://github.com/se7enxweb/exponential-platform-wordpress-bridge
 composer config repositories.mkb-profile-wordpress vcs https://github.com/se7enxweb/exponential-platform-multi-kernel-profile-wordpress
 # the same for each bridge and its profile: laravel, drupal, joomla
-composer config --global github-oauth.github.com "$TOKEN"   # read-only; never committed
 ```
 
 ## 3. Require the bundle, then a bridge

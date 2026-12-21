@@ -1,8 +1,8 @@
 <?php
-// WP25 on nas: the WSGI, ASGI and Rack fixtures (tests/Fixtures/standards/) run in their own
+// WP25 on a throwaway test host: the WSGI, ASGI and Rack fixtures (tests/Fixtures/standards/) run in their own
 // servers; each standards profile's suite runs against it through ProxyKernel and the HTTP
 // transport, mounted at /app with the prefix stripped. Usage: php standards_conformance.php <profiles dir>
-require '/srv/mkb/bundle/vendor/autoload.php';
+require __DIR__ . '/../../vendor/autoload.php';
 use Exponential\MultiKernel\Conformance\ConformanceRunner;
 use Exponential\MultiKernel\Profile\ProfileLoader;
 use Exponential\MultiKernel\Proxy\CircuitBreaker;
@@ -12,8 +12,8 @@ use Exponential\MultiKernel\Proxy\ProxyKernel;
 use Exponential\MultiKernel\Proxy\ResponseMapper;
 use Symfony\Component\Process\Process;
 
-$fixtures = '/srv/mkb/bundle/tests/Fixtures/standards';
-$s11 = '/srv/mkb/wp0/s11';
+$fixtures = __DIR__ . '/../../tests/Fixtures/standards';
+$s11 = (string) getenv('MKB_TOOLS_DIR'); // venv/ (uvicorn) and gems/ (rackup)
 $servers = [
     'wsgi' => fn (int $p) => ['python3', $fixtures . '/wsgi_app.py', (string) $p],
     'asgi' => fn (int $p) => [$s11 . '/venv/bin/uvicorn', '--app-dir', $fixtures, 'asgi_app:app', '--host', '127.0.0.1', '--port', (string) $p, '--log-level', 'warning'],
