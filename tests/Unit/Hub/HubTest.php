@@ -158,4 +158,16 @@ final class HubTest extends TestCase
         self::assertSame(202, $status);
         self::assertNull($this->store->get('shop', 'prod-7'), 'a delete event removes it');
     }
+
+    public function testDatabaseUrls(): void
+    {
+        $file = sys_get_temp_dir() . '/mkb-hub-' . bin2hex(random_bytes(4)) . '.sqlite';
+        $store = new SummaryStore('sqlite://' . $file);
+        $store->install();
+        $store->upsert(Summary::fromArray('x', ['id' => '1', 'type' => 't', 'title' => 'T', 'url' => 'https://x/1']));
+        self::assertSame('T', $store->get('x', '1')?->title);
+        unlink($file);
+        $this->expectException(\InvalidArgumentException::class);
+        SummaryStore::connect('ftp://x/y');
+    }
 }

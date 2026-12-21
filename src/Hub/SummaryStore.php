@@ -119,12 +119,13 @@ final class SummaryStore
     /** mysql://, postgresql:// (pgsql://) or sqlite:///path URLs, as DATABASE_URL holds them. */
     public static function connect(string $url): \PDO
     {
-        $u = parse_url($url);
-        $scheme = strtolower((string) ($u['scheme'] ?? ''));
         $options = [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION];
-        if ('sqlite' === $scheme) {
+        // sqlite:///absolute/path (parse_url() cannot read a URL without a host).
+        if (0 === strpos($url, 'sqlite://')) {
             return new \PDO('sqlite:' . substr($url, \strlen('sqlite://')), null, null, $options);
         }
+        $u = parse_url($url);
+        $scheme = strtolower((string) (\is_array($u) ? ($u['scheme'] ?? '') : ''));
         $user = isset($u['user']) ? rawurldecode($u['user']) : null;
         $pass = isset($u['pass']) ? rawurldecode($u['pass']) : null;
         $db = ltrim((string) ($u['path'] ?? ''), '/');
