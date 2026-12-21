@@ -56,6 +56,11 @@ final class PlatformIdentityProvider
         $roles = [];
         if (method_exists($token, 'getRoleNames')) {
             $roles = array_map('strval', $token->getRoleNames());
+        } elseif (method_exists($token, 'getRoles')) {
+            // Symfony 3.4 (platform 2.5): Role objects.
+            foreach ($token->getRoles() as $role) {
+                $roles[] = \is_object($role) && method_exists($role, 'getRole') ? (string) $role->getRole() : (string) $role;
+            }
         }
         if (null !== $this->platformRoles) {
             $roles = array_merge($roles, $this->platformRoles->names());
