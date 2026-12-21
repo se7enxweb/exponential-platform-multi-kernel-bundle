@@ -36,7 +36,7 @@ final class FailureContainmentTest extends TestCase
     private function listener(InstanceRegistry $registry): MultiKernelRequestListener
     {
         $log = &$this->log;
-        $logger = new class ($log) extends AbstractLogger {
+        $logger = new class($log) extends AbstractLogger {
             /** @param list<array<string, mixed>> $log */
             public function __construct(private array &$log)
             {
@@ -61,7 +61,7 @@ final class FailureContainmentTest extends TestCase
     /** @param array{status: int, headers: array<string, list<string>>, body: string} $answer */
     private static function proxied(string $name, array $answer): ProxyKernel
     {
-        $transport = new class ($answer) implements TransportInterface {
+        $transport = new class($answer) implements TransportInterface {
             /** @param array{status: int, headers: array<string, list<string>>, body: string} $answer */
             public function __construct(private array $answer)
             {

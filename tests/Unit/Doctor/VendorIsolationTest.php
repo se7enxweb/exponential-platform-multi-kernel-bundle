@@ -17,7 +17,7 @@ final class VendorIsolationTest extends TestCase
     {
         $this->dir = sys_get_temp_dir() . '/mkb-iso-' . bin2hex(random_bytes(4));
         $fs = new Filesystem();
-        $fs->mkdir([$this->dir . '/vendor/acme/lib/src', $this->dir . '/laravel/shop/vendor/laravel/framework/src', $this->dir . '/laravel/shop/app', $this->dir . '/wordpress/news/wp-content']);
+        $fs->mkdir([$this->dir . '/vendor/acme/lib/src', $this->dir . '/laravel/shop/vendor/laravel/framework/src', $this->dir . '/laravel/shop/app', $this->dir . '/laravel/shop/public', $this->dir . '/wordpress/news/wp-content']);
         $fs->dumpFile($this->dir . '/laravel/shop/composer.json', '{}');
     }
 
