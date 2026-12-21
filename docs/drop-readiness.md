@@ -1,0 +1,117 @@
+# Drop readiness: MKB-R01 to MKB-R36 (2026-12-20)
+
+Every requirement of the plan, mapped to the code that meets it, its tests and the proof on record.
+**Met** means the acceptance criteria (AC) are met or covered by an equivalent check. **Partial**
+means the mechanism is in place but an AC is not proven yet. **Gap** means it is not built.
+
+Paths are in this bundle unless a repository is named. Proof documents are in `docs/`.
+
+| | Met | Partial | Gap |
+|---|---|---|---|
+| Count | 12 | 15 | 9 |
+
+## A. Execution model
+
+| Req | Status | Code | Tests | Proof | Gap or note |
+|---|---|---|---|---|---|
+| R01 Mode selection | Met | `Compatibility\CompatibilityChecker`, `CompatibilityMatrix`, `ModeDecision` | `CompatibilityCheckerTest` (every matrix cell, forced in-process refused), `CommandsTest::testKernelAddRefusesForcedInProcess` | `wp0/README.md` gates | Mode and reason are stored as `mode`/`mode_reason`. |
+| R02 Vendor isolation | Partial | proxied kernels get their own Composer project (bridges' `project` steps); `Doctor\PrincipleCheck`, `Doctor\BundledVersions` | `DoctorChecksTest`, `BundledVersionsTest` | `e2e/proxied-laravel-apply-system.md` | No doctor check yet that a proxied target's `vendor/` is absent from the platform autoloader. |
+| R03 Globals containment | Met | `Runtime\StateGuard`, `Runtime\GlobalState`, `Runtime\NativeSessionSwitch` | `StateGuardTest::testThousandAlternatingCallsLeaveNoTrace`, `NativeSessionSwitchTest` | `wp0/README.md` | |
+| R04 Fatal and exit containment | Partial | `Proxy\ErrorPageFactory`, WordPress bridge `DieSignal`/`RedirectSignal`, plain error page on a WordPress fatal | `ProxyKernelTest::testFailingTargetGivesBrandedPageAndLogLineWithSameId`, WordPress `WordPressKernelTest` | `wp0/README.md` | In-process fatal of every kernel to the branded page with the same id is proven for WordPress only; routes known to exit are not proxied automatically. |
+| R05 Latency budget | Partial | FastCGI and HTTP transports with timing | `spike/wp0/fastcgi-bench`, `http-bench` (branch 6.x) | `wp0/README.md`, conformance p95 in `e2e/conformance-runs.md` | No nightly benchmark job; no profiler panel for in-process boot time. |
+
+## B. Routing
+
+| Req | Status | Code | Tests | Proof | Gap or note |
+|---|---|---|---|---|---|
+| R06 Declarative route table | Met | `Routing\RouteTable`, `DependencyInjection\Configuration` | `RouteMatcherTest`, `ExtensionTest::testInvalidRouteRefusesToLoadAndNamesIt` | | |
+| R07 Dry-run matcher | Met | `Routing\RouteMatcher`, `Console\RouteMatchCommand` | `RouteMatcherTest` with `Fixtures/golden/route-match.json` | | |
+| R08 Route console | Met | `Console\Route*Command`, `Console\PlanWriter` | `CommandsTest::testRouteAddListRemoveLeavesFileByteIdentical`, `testDryRunChangesNothing` | | Prompts in `route:add`; every change writes a plan. |
+| R09 Edge and bundle routing | Partial | `Edge\EdgeExporter`, `Edge\ConfigCheck` | `EdgeExporterTest` (golden files, config checks) | | No parity test that edge and bundle pick the same upstream for a request set. |
+| R10 Legacy in-process fallback | Met | `Legacy\LegacyAdapterPass`, `Legacy\LegacyKernel` | `LegacyAdapterTest`, `spike/legacy/run-inside.php` | `wp0/README.md` (real 2.5 and 3.3 kernels, 6/6 checks) | Legacy appears in `route:list` as the fallback row. |
+| R11 Exponential as targets | Gap | matrix row `exponential` (proxy only) | | | No Exponential profile package and no CI pair tests (6.x→2.5, 4.6→6.x, 5.x→3.3, Legacy→6.x). |
+
+## C. Headers and trust
+
+| Req | Status | Code | Tests | Proof | Gap or note |
+|---|---|---|---|---|---|
+| R12 Trusted headers | Partial | `Proxy\Header\ForwardedHeaders` (strip-set, append, RFC 7239) | `ForwardedHeadersTest` (spoofing, trusted hops, RFC 7239 examples) | | Not yet checked against a 6.0.15 target with the platform in `TrustedProxies[]`. |
+| R13 Correlation ids | Partial | `ProxyKernel::newCorrelationId()`, `x-request-id` to upstreams, error page, log line | `ProxyKernelTest`, conformance rule "correlation id" | `e2e/conformance-*.json` | Purge calls and webhooks do not exist yet (R23, R24), so the id cannot reach them. |
+
+## D. Identity
+
+| Req | Status | Code | Tests | Proof | Gap or note |
+|---|---|---|---|---|---|
+| R14 No shared sessions | Partial | `NativeSessionSwitch`, platform cookies never forwarded | `NativeSessionSwitchTest`, `ProxyKernelTest::testForwardsSignedIdentityAndOnlyUpstreamCookies` | Drupal session gate in `wp0/README.md` | Login, logout and role changes not yet run end to end for every profile. |
+| R15 Signed identity assertion | Met | `Identity\AssertionSigner`, `AssertionVerifier`, `KeyRing`, nonce store; companions in every bridge | `AssertionTest` (expiry, replay, audience, wrong key, rotation, TTL at most 30 s) | `e2e/proxied-laravel-apply-system.md` (identity verified) | Rotation under load not measured. |
+| R16 OAuth 2.0 with PKCE | Gap | identity mode `oauth` in the schema only | | | WP17 not started. |
+| R17 User links and role map | Partial | companions link users by the asserted id (WordPress, Laravel, Drupal, Joomla) | bridge `CompanionTest`s | | No `kernel:sync-users`, no golden file, no traffic-capture check. |
+
+## E. Rewriting, cookies, CSRF
+
+| Req | Status | Code | Tests | Proof | Gap or note |
+|---|---|---|---|---|---|
+| R18 Base URL, redirects, assets | Partial | `Proxy\ResponseMapper` (Location, Content-Location, Refresh), `public_base_url`, `upstream_base_urls` | `ProxyKernelTest::testMapperRewritesRefreshAndRelativeLocation`, conformance "no internal redirects" | `e2e/conformance-runs.md` | Profiles' `asset_prefixes` are in the schema but not applied by the mapper yet. |
+| R19 Body rewriting opt-in | Partial | none: responses are passed through unchanged | conformance runs | | The default (no rewriting) holds; the opt-in per-route rewriting and `kernel:status` do not exist. |
+| R20 Cookie isolation | Met | `ResponseMapper` cookie scoping and optional prefixes, `ProxyKernel` platform-cookie list | `ProxyKernelTest`, conformance "cookie scoped" | `e2e/conformance-joomla.json` | |
+| R21 CSRF preservation | Partial | request bodies and headers other than trust headers pass unchanged | | | No conformance probe yet that submits a form with and without its token. |
+
+## F. Cache
+
+| Req | Status | Code | Tests | Proof | Gap or note |
+|---|---|---|---|---|---|
+| R22 Tag ingestion | Partial | `ResponseMapper` collects `Cache-Tag`/`Surrogate-Key`/`xkey`, namespaced per instance | `ProxyKernelTest` | | Not yet merged into Exponential's HTTP cache tags; no size limits. |
+| R23 One purge | Gap | | | | WP18 not started (platform cache, Varnish, Velocity, Cloudflare). |
+| R24 Upstream-driven invalidation | Gap | | | | Signed CloudEvents webhooks not built. |
+
+## G. Shared layer
+
+| Req | Status | Code | Tests | Proof | Gap or note |
+|---|---|---|---|---|---|
+| R25 Content summaries hub | Gap | | | | WP19 not started. |
+| R26 Unified search | Gap | | | | WP19. |
+| R27 Unified menus | Gap | | | | WP19. |
+| R28 Permissions | Gap | | | | WP19. |
+
+## H. Profiles
+
+| Req | Status | Code | Tests | Proof | Gap or note |
+|---|---|---|---|---|---|
+| R29 Versioned profile packages | Met | profile repositories (wordpress, laravel, drupal, joomla, generic), `Profile\ProfileLoader`, schema 1; every bridge requires its profile | `ProfileTest`, each profile's `bin/validate-profile` in CI | | Doctor warns outside the matrix; `kernel:add` refuses removed or unlisted versions. |
+| R30 Weekly conformance CI | Partial | each profile's `weekly.yml` (`bin/check-upstream`, deduplicated issue) | profile CI | issue for WordPress 7.2 opened by the weekly job | The weekly job checks releases, not a live conformance run; no README badge. |
+| R31 Generic upstream profile | Partial | profile `generic`, proxy-only matrix row | | | Not yet run against a minimal fixture app. |
+| R32 Profile lifecycle | Met | `Profile::lifecycle()`, doctor and `kernel:add` | `ProfileTest`, `CommandsTest::testKernelAddFollowsTheProfileLifecycle`, `DoctorChecksTest` | | |
+
+## I. Failure
+
+| Req | Status | Code | Tests | Proof | Gap or note |
+|---|---|---|---|---|---|
+| R33 Containment | Met | per-target timeouts, `Proxy\CircuitBreaker`, `ErrorPageFactory`, lazy per-instance configuration | `ProxyKernelTest::testBreakerOpensAndRefuses`, `testFailingTargetGivesBrandedPageAndLogLineWithSameId`, `ExtensionTest::testABrokenSecretFailsOnlyItsInstance`, FastCGI and HTTP timeout tests | | |
+
+## J. Scope and standards
+
+| Req | Status | Code | Tests | Proof | Gap or note |
+|---|---|---|---|---|---|
+| R34 PHP frameworks in scope | Partial | bridges and profiles for WordPress, Laravel, Drupal, Joomla, with passing conformance | bridge suites, conformance | `e2e/conformance-runs.md` | Symfony app and CodeIgniter have matrix rows and gates but no bridge or profile; the Exponential target profile is missing (R11). |
+| R35 Non-PHP stacks | Gap | matrix rows `plone`, `wsgi`, `asgi`, `rack` (proxy only) | | | No reference profiles or fixture apps (WP25). |
+| R36 Opt-in only | Met | nothing in the platform requires the bundle; `Doctor\PrincipleCheck`; principle gate in this bundle's and every bridge's CI | `DoctorChecksTest` | | The gate in the platform repositories' own CI is the platform's to add (not touched here). |
+
+## Beyond the requirements
+
+| Area | Status | Proof |
+|---|---|---|
+| Five lines (2.5, 3.3, 4.6, 5.x, 6.x), bundle and four bridges | all branches green on nas; bundle CI green on GitHub | |
+| Static analysis | PHPStan level 8 clean on every branch of every repository | `phpstan.neon.dist` |
+| Coding standard | Symfony rules, clean on every branch | `.php-cs-fixer.dist.php` |
+| kernel:remove | keep data by default; purge backed up first, undone on failure; bridge steps | `e2e/kernel-remove.md` |
+| Prepared versions | WordPress 7 and Drupal 12, off | `e2e/prepared-versions.md` |
+| Bridge CI on GitHub | fails by design until the owner creates `MKB_BUNDLE_TOKEN` | |
+
+## What a clean, feature-complete drop still needs
+
+1. **Owner decisions:** the bridge CI token (decision 1), widening decision 11, the gates, and the
+   three advisory entries of the 2.5 project that belong in the nexus projects.
+2. **Not built (Gap):** R11, R16, R23, R24, R25 to R28, R35, which is WP17, WP18, WP19, WP24 and
+   WP25 of the plan.
+3. **Not proven (Partial):** R02, R04, R05, R09, R12, R13, R14, R17 to R19, R21, R22, R30, R31,
+   R34. Most need a test or a doctor check on what exists, not new machinery.
