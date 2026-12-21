@@ -15,7 +15,7 @@ final class CacheTagListenerTest extends TestCase
     public function testEveryConventionBecomesNamespacedPlatformTags(): void
     {
         $mapper = new ResponseMapper('blog', 'https://www.example.com/blog');
-        foreach (['cache-tag' => 'post-1,post-2', 'surrogate-key' => 'post-1 term-7', 'xkey' => 'page-9'] as $header => $value) {
+        foreach (['cache-tag' => 'post-1,post-2', 'surrogate-key' => 'post-1 term-7', 'xkey' => 'page-9', 'x-cache-tags' => 'ez-all,c1,l2'] as $header => $value) {
             $response = $mapper->map(200, [$header => [$value]], 'x');
             self::assertFalse($response->headers->has($header), $header . ' does not reach the visitor raw');
             $response->headers->set('xkey', 'ez-all c42');

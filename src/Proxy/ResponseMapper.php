@@ -14,13 +14,13 @@ use Symfony\Component\HttpFoundation\Response;
  * - Location, Content-Location and Refresh are rewritten from upstream URLs to public URLs
  * - Set-Cookie is scoped to the upstream's public path, the domain becomes the platform host, and
  *   names get the instance prefix when isolation is asked for
- * - Cache-Tag, Surrogate-Key and xkey are collected as `<instance>:<tag>` and removed from the
+ * - Cache-Tag, Surrogate-Key, xkey and X-Cache-Tags (an Exponential platform behind its own Symfony proxy) are collected as `<instance>:<tag>` and removed from the
  *   response; the platform's cache layer decides what the visitor sees
  */
 final class ResponseMapper
 {
     public const string ATTR_CACHE_TAGS = '_exp_mkb_cache_tags';
-    private const array TAG_HEADERS = ['cache-tag', 'surrogate-key', 'xkey'];
+    private const array TAG_HEADERS = ['cache-tag', 'surrogate-key', 'xkey', 'x-cache-tags'];
     private const int MAX_TAGS = 500;
 
     /**
