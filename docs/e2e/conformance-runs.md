@@ -10,6 +10,8 @@ each upstream behind its own PHP 8.4 FPM pool on a unix socket.
 | `portal` | joomla | Joomla 6.2.2 | FastCGI, three front controllers, assertion identity | 13 PASS | 175.7 ms (50) | `conformance-joomla.json` |
 | `site11` | drupal | Drupal 11.5.1 | FastCGI | 10 PASS | 55.0 ms (50) | `conformance-drupal.json` |
 | `shop` | laravel | Laravel 13 | FastCGI, `--apply-system` | PASS | 31.8 ms (20) | `conformance-laravel.json` |
+| `sproxy` | symfony-app | Symfony 8 (symfony/skeleton) | FastCGI, assertion identity, added by `kernel:add --mode=proxy` | 7 PASS | 57.3 ms (20) | `r34-symfony-app-codeigniter.json` |
+| `ciproxy` | codeigniter | CodeIgniter 4.7 (appstarter) | FastCGI, assertion identity, added by `kernel:add --mode=proxy` | 7 PASS | 36.9 ms (20) | `r34-symfony-app-codeigniter.json` |
 
 ```bash
 bin/console exponential:kernel:conformance portal --profile-file=vendor/se7enxweb/exponential-platform-multi-kernel-profile-joomla/profile.yaml \
