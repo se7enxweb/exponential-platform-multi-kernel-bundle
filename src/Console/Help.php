@@ -94,6 +94,15 @@ Composer's advisory block, is never touched.
   <info>%command.full_name% --from=/path/to/nexus/composer.json --dry-run</info>
   <info>%command.full_name% --from=https://raw.githubusercontent.com/... --token-env=GITHUB_TOKEN</info>
 TXT,
+        'kernel:cache:purge' => <<<'TXT'
+Purges an instance's cache tags on every configured layer at once (exponential_multi_kernel.purge):
+the platform's HTTP cache, Varnish (xkey), Velocity's response cache and Cloudflare (by tag, or by
+the URLs the tag index saw). Upstreams can ask for the same with a signed CloudEvent to
+/_exp_mkb/events/<instance>.
+
+  <info>%command.full_name% blog --tag=post-42</info>
+  <info>%command.full_name% shop --tag=product-7 --tag=category-3 --format=json</info>
+TXT,
         'kernel:route:list' => <<<'TXT'
 Lists the routes in the order the matcher tries them, with the legacy fallback last.
 

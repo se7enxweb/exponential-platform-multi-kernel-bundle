@@ -63,6 +63,12 @@ final class ResponseMapper
         $this->prefixCookieNames = $prefixCookieNames;
     }
 
+    /** The prefix upstream cookie names carry at the visitor (`<instance>_`), or null when they are not prefixed. */
+    public function cookiePrefix(): ?string
+    {
+        return $this->prefixCookieNames ? $this->instance . '_' : null;
+    }
+
     /** The resolved public base URL (environment placeholders already replaced). */
     public function publicBase(): string
     {
