@@ -148,7 +148,7 @@ final class ExponentialMultiKernelExtension extends Extension
         }
         if (null !== $config['purge']['velocity']['panel']) {
             $container->register('exponential_multi_kernel.purge.velocity', \Exponential\MultiKernel\Cache\VelocityPurgeLayer::class)
-                ->setArguments([$config['purge']['velocity']['panel'], new Reference(\Exponential\MultiKernel\Cache\StreamHttpSender::class), $config['purge']['velocity']['token']]);
+                ->setArguments([$config['purge']['velocity']['panel'], new Reference(\Exponential\MultiKernel\Cache\StreamHttpSender::class), $config['purge']['velocity']['token'], $config['purge']['velocity']['password']]);
             $layers[] = new Reference('exponential_multi_kernel.purge.velocity');
         }
         if (null !== $config['purge']['cloudflare']['zone']) {
