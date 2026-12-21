@@ -13,17 +13,17 @@ namespace Exponential\MultiKernel\Hub;
  */
 final class PlatformRoles
 {
-    /** @var object|null */
+    /** @var mixed */
     private $permissions;
-    /** @var object|null */
+    /** @var mixed */
     private $users;
-    /** @var object|null */
+    /** @var mixed */
     private $roles;
 
     /**
-     * @param object|null $permissions Ibexa\Contracts\Core\Repository\PermissionResolver
-     * @param object|null $users       Ibexa\Contracts\Core\Repository\UserService
-     * @param object|null $roles       Ibexa\Contracts\Core\Repository\RoleService
+     * @param mixed $permissions Ibexa\Contracts\Core\Repository\PermissionResolver
+     * @param mixed $users       Ibexa\Contracts\Core\Repository\UserService
+     * @param mixed $roles       Ibexa\Contracts\Core\Repository\RoleService
      */
     public function __construct($permissions = null, $users = null, $roles = null)
     {
@@ -63,7 +63,7 @@ final class PlatformRoles
      */
     private function sudo(): array
     {
-        if (!method_exists((object) $this->permissions, 'sudo')) {
+        if (!\is_object($this->permissions) || !method_exists($this->permissions, 'sudo')) {
             return [];
         }
         $users = $this->users;
