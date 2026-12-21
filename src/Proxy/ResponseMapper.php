@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
  * - Location, Content-Location and Refresh are rewritten from upstream URLs to public URLs
  * - Set-Cookie is scoped to the upstream's public path, the domain becomes the platform host, and
  *   names get the instance prefix when isolation is asked for
- * - Cache-Tag, Surrogate-Key, xkey and X-Cache-Tags (an Exponential platform behind its own Symfony proxy) are collected as `<instance>:<tag>` and removed from the
+ * - Cache-Tag, Surrogate-Key, xkey and X-Cache-Tags (an Exponential platform behind its own Symfony proxy) are collected as `<instance>.<tag>` and removed from the
  *   response; the platform's cache layer decides what the visitor sees
  */
 final class ResponseMapper
@@ -73,7 +73,7 @@ final class ResponseMapper
             if (\in_array($name, self::TAG_HEADERS, true)) {
                 foreach ($values as $v) {
                     foreach (preg_split('/[\s,]+/', $v, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $tag) {
-                        $tags[$this->instance . ':' . $tag] = true;
+                        $tags[\Exponential\MultiKernel\Cache\TagNamespace::tag($this->instance, $tag)] = true;
                     }
                 }
                 continue;

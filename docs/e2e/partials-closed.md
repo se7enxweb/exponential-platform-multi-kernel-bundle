@@ -62,7 +62,7 @@ default install, so their profiles have none. Tests: `ProfileTest::testCsrfProbe
 ## R22 Tag ingestion
 
 `EventListener\CacheTagListener` takes the tags the ResponseMapper collected from `Cache-Tag`,
-`Surrogate-Key` and `xkey` (namespaced `<instance>:<tag>`) into the platform's HTTP cache tags:
+`Surrogate-Key` and `xkey` (namespaced `<instance>.<tag>`) into the platform's HTTP cache tags:
 through FOSHttpCache's response tagger when the platform has one, else merged into the platform's
 tag header (`exponential_multi_kernel.cache.tag_header`, default `xkey`). Tags are cleaned, limited
 (`max_tags` 100, `max_header_bytes` 4096) and the number dropped is sent in

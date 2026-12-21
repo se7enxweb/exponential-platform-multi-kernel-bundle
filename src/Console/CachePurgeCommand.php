@@ -26,7 +26,7 @@ final class CachePurgeCommand extends Command
     {
         $this->setHelp(Help::text('kernel:cache:purge'));
         $this
-            ->addArgument('instance', InputArgument::REQUIRED, 'Instance whose tags are purged (tags are namespaced <instance>:<tag>)')
+            ->addArgument('instance', InputArgument::REQUIRED, 'Instance whose tags are purged (tags are namespaced <instance>.<tag>)')
             ->addOption('tag', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'A tag as the upstream sent it (repeatable)')
             ->addOption('format', null, InputOption::VALUE_REQUIRED, 'text or json', 'text');
     }
@@ -34,7 +34,7 @@ final class CachePurgeCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $instance = (string) $input->getArgument('instance');
-        $tags = array_values(array_map(static fn ($t): string => $instance . ':' . (string) $t, (array) $input->getOption('tag')));
+        $tags = array_values(array_map(static fn ($t): string => \Exponential\MultiKernel\Cache\TagNamespace::tag($instance, (string) $t), (array) $input->getOption('tag')));
         if ([] === $tags) {
             $output->writeln('<error>Name at least one --tag.</error>');
 

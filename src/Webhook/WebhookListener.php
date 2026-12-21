@@ -99,7 +99,7 @@ final class WebhookListener implements EventSubscriberInterface
         }
         $verified = ['id' => (string) $cloudEvent['id'], 'tags' => array_values(array_map('strval', \array_slice((array) $cloudEvent['data']['tags'], 0, 500)))];
         $tags = array_map(static function (string $tag) use ($instance): string {
-            return $instance . ':' . $tag;
+            return \Exponential\MultiKernel\Cache\TagNamespace::tag($instance, $tag);
         }, $verified['tags']);
         $results = $this->purge->purge($tags, $correlationId);
         $ok = [] === array_filter($results, static function (array $r): bool {

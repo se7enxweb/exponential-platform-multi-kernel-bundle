@@ -11,7 +11,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
  * MKB-R22: the cache tags an upstream sent (`Cache-Tag`, `Surrogate-Key`, `xkey`), already
- * namespaced as `<instance>:<tag>` by the ResponseMapper, become the platform's own HTTP cache
+ * namespaced as `<instance>.<tag>` by the ResponseMapper, become the platform's own HTTP cache
  * tags: through FOSHttpCache's response tagger when the platform has one (Exponential's HTTP cache
  * does), else merged into the platform's tag header. Tags are cleaned (no spaces, commas or
  * control characters) and limited in number and in header size; what does not fit is dropped and
@@ -84,7 +84,7 @@ final class CacheTagListener implements EventSubscriberInterface
         $dropped = 0;
         $bytes = \strlen(implode(' ', array_keys($existing)));
         foreach (preg_split('/\s+/', (string) $raw, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $tag) {
-            $tag = (string) preg_replace('/[^A-Za-z0-9:._\/@+=-]/', '_', $tag);
+            $tag = \Exponential\MultiKernel\Cache\TagNamespace::clean($tag);
             if ('' === $tag || isset($existing[$tag]) || \in_array($tag, $kept, true)) {
                 continue;
             }

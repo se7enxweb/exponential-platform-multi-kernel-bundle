@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   POST graphql {query, variables}                                   GraphQL (webonyx/graphql-php)
  *   GET  openapi.json, schema.graphql                                 the published schemas
  *   GET  search?q=                                                    platform and foreign results
- *   GET  menu.json, menu.html                                         the menu contract, tagged exp-mkb:menu
+ *   GET  menu.json, menu.html                                         the menu contract, tagged exp-mkb.menu
  *
  * Every answer is filtered by the reader's visibilities (R28); answers that depend on more than
  * `public` are private to the reader. It is the controller of the route `exponential_multi_kernel_hub`

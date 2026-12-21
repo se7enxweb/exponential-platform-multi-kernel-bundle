@@ -70,7 +70,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 |---|---|---|---|---|---|
 | R25 Content summaries hub | Met | `Hub\Summary`, `Hub\SummaryStore` (`exp_mkb_summary`), CloudEvents `summary.upsert`/`.delete` in `Webhook\WebhookListener`, `Hub\FeedImporter` (Atom, JSON Feed), `exponential:kernel:hub`, REST and GraphQL in `Hub\HubListener`, `Resources/hub/openapi.json`, `Resources/hub/schema.graphql` | `HubTest` | `e2e/wp19-shared-layer.md`, `e2e/wp19-hub_check.json` (queryable 0.08 s after the event; delete removes it) | |
 | R26 Unified search | Met | `GET /_exp_mkb/search`, `Hub\PlatformSearchInterface`, `Hub\PlatformContentSearch` (full text, run as the reader) | `HubTest::testFiltersAndSearch` | `e2e/wp19-search_check.json` (platform and blog results in one list) | Ranking is by date, not relevance. |
-| R27 Unified menus | Met | `Hub\MenuProvider`, `menu.json`, `menu.html` tagged `exp-mkb:menu` | `HubTest::testMenuContract` | `e2e/wp19-hub_check.json` (fragment served with the tag) | The menu comes from configuration, not from the content tree. |
+| R27 Unified menus | Met | `Hub\MenuProvider`, `menu.json`, `menu.html` tagged `exp-mkb.menu` | `HubTest::testMenuContract` | `e2e/wp19-hub_check.json` (fragment served with the tag) | The menu comes from configuration, not from the content tree. |
 | R28 Permissions | Met | `Hub\Visibility` (role map), `Hub\PlatformRoles` (content roles as `ROLE_EXP_<IDENTIFIER>`) | `HubTest::testVisibilityByRole`, `testPlatformRolesBecomeRoleNames` | `e2e/wp19-visibility_check.json` (anonymous, member, editor, administrator each see the expected set, real logins) | |
 
 ## H. Profiles

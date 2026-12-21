@@ -106,7 +106,7 @@ final class HubTest extends TestCase
         $html = $this->get($hub, 'menu.html', ['ROLE_ADMIN']);
         self::assertStringContainsString('<a href="/blog/drafts">Drafts</a>', (string) $html['body']);
         self::assertStringContainsString('<a href="/admin">Admin</a>', (string) $html['body']);
-        self::assertStringContainsString(MenuProvider::TAG, (string) $html['response']->headers->get('xkey'), 'a purge of exp-mkb:menu reaches every page that embeds it');
+        self::assertStringContainsString(MenuProvider::TAG, (string) $html['response']->headers->get('xkey'), 'a purge of exp-mkb.menu reaches every page that embeds it');
     }
 
     public function testGraphqlAndPublishedSchemas(): void

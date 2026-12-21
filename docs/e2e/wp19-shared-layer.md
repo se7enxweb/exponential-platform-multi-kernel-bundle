@@ -14,7 +14,7 @@ No live data; the readers are throwaway users made for the run (`spike/wp19/make
 | Ingestion: Atom 1.0 and JSON Feed 1.1, with prune | `Hub\FeedImporter`, `exponential:kernel:hub import` |
 | REST, GraphQL, published OpenAPI 3.1 and GraphQL SDL | `Hub\HubListener` (route `exponential_multi_kernel_hub`), `Resources/hub/openapi.json`, `Resources/hub/schema.graphql` |
 | Unified search: the platform's own results (run as the reader) and summaries | `Hub\PlatformContentSearch`, `GET /_exp_mkb/search` |
-| Menu contract: JSON and HTML fragment, tagged `exp-mkb:menu` | `Hub\MenuProvider`, `menu.json`, `menu.html` |
+| Menu contract: JSON and HTML fragment, tagged `exp-mkb.menu` | `Hub\MenuProvider`, `menu.json`, `menu.html` |
 | Visibilities: role map, platform content roles as `ROLE_EXP_<IDENTIFIER>` | `Hub\Visibility`, `Hub\PlatformRoles` |
 
 The platform imports the route once:
@@ -37,7 +37,7 @@ then `bin/console exponential:kernel:hub install`.
 - a `members` summary is a 404 for the anonymous reader;
 - a signed `summary.delete` answered 202 and the summary was gone from REST;
 - `openapi.json` (3.1.0) and `schema.graphql` are served;
-- `menu.html` is served with `xkey: exp-mkb:menu`, so one tag purge (WP18) reaches every page
+- `menu.html` is served with `xkey: exp-mkb.menu`, so one tag purge (WP18) reaches every page
   that embeds it;
 - the JSON Feed import (`exponential:kernel:hub import wiki --feed=... --prune`) put 2 items in.
 
