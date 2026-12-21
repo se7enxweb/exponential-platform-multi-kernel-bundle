@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\Event\GetResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /**
@@ -138,7 +138,7 @@ final class FailureContainmentTest extends TestCase
     {
         $request = Request::create('https://www.example.com' . $path);
         $request->attributes->set(ProxyKernel::ATTR_CORRELATION_ID, 'id-' . trim($path, '/'));
-        $event = new RequestEvent($this->createStub(HttpKernelInterface::class), $request, HttpKernelInterface::MAIN_REQUEST);
+        $event = new GetResponseEvent($this->createMock(HttpKernelInterface::class), $request, HttpKernelInterface::MASTER_REQUEST);
         $listener->onKernelRequest($event);
         $response = $event->getResponse();
         self::assertNotNull($response, $path . ' was not answered');

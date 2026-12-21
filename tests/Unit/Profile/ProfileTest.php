@@ -194,7 +194,7 @@ final class ProfileTest extends TestCase
                 $path = $request->getPathInfo();
                 if ('/login' === $path) {
                     $r = new \Symfony\Component\HttpFoundation\Response('<form><input type="hidden" name="0123456789abcdef0123456789abcdef" value="1"></form>');
-                    $r->headers->setCookie(\Symfony\Component\HttpFoundation\Cookie::create('sess', 'abc'));
+                    $r->headers->setCookie(new \Symfony\Component\HttpFoundation\Cookie('sess', 'abc'));
 
                     return $r;
                 }

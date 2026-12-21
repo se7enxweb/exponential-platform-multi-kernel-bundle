@@ -109,7 +109,7 @@ final class ConformanceRunner
             }
             $response = $this->send($kernel, 'POST', $publicBase . $csrf['action'], $error, $jar, $fields);
             if (null !== $response && !empty($csrf['follow']) && $response->isRedirection() && $response->headers->has('location')) {
-                $location = (string) $response->headers->get('location');
+                $location = self::header($response, 'location', '');
                 $url = 0 === strncmp($location, 'http', strlen('http')) ? $location : rtrim((string) preg_replace('#^(https?://[^/]+).*$#', '$1', $publicBase), '/') . '/' . ltrim($location, '/');
                 $response = $this->send($kernel, 'GET', $url, $error, $jar);
             }

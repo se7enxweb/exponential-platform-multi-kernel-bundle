@@ -6,7 +6,7 @@ namespace Exponential\MultiKernel\EventListener;
 
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Event\ResponseEvent;
+use Symfony\Component\HttpKernel\Event\FilterResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
@@ -43,13 +43,14 @@ final class CacheTagListener implements EventSubscriberInterface
         $this->maxHeaderBytes = max(64, $maxHeaderBytes);
     }
 
+    /** @return array<string, array{string, int}> */
     public static function getSubscribedEvents(): array
     {
         // Before FOSHttpCache's tag listener writes its header (priority 0 or lower).
         return [KernelEvents::RESPONSE => ['onKernelResponse', 16]];
     }
 
-    public function onKernelResponse(ResponseEvent $event): void
+    public function onKernelResponse(FilterResponseEvent $event): void
     {
         $this->apply($event->getResponse());
     }
@@ -58,6 +59,7 @@ final class CacheTagListener implements EventSubscriberInterface
     public function apply(Response $response): array
     {
         $raw = $response->headers->get(self::INTERNAL_HEADER);
+        $raw = \is_array($raw) ? ($raw[0] ?? null) : $raw;
         if (null === $raw) {
             return ['kept' => [], 'dropped' => 0];
         }
@@ -65,8 +67,9 @@ final class CacheTagListener implements EventSubscriberInterface
 
         $existing = [];
         if (null === $this->tagger) {
-            foreach ($response->headers->all($this->header) as $value) {
-                foreach (preg_split('/[\s,]+/', \is_string($value) ? $value : '', -1, PREG_SPLIT_NO_EMPTY) ?: [] as $tag) {
+            // Symfony 3.4: get() with $first = false gives every value.
+            foreach ((array) $response->headers->get($this->header, null, false) as $value) {
+                foreach (preg_split('/[\s,]+/', (string) $value, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $tag) {
                     $existing[$tag] = true;
                 }
             }
