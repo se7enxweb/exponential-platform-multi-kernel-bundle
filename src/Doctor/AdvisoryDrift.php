@@ -63,7 +63,7 @@ final class AdvisoryDrift
      *
      * @return array<string, string>
      */
-    private static function normalize($list): array
+    private static function normalize(mixed $list): array
     {
         $out = [];
         foreach ((array) $list as $key => $value) {
