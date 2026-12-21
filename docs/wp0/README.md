@@ -75,7 +75,7 @@ The plan's expected clashes are confirmed (`__()`, `site_url()`). Two are new: `
 `abort()`. The `abort()` case is a false positive at web runtime: the file is a CLI script that
 is never loaded by the legacy kernel in a web request.
 
-**Non-web files (default on, pending owner confirmation).** The scanner now skips, per kernel, the
+**Non-web files (default on, confirmed 2026-12-21).** The scanner now skips, per kernel, the
 files that never load in a web request (`Scanner\NonWebFiles`; config
 `exponential_multi_kernel.scanner.skip_non_web_files: true`, `mkb-scan --all-files` to include them):
 
