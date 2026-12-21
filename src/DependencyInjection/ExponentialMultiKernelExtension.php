@@ -161,6 +161,11 @@ final class ExponentialMultiKernelExtension extends Extension
         if ($hub['enabled']) {
             $container->register(\Exponential\MultiKernel\Hub\Visibility::class)->setArguments([$hub['visibility']]);
             $container->register(\Exponential\MultiKernel\Hub\MenuProvider::class)->setArguments([array_values((array) $hub['menu'])]);
+            $container->register(\Exponential\MultiKernel\Hub\PlatformRoles::class)->setArguments([
+                new Reference('Ibexa\\Contracts\\Core\\Repository\\PermissionResolver', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                new Reference('Ibexa\\Contracts\\Core\\Repository\\UserService', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                new Reference('Ibexa\\Contracts\\Core\\Repository\\RoleService', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            ]);
             $container->register(\Exponential\MultiKernel\Hub\HubListener::class)
                 ->setArguments([
                     new Reference(\Exponential\MultiKernel\Hub\SummaryStore::class),
@@ -168,6 +173,7 @@ final class ExponentialMultiKernelExtension extends Extension
                     new Reference(\Exponential\MultiKernel\Hub\MenuProvider::class),
                     new Reference(\Exponential\MultiKernel\Hub\PlatformSearchInterface::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
                     new Reference('security.token_storage', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    new Reference(\Exponential\MultiKernel\Hub\PlatformRoles::class),
                 ])
                 ->setPublic(true)
                 ->addTag('controller.service_arguments');
