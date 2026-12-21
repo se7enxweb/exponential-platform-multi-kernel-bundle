@@ -120,7 +120,10 @@ final class HubListener implements EventSubscriberInterface
         return null;
     }
 
-    /** @param list<string> $visibilities @param list<string> $roles */
+    /**
+     * @param list<string> $visibilities
+     * @param list<string> $roles
+     */
     private function graphql(Request $request, array $visibilities, array $roles): Response
     {
         if (!class_exists(\GraphQL\GraphQL::class)) {
@@ -146,7 +149,10 @@ final class HubListener implements EventSubscriberInterface
         return $this->json($result, $visibilities);
     }
 
-    /** @param list<string> $visibilities */
+    /**
+     * @param array<array-key, mixed> $data
+     * @param list<string>            $visibilities
+     */
     private function json(array $data, array $visibilities): Response
     {
         return $this->cacheable(new JsonResponse($data), $visibilities);
@@ -176,7 +182,7 @@ final class HubListener implements EventSubscriberInterface
     private function roles(): array
     {
         $token = null !== $this->tokens && method_exists($this->tokens, 'getToken') ? $this->tokens->getToken() : null;
-        if (null === $token || !method_exists($token, 'getRoleNames')) {
+        if (!\is_object($token) || !method_exists($token, 'getRoleNames')) {
             return [];
         }
 
