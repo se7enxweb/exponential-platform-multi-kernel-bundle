@@ -29,9 +29,13 @@ final class PdoTableStore implements TableStoreInterface
             fwrite($out, "-- Exponential Platform Multi-Kernel Bridge: tables of one instance\nSET FOREIGN_KEY_CHECKS=0" . self::SEPARATOR);
             foreach ($tables as $table) {
                 $q = self::quoteName($table);
-                $create = $pdo->query('SHOW CREATE TABLE ' . $q)->fetch(\PDO::FETCH_NUM);
+                $create = self::query($pdo, 'SHOW CREATE TABLE ' . $q)->fetch(\PDO::FETCH_NUM);
+                if (!\is_array($create)) {
+                    throw new \RuntimeException('No CREATE TABLE for ' . $table);
+                }
                 fwrite($out, 'DROP TABLE IF EXISTS ' . $q . self::SEPARATOR . $create[1] . self::SEPARATOR);
-                $rows = $pdo->query('SELECT * FROM ' . $q, \PDO::FETCH_ASSOC);
+                $rows = self::query($pdo, 'SELECT * FROM ' . $q);
+                $rows->setFetchMode(\PDO::FETCH_ASSOC);
                 $batch = [];
                 $columns = null;
                 foreach ($rows as $row) {
@@ -76,6 +80,16 @@ final class PdoTableStore implements TableStoreInterface
                 $pdo->exec($statement);
             }
         }
+    }
+
+    private static function query(\PDO $pdo, string $sql): \PDOStatement
+    {
+        $statement = $pdo->query($sql);
+        if (false === $statement) {
+            throw new \RuntimeException('Query failed: ' . $sql);
+        }
+
+        return $statement;
     }
 
     private static function quoteName(string $name): string

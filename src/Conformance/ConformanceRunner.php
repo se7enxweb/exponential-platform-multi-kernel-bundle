@@ -40,7 +40,9 @@ final class ConformanceRunner
                 $add($probe['name'], false, 'upstream failed: ' . $error);
                 continue;
             }
-            $add($probe['name'], self::expected($response, $probe['expect'], $detail), $detail);
+            $detail = '';
+            $ok = self::expected($response, $probe['expect'], $detail);
+            $add($probe['name'], $ok, (string) $detail);
             foreach (self::bridgeRules($response, $basePath) as [$rule, $ok, $why]) {
                 $add($probe['name'] . ': ' . $rule, $ok, $why);
             }
@@ -85,7 +87,7 @@ final class ConformanceRunner
     }
 
     /** @param array<string, mixed> $expect */
-    public static function expected(Response $response, array $expect, ?string &$detail): bool
+    public static function expected(Response $response, array $expect, string &$detail = ''): bool
     {
         $status = $response->getStatusCode();
         $detail = 'status ' . $status;

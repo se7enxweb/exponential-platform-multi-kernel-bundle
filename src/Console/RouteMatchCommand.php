@@ -61,7 +61,7 @@ final class RouteMatchCommand extends Command
                 break;
             default:
                 $output->writeln(sprintf('%s %s%s', $context->method, $context->host, $context->path));
-                if ($result->isMatch()) {
+                if ($result->isMatch() && null !== $result->winner) {
                     $output->writeln(sprintf('  winner:   %s -> %s (%s routing)', $result->winner->name, $result->winner->upstream, $result->winner->routing));
                 } else {
                     $output->writeln('  winner:   none (the platform serves it)');

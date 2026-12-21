@@ -23,7 +23,7 @@ final class PdoTablePrefixChecker implements TablePrefixCheckerInterface
             $stmt = $pdo->prepare('SHOW TABLES LIKE ?');
             $stmt->execute([addcslashes($prefix, '\\_%') . '%']);
 
-            return array_map('strval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+            return array_values(array_map('strval', $stmt->fetchAll(\PDO::FETCH_COLUMN)));
         } catch (\PDOException $exception) {
             return null;
         }

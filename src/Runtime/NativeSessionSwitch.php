@@ -19,11 +19,11 @@ namespace Exponential\MultiKernel\Runtime;
 final class NativeSessionSwitch
 {
     /**
-     * @var \Closure(): void|null
+     * @var (\Closure(): void)|null
      * @readonly
      */
     private ?\Closure $restoreHandler = null;
-    /** @var array{name: string, id: string, handler: string|false, path: string|false, cookie: array<string, mixed>}|null */
+    /** @var array{name: string|false, id: string|false, handler: string|false, path: string|false, cookie: array<string, mixed>}|null */
     private ?array $saved = null;
 
     /** @param (\Closure(): void)|null $restoreHandler */
@@ -72,11 +72,15 @@ final class NativeSessionSwitch
                 ini_set('session.save_path', $saved['path']);
             }
         }
-        session_name($saved['name']);
+        if (false !== $saved['name']) {
+            session_name($saved['name']);
+        }
         if (filter_var(ini_get('session.use_cookies'), FILTER_VALIDATE_BOOLEAN)) {
             session_set_cookie_params($saved['cookie']);
         }
-        session_id($saved['id']);
+        if (false !== $saved['id']) {
+            session_id($saved['id']);
+        }
         // The visitor already holds the platform cookie; do not send it again.
         session_start(['use_cookies' => 0, 'cache_limiter' => '']);
     }

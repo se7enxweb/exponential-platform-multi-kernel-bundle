@@ -1,0 +1,7 @@
+# Static analysis: level 8 (every type declared and checked, nullable values handled). Level 9's
+# `mixed` checks would need typed configuration arrays everywhere; that is the next step.
+parameters:
+    level: 8
+    paths:
+        - src
+    tmpDir: var/phpstan

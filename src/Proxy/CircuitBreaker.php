@@ -84,7 +84,7 @@ final class CircuitBreaker
                 return true;
             case self::OPEN:
                 return false;
-            case self::HALF_OPEN:
+            default:
                 return !$this->trialInFlight && ($this->trialInFlight = true);
         }
     }
