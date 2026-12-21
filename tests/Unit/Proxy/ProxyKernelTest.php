@@ -66,6 +66,7 @@ final class ProxyKernelTest extends TestCase
         $r = Request::create('https://www.example.com/blog/wp-login.php?x=1', 'POST', [], [
             'PHPSESSID' => 'platform-session',
             'eZSESSID98' => 'legacy-session',
+            'IBX_SESSION_ID98defd' => 'dxp-session',
             'wordpress_logged_in_x' => 'wp-cookie',
         ], [], ['REMOTE_ADDR' => '203.0.113.9'], 'log=a');
         $r->headers->set('X-Forwarded-For', '6.6.6.6');
