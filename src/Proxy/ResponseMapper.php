@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
  * - Location, Content-Location and Refresh are rewritten from upstream URLs to public URLs
  * - Set-Cookie is scoped to the upstream's public path, the domain becomes the platform host, and
  *   names get the instance prefix when isolation is asked for
- * - Cache-Tag, Surrogate-Key, xkey and X-Cache-Tags (an Exponential platform behind its own Symfony proxy) are collected as `<instance>:<tag>` and removed from the
+ * - Cache-Tag, Surrogate-Key, xkey and X-Cache-Tags (an Exponential platform behind its own Symfony proxy) are collected as `<instance>.<tag>` and removed from the
  *   response; the platform's cache layer decides what the visitor sees
  */
 final class ResponseMapper
@@ -38,6 +38,12 @@ final class ResponseMapper
      */
     private bool $prefixCookieNames = false;
     /**
+     * @var array<string, string> upstream path prefix => public URL prefix (MKB-R18)
+     *
+     * @readonly
+     */
+    private array $assetPrefixes = [];
+    /**
      * @var string
      */
     public const ATTR_CACHE_TAGS = '_exp_mkb_cache_tags';
@@ -55,8 +61,13 @@ final class ResponseMapper
      * @param string       $publicBase    public base URL of the upstream, e.g. "https://www.example.com/blog"
      * @param list<string> $upstreamBases base URLs the upstream believes it lives at
      */
-    public function __construct(string $instance, string $publicBase, array $upstreamBases = [], bool $prefixCookieNames = false)
+    /**
+     * @param list<string>          $upstreamBases base URLs the upstream believes it lives at
+     * @param array<string, string> $assetPrefixes upstream path prefix => public URL prefix (MKB-R18)
+     */
+    public function __construct(string $instance, string $publicBase, array $upstreamBases = [], bool $prefixCookieNames = false, array $assetPrefixes = [])
     {
+        $this->assetPrefixes = $assetPrefixes;
         $this->instance = $instance;
         $this->publicBase = $publicBase;
         $this->upstreamBases = $upstreamBases;
@@ -97,7 +108,7 @@ final class ResponseMapper
             if (\in_array($name, self::TAG_HEADERS, true)) {
                 foreach ($values as $v) {
                     foreach (preg_split('/[\s,]+/', $v, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $tag) {
-                        $tags[$this->instance . ':' . $tag] = true;
+                        $tags[\Exponential\MultiKernel\Cache\TagNamespace::tag($this->instance, $tag)] = true;
                     }
                 }
                 continue;
@@ -113,6 +124,11 @@ final class ResponseMapper
             }
             if ('location' === $name || 'content-location' === $name) {
                 $response->headers->set($name, $this->rewriteUrl($values[0]));
+                continue;
+            }
+            if ('link' === $name) {
+                // Preload and canonical links point at the public site (and at the asset host).
+                $response->headers->set($name, array_map(fn (string $v): string => (string) preg_replace_callback('/<([^>]*)>/', fn (array $m): string => '<' . $this->rewriteUrl($m[1]) . '>', $v), $values));
                 continue;
             }
             if ('refresh' === $name) {
@@ -143,6 +159,10 @@ final class ResponseMapper
 
     public function rewriteUrl(string $url): string
     {
+        $asset = $this->assetUrl($url);
+        if (null !== $asset) {
+            return $asset;
+        }
         $public = rtrim($this->publicBase, '/');
         foreach ($this->upstreamBases as $base) {
             $base = rtrim($base, '/');
@@ -158,6 +178,78 @@ final class ResponseMapper
         }
 
         return $url;
+    }
+
+    /** MKB-R19: a body worth rewriting: text, and not compressed by the upstream. */
+    public static function isRewritableText(Response $response): bool
+    {
+        if ('' !== (string) $response->headers->get('content-encoding', '') && 'identity' !== strtolower((string) $response->headers->get('content-encoding'))) {
+            return false;
+        }
+        $type = strtolower((string) $response->headers->get('content-type', ''));
+
+        return 1 === preg_match('#^(text/(html|css|javascript|xml|plain)|application/(javascript|json|xml|xhtml\+xml|rss\+xml|atom\+xml|ld\+json))\b#', $type);
+    }
+
+    /**
+     * MKB-R19, opt in per route: the upstream's own absolute URLs in a body (plain and JSON-escaped)
+     * become public ones, asset prefixes included. Root-relative paths are left alone: under a path
+     * mount they need the upstream to know its public base, which is what upstream_base_urls says.
+     */
+    public function rewriteBody(string $body): string
+    {
+        foreach ($this->upstreamBases as $base) {
+            $base = rtrim($base, '/');
+            if ('' === $base) {
+                continue;
+            }
+            foreach ([$base, str_replace('/', '\\/', $base)] as $needle) {
+                $escaped = $needle !== $base;
+                $body = (string) preg_replace_callback('#' . preg_quote($needle, '#') . '((?:\\\\?/)[^\s"\'<>)]*)?#', function (array $m) use ($base, $escaped): string {
+                    $rest = $m[1] ?? '';
+                    $url = $base . ($escaped ? str_replace('\\/', '/', $rest) : $rest);
+                    $mapped = $this->rewriteUrl($url);
+
+                    return $escaped ? str_replace('/', '\\/', $mapped) : $mapped;
+                }, $body);
+            }
+        }
+
+        return $body;
+    }
+
+    /**
+     * MKB-R18: an upstream URL under one of the profile's asset prefixes goes to the public asset
+     * location: absolute on an upstream base, or root-relative. The longest prefix wins.
+     */
+    public function assetUrl(string $url): ?string
+    {
+        if ([] === $this->assetPrefixes) {
+            return null;
+        }
+        $path = null;
+        foreach ($this->upstreamBases as $base) {
+            $base = rtrim($base, '/');
+            if (0 === strncmp($url, $base . '/', strlen($base . '/'))) {
+                $path = (string) substr($url, \strlen($base));
+                break;
+            }
+        }
+        if (null === $path && 0 === strncmp($url, '/', strlen('/')) && 0 !== strncmp($url, '//', strlen('//'))) {
+            $path = $url;
+        }
+        if (null === $path) {
+            return null;
+        }
+        $prefixes = $this->assetPrefixes;
+        uksort($prefixes, static fn (string $a, string $b): int => \strlen($b) <=> \strlen($a));
+        foreach ($prefixes as $from => $to) {
+            if ('' !== $from && 0 === strncmp($path, $from, strlen($from))) {
+                return $to . substr($path, \strlen($from));
+            }
+        }
+
+        return null;
     }
 
     private function mapCookie(string $header): ?Cookie

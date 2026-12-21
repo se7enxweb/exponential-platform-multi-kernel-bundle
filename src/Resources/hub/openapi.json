@@ -170,7 +170,7 @@
     },
     "/_exp_mkb/menu.html": {
       "get": {
-        "summary": "The menu as an HTML fragment (tagged exp-mkb:menu)",
+        "summary": "The menu as an HTML fragment (tagged exp-mkb.menu)",
         "responses": {
           "200": {
             "description": "HTML fragment"

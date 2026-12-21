@@ -6,13 +6,13 @@ namespace Exponential\MultiKernel\Hub;
 
 /**
  * MKB-R27: the platform's menu as a contract the upstreams consume, as JSON and as an HTML
- * fragment, filtered by the reader's visibilities (R28) and tagged `exp-mkb:menu` so one purge
+ * fragment, filtered by the reader's visibilities (R28) and tagged `exp-mkb.menu` so one purge
  * brings a change to every page that embeds it. The items come from configuration
  * (`exponential_multi_kernel.hub.menu`). PHP 7.4 syntax: every branch.
  */
 final class MenuProvider
 {
-    public const TAG = 'exp-mkb:menu';
+    public const TAG = 'exp-mkb.menu';
 
     /** @var list<array<string, mixed>> */
     private $items;
