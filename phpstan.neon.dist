@@ -13,7 +13,8 @@ parameters:
         -
             identifier: method.nonObject
             path: src/DependencyInjection/Configuration.php
-        # Process::isTtySupported() is checked for the Synergy releases that predate it.
+        # Symfony 3.4 types every InputInterface getter as string|string[]|bool|null; the commands
+        # declare their options VALUE_REQUIRED or VALUE_NONE and read them as such.
         -
-            identifier: function.alreadyNarrowedType
-            path: src/Run/ProcessExecutor.php
+            path: src/Console/*
+            identifiers: [cast.string, argument.type, notIdentical.alwaysTrue]

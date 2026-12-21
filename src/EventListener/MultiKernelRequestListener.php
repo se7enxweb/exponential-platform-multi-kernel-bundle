@@ -78,6 +78,7 @@ final class MultiKernelRequestListener implements EventSubscriberInterface
         $this->fallback = $fallback;
     }
 
+    /** @return array<string, array{string, int}|string|list<array{string, int}>> */
     public static function getSubscribedEvents(): array
     {
         return [
