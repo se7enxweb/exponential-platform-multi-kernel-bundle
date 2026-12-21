@@ -71,7 +71,7 @@ final class ExponentialMultiKernelExtension extends Extension
         $container->setParameter(\Exponential\MultiKernel\Legacy\LegacyAdapterPass::PARAMETER, false);
         $container->setParameter('exponential_multi_kernel.instance_names', array_keys($config['instances']));
         $container->setParameter('exponential_multi_kernel.routes', $config['routes']);
-        $container->setParameter('exponential_multi_kernel.gates', $config['gates']);
+        $container->setParameter('exponential_multi_kernel.gates', array_replace(\Exponential\MultiKernel\Compatibility\CompatibilityMatrix::PASSED_GATES, $config['gates']));
         $container->setParameter('exponential_multi_kernel.extended_versions', $config['extended_versions']);
         $container->setParameter('exponential_multi_kernel.scanner.skip_non_web_files', $config['scanner']['skip_non_web_files']);
 

@@ -6,6 +6,10 @@ Nothing is released yet. The first release of this branch will be `2.0.0.0`. Sam
 other branches, for DXP 2.5: Synergy 3.4, PHP 7.4+, no Symfony Flex. Made from `4.x` (PHP 7.4) with
 the Symfony 3.4 changes listed in `docs/no-flex.md`.
 
+- Updated: Decisions of 2026-12-21 (`docs/decisions.md`): WordPress 7 and Drupal 12 supported, the
+  gates that passed on the line on by default, Joomla proxied on every line.
+- Added: The platform asserts its signed-in reader to proxied upstreams; a platform that is itself
+  an upstream signs the asserted login in per request (`accept_identity`).
 - Added: `vendor/bin/mkb-install` (register, unregister, config): bundle registration in
   `app/AppKernel.php` and configuration in `app/config/`, reversible, backed up, lint-checked.
 - Added: Kernel contract (`ForeignKernelInterface`), lazy instance registry and kernel factories.
