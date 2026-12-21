@@ -29,7 +29,7 @@ final class OAuthTest extends TestCase
 
     public function testPkceMatchesRfc7636AppendixB(): void
     {
-        self::assertSame('E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', Pkce::challenge('dBjftJeZ4CVP-mJ92K9ezlS5L0E-0LHgW9MdJT0BJu8'));
+        self::assertSame('E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', Pkce::challenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'));
         self::assertMatchesRegularExpression('/^[A-Za-z0-9\-_]{43}$/', Pkce::verifier());
         self::assertNotSame(Pkce::verifier(), Pkce::verifier());
         $this->expectException(\InvalidArgumentException::class);
