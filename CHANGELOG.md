@@ -2,7 +2,7 @@
 
 ## Unreleased (2.x)
 
-Nothing is released yet. The first release of this branch will be `2.0.0.0`. Same features as the
+The first tagged release of this branch will be `2.0.0.0`. Same features as the
 other branches, for DXP 2.5: Synergy 3.4, PHP 7.4+, no Symfony Flex. Made from `4.x` (PHP 7.4) with
 the Symfony 3.4 changes listed in `docs/no-flex.md`.
 
