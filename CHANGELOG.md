@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased (3.x)
+## 1.1.0.0 (2026-12-21)
 
-The first tagged release of this branch will be `3.0.0.0`. Same code as `4.x`
+The first release of this branch. Same code as `4.x`
 (Synergy 5.4), for DXP 3.3 and PHP 8.0+.
 
 - Updated: Decisions of 2026-12-21 (`docs/decisions.md`): WordPress 7 and Drupal 12 supported, the

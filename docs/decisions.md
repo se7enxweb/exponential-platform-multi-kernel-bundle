@@ -17,7 +17,7 @@ where it lives in the code. An open decision is listed as open; nothing open is 
 | Option name | `--kernel-version` (the console keeps `--version` for itself). | `kernel:add` |
 | Scanner lists | The per-kernel web-only file lists and bundled-library lists, as built in WP0. | `Scanner/`, `docs/wp0/README.md` |
 | Advisories | The three advisory entries that the 2.5 project lists and the nexus projects did not are added to the nexus projects with their fork evidence; the bundle's advisory reference follows. | `Resources/advisories/fork-evidence.json` |
-| Release | The first release waits. | |
+| Release | First releases on 2026-12-21, one series per branch: 2.x `1.0.0.0`, 3.x `1.1.0.0`, 4.x `1.2.0.0`, 5.x `1.3.0.0`, 6.x `1.4.0.0`; profiles `1.0.0.0`. Fixes count the last position. | |
 
 ## Earlier
 

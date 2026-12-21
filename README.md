@@ -12,7 +12,8 @@ installs and any HTTP application next to it:
   with the platform still the front door: routing, trusted headers, the signed identity, cookie
   isolation, cache tags and contained failures.
 
-> **Status:** on Packagist as the development version `3.x-dev`; tagged releases follow. This is branch `3.x`:
+> **Status:** released as `1.1.0.0` (2026-12-21; later fixes count the last position, `1.1.0.1`); the
+> branch head is on Packagist as `3.x-dev`. This is branch `3.x`:
 > Exponential Platform DXP 3.3 (Synergy 5.4, PHP 8.0+). Same code as `4.x` (DXP 4.6), which is
 > made from `5.x` with `tools/downgrade/rector.php`; only the constraints and the default line differ.
 

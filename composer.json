@@ -82,11 +82,6 @@
         "sort-packages": true,
         "allow-plugins": false
     },
-    "extra": {
-        "branch-alias": {
-            "dev-3.x": "3.0.x-dev"
-        }
-    },
     "scripts": {
         "test": "phpunit"
     }
