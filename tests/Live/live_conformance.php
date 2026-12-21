@@ -1,4 +1,5 @@
 <?php
+
 // MKB-R30: the weekly live conformance run. Real servers, the profiles' suites through ProxyKernel
 // and the HTTP transport, mounted at /app with the prefix stripped:
 //   generic  the minimal PHP app (tests/Fixtures/generic-app.php under php -S), the generic profile
