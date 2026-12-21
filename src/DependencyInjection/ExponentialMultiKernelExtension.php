@@ -193,6 +193,7 @@ final class ExponentialMultiKernelExtension extends Extension
                     new Reference('security.token_storage', ContainerInterface::NULL_ON_INVALID_REFERENCE),
                     new Reference((string) $accept['user_provider'], ContainerInterface::NULL_ON_INVALID_REFERENCE),
                     new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    (string) $accept['firewall_context'],
                 ])
                 ->addTag('kernel.event_subscriber');
         }

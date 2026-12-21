@@ -102,6 +102,7 @@ final class Configuration implements ConfigurationInterface
                         ->scalarNode('audience')->defaultNull()->info('The instance name the other platform gave this one.')->end()
                         ->variableNode('keys')->defaultValue([])->info('key id => base64 secret, the same as the other platform\'s identity.keys; an env reference, never a literal.')->end()
                         ->scalarNode('user_provider')->defaultValue('ibexa.security.user_provider')->end()
+                        ->scalarNode('firewall_context')->defaultValue('ezpublish_front')->info('The firewall context of the site\'s firewall (its session key _security_<context>); "" leaves the session alone.')->end()
                     ->end()
                 ->end()
                 ->arrayNode('hub')
