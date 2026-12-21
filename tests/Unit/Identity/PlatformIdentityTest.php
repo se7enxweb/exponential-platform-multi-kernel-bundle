@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exponential\MultiKernel\Tests\Unit\Identity;
+
+use Exponential\MultiKernel\Identity\AssertionLoginListener;
+use Exponential\MultiKernel\Identity\AssertionSigner;
+use Exponential\MultiKernel\Identity\AssertionVerifier;
+use Exponential\MultiKernel\Identity\InMemoryNonceStore;
+use Exponential\MultiKernel\Identity\KeyRing;
+use Exponential\MultiKernel\Identity\PlatformIdentityProvider;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Security\Core\User\InMemoryUser;
+use Symfony\Component\Security\Core\User\InMemoryUserProvider;
+
+/** MKB-R11, R14: the platform asserts its signed-in reader to an upstream platform, which signs that login in for the request. */
+final class PlatformIdentityTest extends TestCase
+{
+    public function testAnonymousAndSignedInReaders(): void
+    {
+        $tokens = new TokenStorage();
+        $provider = new PlatformIdentityProvider($tokens);
+        $request = Request::create('https://www.example.com/news');
+        self::assertTrue($provider($request)->isAnonymous());
+        $tokens->setToken(new UsernamePasswordToken(new InMemoryUser('editor1', null, ['ROLE_USER', 'ROLE_EDITOR']), 'main', ['ROLE_USER', 'ROLE_EDITOR']));
+        $identity = $provider($request);
+        self::assertSame('editor1', $identity->login);
+        self::assertSame('editor1', $identity->userId, 'without the platform repository, the login is the id');
+        self::assertSame(['ROLE_USER', 'ROLE_EDITOR'], $identity->roles);
+    }
+
+    public function testTheTargetSignsTheAssertedLoginIn(): void
+    {
+        $keys = new KeyRing(['k1' => str_repeat('s', 32)]);
+        $hostTokens = new TokenStorage();
+        $hostTokens->setToken(new UsernamePasswordToken(new InMemoryUser('editor1', null, ['ROLE_USER']), 'main', ['ROLE_USER']));
+        $identity = (new PlatformIdentityProvider($hostTokens))(Request::create('https://www.example.com/'));
+        $assertion = (new AssertionSigner($keys))->sign($identity, 'platform6', 'GET', '/news', '', 'cid-1');
+
+        $targetTokens = new TokenStorage();
+        $users = new InMemoryUserProvider(['editor1' => ['password' => null, 'roles' => ['ROLE_USER', 'ROLE_EDITOR']]]);
+        $listener = new AssertionLoginListener(new AssertionVerifier($keys, 'platform6', new InMemoryNonceStore()), null, $targetTokens, $users);
+        $send = function (string $path, string $assertion) use ($listener): Request {
+            $request = Request::create('http://platform6.internal' . $path);
+            $request->headers->set(AssertionLoginListener::HEADER, $assertion);
+            $listener->onKernelRequest(new RequestEvent($this->createStub(HttpKernelInterface::class), $request, HttpKernelInterface::MAIN_REQUEST));
+
+            return $request;
+        };
+        $send('/other', $assertion);
+        self::assertNull($targetTokens->getToken(), 'an assertion for another path is refused');
+        $request = $send('/news', $assertion);
+        self::assertSame('editor1', $request->attributes->get('_exp_mkb_identity'));
+        self::assertSame('editor1', ($nullsafeVariable1 = $targetTokens->getToken()) ? $nullsafeVariable1->getUserIdentifier() : null);
+        self::assertContains('ROLE_EDITOR', (($nullsafeVariable2 = $targetTokens->getToken()) ? $nullsafeVariable2->getRoleNames() : null) ?? [], 'the target\'s own roles for that login');
+        $targetTokens->setToken(null);
+        $send('/news', $assertion);
+        self::assertNull($targetTokens->getToken(), 'a replayed assertion is refused');
+    }
+}
