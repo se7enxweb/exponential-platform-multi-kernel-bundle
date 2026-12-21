@@ -57,6 +57,7 @@ final class ExponentialMultiKernelExtension extends Extension
         return 'exponential_multi_kernel';
     }
 
+    /** @param array<array<string, mixed>> $configs */
     public function load(array $configs, ContainerBuilder $container): void
     {
         $config = $this->processConfiguration(new Configuration(), $configs);

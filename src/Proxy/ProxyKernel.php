@@ -161,6 +161,7 @@ final class ProxyKernel implements ForeignKernelInterface
         $query = (string) $request->server->get('QUERY_STRING', '');
         $body = (string) $request->getContent();
 
+        /** @var array<string, list<string|null>|string> $clientHeaders */
         $clientHeaders = $request->headers->all();
         unset($clientHeaders['cookie']);
         $headers = $this->forwarded->build(
@@ -179,9 +180,10 @@ final class ProxyKernel implements ForeignKernelInterface
         $chain = $request->headers->get(self::HEADER_CHAIN);
         $headers[self::HEADER_CHAIN] = (null !== $chain && '' !== $chain ? $chain . ',' : '') . $this->name;
 
-        if (null !== $this->signer) {
+        $signer = $this->signer;
+        if (null !== $signer) {
             $identity = null !== $this->identity ? ($this->identity)($request) : Identity::anonymous(\is_string($siteaccess) ? $siteaccess : null);
-            $headers[self::HEADER_IDENTITY] = $this->signer->sign($identity, $this->name, $request->getMethod(), $path, $body, $correlationId);
+            $headers[self::HEADER_IDENTITY] = $signer->sign($identity, $this->name, $request->getMethod(), $path, $body, $correlationId);
         }
 
         $info = new ProxyRequestInfo(
