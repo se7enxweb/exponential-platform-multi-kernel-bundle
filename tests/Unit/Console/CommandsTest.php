@@ -332,4 +332,28 @@ final class CommandsTest extends TestCase
         $t = $this->run_('exponential:kernel:doctor', []);
         self::assertSame(ExitCode::OK, $t->getStatusCode(), $t->getDisplay());
     }
+
+    public function testKernelAddWithOAuthIdentityRegistersAPublicClient(): void
+    {
+        (new Filesystem())->dumpFile($this->dir . '/ezpublish_legacy/' . \Exponential\MultiKernel\Identity\OAuth\ClientRegistration::SCRIPT, '<?php');
+        $runner = new class implements \Exponential\MultiKernel\System\CommandRunnerInterface {
+            /** @var list<list<string>> */
+            public array $ran = [];
+
+            public function run(array $command): array
+            {
+                $this->ran[] = $command;
+
+                return \in_array('show', $command, true) ? ['code' => 1, 'output' => ''] : ['code' => 0, 'output' => '{"client_id": "exp-mkb-mkb-site-shop"}'];
+            }
+        };
+        $command = new KernelAddCommand($this->config, new PlanWriter($this->dir . '/var/multi-kernel/plans'), new CompatibilityChecker(), '6.x', 'mysql', [], $this->dir, null, new \Exponential\MultiKernel\Identity\OAuth\ClientRegistration($runner));
+        $this->app->add($command);
+        $t = $this->run_('exponential:kernel:add', ['kernel' => 'generic', '--name' => 'shop', '--path' => ['/shop'], '--public-base-url' => 'https://www.example.com/shop', '--identity' => 'oauth', '--oauth-issuer' => 'https://www.example.com', '--upstream-url' => 'http://127.0.0.1:9000', '--site' => 'mkb-site', '--yes' => true]);
+        self::assertSame(ExitCode::OK, $t->getStatusCode(), $t->getDisplay());
+        self::assertStringContainsString('register the public OAuth client exp-mkb-mkb-site-shop', $t->getDisplay());
+        $identity = $this->config->read()['instances']['shop']['identity'];
+        self::assertSame(['mode' => 'oauth', 'client_id' => 'exp-mkb-mkb-site-shop', 'issuer' => 'https://www.example.com', 'redirect_uris' => ['https://www.example.com/shop/oauth/callback']], $identity);
+        self::assertContains('--redirect-uri=https://www.example.com/shop/oauth/callback', $runner->ran[1]);
+    }
 }
