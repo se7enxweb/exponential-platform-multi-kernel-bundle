@@ -94,7 +94,7 @@ final class ResponseMapper
         }
 
         if ([] !== $tags) {
-            $response->headers->set('x-exp-mkb-cache-tags', implode(' ', \array_slice(array_keys($tags), 0, self::MAX_TAGS)));
+            $response->headers->set(\Exponential\MultiKernel\EventListener\CacheTagListener::INTERNAL_HEADER, implode(' ', \array_slice(array_keys($tags), 0, self::MAX_TAGS)));
         }
 
         return $response;
