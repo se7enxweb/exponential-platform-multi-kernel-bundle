@@ -13,6 +13,7 @@ use Exponential\MultiKernel\Compatibility\CompatibilityChecker;
 use Exponential\MultiKernel\Compatibility\CompatibilityMatrix;
 use Exponential\MultiKernel\Compatibility\ModeRefusedException;
 use Exponential\MultiKernel\Compatibility\UnsupportedKernelException;
+use Exponential\MultiKernel\Identity\OAuth\ClientRegistration;
 use Exponential\MultiKernel\Kernel\KernelMode;
 use Exponential\MultiKernel\Profile\InvalidProfileException;
 use Exponential\MultiKernel\Profile\ProfileLoader;
@@ -76,6 +77,10 @@ final class KernelAddCommand extends Command
      * @readonly
      */
     private ?SystemApplier $system = null;
+    /**
+     * @readonly
+     */
+    private ?ClientRegistration $oauth = null;
 
     /**
      * @param iterable<AddStepProviderInterface> $providers
@@ -88,7 +93,8 @@ final class KernelAddCommand extends Command
         string $databaseEngine = 'mysql',
         iterable $providers = [],
         ?string $projectDir = null,
-        ?SystemApplier $system = null
+        ?SystemApplier $system = null,
+        ?ClientRegistration $oauth = null
     ) {
         $this->config = $config;
         $this->plans = $plans;
@@ -98,6 +104,7 @@ final class KernelAddCommand extends Command
         $this->providers = $providers;
         $this->projectDir = $projectDir;
         $this->system = $system;
+        $this->oauth = $oauth;
         parent::__construct();
     }
 
@@ -119,6 +126,9 @@ final class KernelAddCommand extends Command
             ->addOption('script-filename', null, InputOption::VALUE_REQUIRED, 'Front controller of the foreign kernel (FastCGI)')
             ->addOption('public-base-url', null, InputOption::VALUE_REQUIRED, 'Public base URL of the upstream')
             ->addOption('identity', null, InputOption::VALUE_REQUIRED, 'assertion, oauth or none', 'assertion')
+            ->addOption('oauth-issuer', null, InputOption::VALUE_REQUIRED, 'With --identity=oauth: the Exponential OAuth issuer URL (default: the EXP_MKB_OAUTH_ISSUER environment variable)')
+            ->addOption('oauth-redirect-uri', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'With --identity=oauth: a redirect URI of the upstream (default: <public base URL>/oauth/callback)')
+            ->addOption('legacy-root', null, InputOption::VALUE_REQUIRED, 'With --identity=oauth: the Exponential (legacy) root that registers the client (default: <project>/ezpublish_legacy)')
             ->addOption('routing', null, InputOption::VALUE_REQUIRED, 'bundle or edge', 'bundle')
             ->addOption('db-mode', null, InputOption::VALUE_REQUIRED, 'same, separate or config', 'same')
             ->addOption('db-dsn', null, InputOption::VALUE_REQUIRED, 'Database URL for the preflight checks, or env:<VAR> (default env:DATABASE_URL)', 'env:DATABASE_URL')
@@ -330,6 +340,39 @@ final class KernelAddCommand extends Command
                     return ExitCode::REFUSED;
                 }
             }
+        }
+
+        // MKB-R16: the upstream logs its users in with Exponential's OAuth server (authorization code
+        // with PKCE), as a public client registered for it; no signed assertion is sent.
+        if ('oauth' === $instance['identity']['mode']) {
+            $redirects = array_values(array_map('strval', (array) $input->getOption('oauth-redirect-uri')));
+            if ([] === $redirects && null !== $publicBase && preg_match('#^https?://#', (string) $publicBase)) {
+                $redirects[] = rtrim((string) $publicBase, '/') . '/oauth/callback';
+            }
+            $clientId = ClientRegistration::clientId($context->site, $name);
+            if (null === $this->oauth) {
+                $output->writeln('<error>--identity=oauth is not available here.</error>');
+
+                return ExitCode::REFUSED;
+            }
+            try {
+                $bridgeSteps[] = $this->oauth->step(
+                    (string) ($input->getOption('legacy-root') ?? $projectDir . '/ezpublish_legacy'),
+                    $clientId,
+                    sprintf('%s (%s, Exponential Multi-Kernel)', $name, $kernel),
+                    $redirects,
+                );
+            } catch (AddRefusedException $e) {
+                $output->writeln('<error>' . $e->getMessage() . '</error>');
+
+                return ExitCode::REFUSED;
+            }
+            $instance['identity'] = [
+                'mode' => 'oauth',
+                'client_id' => $clientId,
+                'issuer' => (string) ($input->getOption('oauth-issuer') ?? '%env(EXP_MKB_OAUTH_ISSUER)%'),
+                'redirect_uris' => $redirects,
+            ];
         }
 
         $section['instances'] = $instances + [$name => $instance];

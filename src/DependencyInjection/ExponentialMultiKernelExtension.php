@@ -81,6 +81,8 @@ final class ExponentialMultiKernelExtension extends Extension
         $container->register(\Exponential\MultiKernel\System\ProcessComposerRunner::class);
         $container->register(\Exponential\MultiKernel\System\PdoTablePrefixChecker::class);
         $container->register(\Exponential\MultiKernel\System\PdoTableStore::class);
+        $container->register(\Exponential\MultiKernel\Identity\OAuth\ClientRegistration::class)
+            ->setArguments([new Reference(\Exponential\MultiKernel\System\ProcessCommandRunner::class)]);
         $container->register(\Exponential\MultiKernel\System\ProcessCommandRunner::class);
         $container->register(\Exponential\MultiKernel\System\SystemApplier::class)
             ->setArguments([new Reference(\Exponential\MultiKernel\System\ProcessCommandRunner::class)]);
@@ -158,6 +160,7 @@ final class ExponentialMultiKernelExtension extends Extension
                 new TaggedIteratorArgument(self::ADD_STEP_TAG),
                 '%kernel.project_dir%',
                 new Reference(\Exponential\MultiKernel\System\SystemApplier::class),
+                new Reference(\Exponential\MultiKernel\Identity\OAuth\ClientRegistration::class),
             ],
             \Exponential\MultiKernel\Console\KernelRunCommand::class => [
                 new Reference(ConfigFile::class),
