@@ -54,8 +54,10 @@ final class ClientRegistration
             throw new AddRefusedException('--identity=oauth needs a redirect URI (--oauth-redirect-uri, or a public base URL).');
         }
         $base = ['env', '-C', $legacyRoot, $this->php, self::SCRIPT];
-        $show = array_merge($base, ['show', $clientId, '--json']);
-        $create = array_merge($base, ['create', '--name=' . $displayName, '--public', '--client-id=' . $clientId, '--json']);
+        // Exponential's scripts refuse to run as root unless told so (a container or a build host).
+        $root = \function_exists('posix_geteuid') && 0 === posix_geteuid() ? ['--allow-root-user'] : [];
+        $show = array_merge($base, ['show', $clientId, '--json'], $root);
+        $create = array_merge($base, ['create', '--name=' . $displayName, '--public', '--client-id=' . $clientId, '--json'], $root);
         foreach ($redirectUris as $uri) {
             $create[] = '--redirect-uri=' . $uri;
         }
