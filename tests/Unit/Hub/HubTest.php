@@ -174,46 +174,60 @@ final class HubTest extends TestCase
 
     public function testPlatformRolesBecomeRoleNames(): void
     {
-        $role = static fn (string $id): object => new class($id) {
-            public function __construct(private string $id)
-            {
-            }
-
-            public function getRole(): object
-            {
-                return (object) ['identifier' => $this->id];
-            }
-        };
-        $permissions = new class {
-            public function getCurrentUserReference(): object
+        $repository = new class {
+            public function getPermissionResolver(): object
             {
                 return new class {
-                    public function getUserId(): int
+                    public function getCurrentUserReference(): object
                     {
-                        return 14;
+                        return new class {
+                            public function getUserId(): int
+                            {
+                                return 14;
+                            }
+                        };
+                    }
+
+                    public function sudo(callable $fn, object $repository): mixed
+                    {
+                        return $fn($repository);
+                    }
+                };
+            }
+
+            public function getUserService(): object
+            {
+                return new class {
+                    public function loadUser(int $id): object
+                    {
+                        return (object) ['id' => $id];
+                    }
+                };
+            }
+
+            public function getRoleService(): object
+            {
+                return new class {
+                    /** @return list<object> */
+                    public function getRoleAssignmentsForUser(object $user, bool $inherited): array
+                    {
+                        $role = static fn (string $id): object => new class($id) {
+                            public function __construct(private string $id)
+                            {
+                            }
+
+                            public function getRole(): object
+                            {
+                                return (object) ['identifier' => $this->id];
+                            }
+                        };
+
+                        return [$role('Editor'), $role('Member area'), $role('Editor')];
                     }
                 };
             }
         };
-        $users = new class {
-            public function loadUser(int $id): object
-            {
-                return (object) ['id' => $id];
-            }
-        };
-        $roles = new class([$role('Editor'), $role('Member area'), $role('Editor')]) {
-            /** @param list<object> $a */
-            public function __construct(private array $a)
-            {
-            }
-
-            /** @return list<object> */
-            public function getRoleAssignmentsForUser(object $user, bool $inherited): array
-            {
-                return $this->a;
-            }
-        };
-        self::assertSame(['ROLE_EXP_EDITOR', 'ROLE_EXP_MEMBER_AREA'], (new \Exponential\MultiKernel\Hub\PlatformRoles($permissions, $users, $roles))->names());
+        self::assertSame(['ROLE_EXP_EDITOR', 'ROLE_EXP_MEMBER_AREA'], (new \Exponential\MultiKernel\Hub\PlatformRoles($repository))->names());
         self::assertSame([], (new \Exponential\MultiKernel\Hub\PlatformRoles())->names(), 'no platform: no extra roles');
         self::assertSame(['public', 'members', 'editors'], (new Visibility())->allowed(['ROLE_USER', 'ROLE_EXP_EDITOR']));
     }
