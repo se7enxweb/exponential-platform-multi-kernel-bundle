@@ -105,6 +105,15 @@ final class ExponentialMultiKernelExtension extends Extension
             ->setFactory([InstanceRegistryBuilder::class, 'buildLazy'])
             ->setArguments([$types, new ServiceLocatorArgument($configs), new TaggedIteratorArgument(self::FACTORY_TAG)]);
 
+        $container->register(\Exponential\MultiKernel\EventListener\CacheTagListener::class)
+            ->setArguments([
+                new Reference('fos_http_cache.http.symfony_response_tagger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                $config['cache']['tag_header'],
+                $config['cache']['max_tags'],
+                $config['cache']['max_header_bytes'],
+            ])
+            ->addTag('kernel.event_subscriber');
+
         $container->register(MultiKernelRequestListener::class)
             ->setArguments([
                 new Reference(RouteMatcher::class),
