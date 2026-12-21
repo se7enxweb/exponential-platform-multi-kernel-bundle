@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace Exponential\MultiKernel\Hub;
 
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
  * The shared layer's HTTP side (MKB-R25 to R28), under `/_exp_mkb/`:
@@ -21,9 +19,11 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *   GET  menu.json, menu.html                                         the menu contract, tagged exp-mkb:menu
  *
  * Every answer is filtered by the reader's visibilities (R28); answers that depend on more than
- * `public` are private to the reader. PHP 7.4 syntax: every branch.
+ * `public` are private to the reader. It is the controller of the route `exponential_multi_kernel_hub`
+ * (Resources/config/routing/hub.yaml), so the platform's firewall has run before it.
+ * PHP 7.4 syntax: every branch.
  */
-final class HubListener implements EventSubscriberInterface
+final class HubListener
 {
     /** @var SummaryStore */
     private $store;
@@ -35,40 +35,23 @@ final class HubListener implements EventSubscriberInterface
     private $platformSearch;
     /** @var object|null Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface */
     private $tokens;
-    /** @var string */
-    private $path;
 
     /**
      * @param object|null $tokens the platform's security token storage
      */
-    public function __construct(SummaryStore $store, Visibility $visibility, MenuProvider $menu, ?PlatformSearchInterface $platformSearch = null, $tokens = null, string $path = '/_exp_mkb')
+    public function __construct(SummaryStore $store, Visibility $visibility, MenuProvider $menu, ?PlatformSearchInterface $platformSearch = null, $tokens = null)
     {
         $this->store = $store;
         $this->visibility = $visibility;
         $this->menu = $menu;
         $this->platformSearch = $platformSearch;
         $this->tokens = $tokens;
-        $this->path = rtrim($path, '/');
     }
 
-    public static function getSubscribedEvents(): array
+    /** The route's controller. */
+    public function __invoke(Request $request, string $route): Response
     {
-        // After the firewall (8), so the reader's roles are known; before routing (32) is not needed.
-        return [KernelEvents::REQUEST => ['onKernelRequest', 7]];
-    }
-
-    /** @param \Symfony\Component\HttpKernel\Event\RequestEvent $event */
-    public function onKernelRequest($event): void
-    {
-        $request = $event->getRequest();
-        $prefix = $this->path . '/';
-        if (0 !== strpos($request->getPathInfo(), $prefix)) {
-            return;
-        }
-        $response = $this->answer($request, substr($request->getPathInfo(), \strlen($prefix)), $this->roles());
-        if (null !== $response) {
-            $event->setResponse($response);
-        }
+        return $this->answer($request, $route, $this->roles()) ?? new JsonResponse(['error' => 'Not found.'], 404);
     }
 
     /** @param list<string> $roles */
