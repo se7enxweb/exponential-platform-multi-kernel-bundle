@@ -34,9 +34,13 @@ final class CacheTagListener implements EventSubscriberInterface
     /** @var int */
     private $maxHeaderBytes;
 
+    /** @var \Exponential\MultiKernel\Cache\TagUrlIndex|null */
+    private $index;
+
     /** @param object|null $tagger FOS\HttpCache\ResponseTagger */
-    public function __construct($tagger = null, string $header = 'xkey', int $maxTags = 100, int $maxHeaderBytes = 4096)
+    public function __construct($tagger = null, string $header = 'xkey', int $maxTags = 100, int $maxHeaderBytes = 4096, ?\Exponential\MultiKernel\Cache\TagUrlIndex $index = null)
     {
+        $this->index = $index;
         $this->tagger = $tagger;
         $this->header = strtolower($header);
         $this->maxTags = max(1, $maxTags);
@@ -51,7 +55,11 @@ final class CacheTagListener implements EventSubscriberInterface
 
     public function onKernelResponse(ResponseEvent $event): void
     {
-        $this->apply($event->getResponse());
+        $result = $this->apply($event->getResponse());
+        // URL-based layers (Velocity, Cloudflare without tag purge) find the pages by tag later.
+        if (null !== $this->index && [] !== $result['kept'] && $event->isMainRequest()) {
+            $this->index->record($result['kept'], $event->getRequest()->getUri());
+        }
     }
 
     /** @return array{kept: list<string>, dropped: int} */

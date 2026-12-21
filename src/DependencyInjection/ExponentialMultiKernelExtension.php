@@ -126,7 +126,50 @@ final class ExponentialMultiKernelExtension extends Extension
                 $config['cache']['tag_header'],
                 $config['cache']['max_tags'],
                 $config['cache']['max_header_bytes'],
+                new Reference(\Exponential\MultiKernel\Cache\TagUrlIndex::class),
             ])
+            ->addTag('kernel.event_subscriber');
+
+        // MKB-R23 and R24: one purge over every configured layer, and signed CloudEvents.
+        $container->register(\Exponential\MultiKernel\Cache\TagUrlIndex::class)
+            ->setArguments(['%kernel.project_dir%/var/multi-kernel/tag-index', $config['purge']['index_ttl']]);
+        $container->register(\Exponential\MultiKernel\Cache\StreamHttpSender::class);
+        $layers = [];
+        if ($config['purge']['platform']) {
+            $container->register('exponential_multi_kernel.purge.platform', \Exponential\MultiKernel\Cache\PlatformPurgeLayer::class)
+                ->setFactory([self::class, 'platformLayer'])
+                ->setArguments([
+                    new Reference('ibexa.http_cache.purge_client', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    new Reference('fos_http_cache.cache_manager', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                ]);
+            $layers[] = new Reference('exponential_multi_kernel.purge.platform');
+        }
+        if ([] !== $config['purge']['varnish']['servers']) {
+            $container->register('exponential_multi_kernel.purge.varnish', \Exponential\MultiKernel\Cache\VarnishPurgeLayer::class)
+                ->setArguments([$config['purge']['varnish']['servers'], new Reference(\Exponential\MultiKernel\Cache\StreamHttpSender::class), $config['purge']['varnish']['method'], $config['purge']['varnish']['header']]);
+            $layers[] = new Reference('exponential_multi_kernel.purge.varnish');
+        }
+        if (null !== $config['purge']['velocity']['panel']) {
+            $container->register('exponential_multi_kernel.purge.velocity', \Exponential\MultiKernel\Cache\VelocityPurgeLayer::class)
+                ->setArguments([$config['purge']['velocity']['panel'], new Reference(\Exponential\MultiKernel\Cache\StreamHttpSender::class), $config['purge']['velocity']['token']]);
+            $layers[] = new Reference('exponential_multi_kernel.purge.velocity');
+        }
+        if (null !== $config['purge']['cloudflare']['zone']) {
+            $container->register('exponential_multi_kernel.purge.cloudflare', \Exponential\MultiKernel\Cache\CloudflarePurgeLayer::class)
+                ->setArguments([$config['purge']['cloudflare']['zone'], (string) $config['purge']['cloudflare']['token'], new Reference(\Exponential\MultiKernel\Cache\StreamHttpSender::class), $config['purge']['cloudflare']['tag_purge'], $config['purge']['cloudflare']['api']]);
+            $layers[] = new Reference('exponential_multi_kernel.purge.cloudflare');
+        }
+        $container->register(\Exponential\MultiKernel\Cache\PurgeDispatcher::class)
+            ->setArguments([new \Symfony\Component\DependencyInjection\Argument\IteratorArgument($layers), new Reference(\Exponential\MultiKernel\Cache\TagUrlIndex::class), new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE)]);
+        $secrets = [];
+        foreach ($config['instances'] as $instanceName => $instanceConfig) {
+            $secrets[(string) $instanceName] = $instanceConfig['webhook']['secret'] ?? null;
+        }
+        $container->register(\Exponential\MultiKernel\Webhook\FileEventStore::class)->setArguments(['%kernel.project_dir%/var/multi-kernel/events']);
+        $container->register(\Exponential\MultiKernel\Webhook\CloudEventVerifier::class)
+            ->setArguments([new Reference(\Exponential\MultiKernel\Webhook\FileEventStore::class), $config['webhooks']['max_age']]);
+        $container->register(\Exponential\MultiKernel\Webhook\WebhookListener::class)
+            ->setArguments([new Reference(\Exponential\MultiKernel\Webhook\CloudEventVerifier::class), new Reference(\Exponential\MultiKernel\Cache\PurgeDispatcher::class), $secrets, $config['webhooks']['path']])
             ->addTag('kernel.event_subscriber');
 
         $container->register(MultiKernelRequestListener::class)
@@ -181,10 +224,27 @@ final class ExponentialMultiKernelExtension extends Extension
                 new TaggedIteratorArgument(self::REMOVE_STEP_TAG),
             ],
             \Exponential\MultiKernel\Console\AdvisoriesRefreshCommand::class => ['%kernel.project_dir%'],
+            \Exponential\MultiKernel\Console\CachePurgeCommand::class => [new Reference(\Exponential\MultiKernel\Cache\PurgeDispatcher::class)],
             KernelDoctorCommand::class => [new Reference(ConfigFile::class), new Reference(CompatibilityChecker::class), '%exponential_multi_kernel.line%', '%kernel.project_dir%'],
         ];
         foreach ($commands as $class => $arguments) {
             $container->setDefinition($class, (new Definition($class, $arguments))->addTag('console.command'));
         }
+    }
+
+    /**
+     * The platform layer over whichever purge client the platform has; a no-op layer when none.
+     *
+     * @param object|null $purgeClient  Ibexa\Contracts\HttpCache\PurgeClient\PurgeClientInterface
+     * @param object|null $cacheManager FOS\HttpCacheBundle\CacheManager
+     */
+    public static function platformLayer($purgeClient, $cacheManager): \Exponential\MultiKernel\Cache\PlatformPurgeLayer
+    {
+        return new \Exponential\MultiKernel\Cache\PlatformPurgeLayer($purgeClient ?? $cacheManager ?? new class {
+            /** @param list<string> $tags */
+            public function purge(array $tags): void
+            {
+            }
+        });
     }
 }
