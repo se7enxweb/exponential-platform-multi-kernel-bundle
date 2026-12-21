@@ -8,7 +8,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 | | Met | Partial | Gap |
 |---|---|---|---|
-| Count | 24 | 12 | 0 |
+| Count | 25 | 11 | 0 |
 
 ## A. Execution model
 
@@ -44,7 +44,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 |---|---|---|---|---|---|
 | R14 No shared sessions | Partial | `NativeSessionSwitch`, platform cookies never forwarded | `NativeSessionSwitchTest`, `ProxyKernelTest::testForwardsSignedIdentityAndOnlyUpstreamCookies` | Drupal session gate in `wp0/README.md` | Login, logout and role changes not yet run end to end for every profile. |
 | R15 Signed identity assertion | Met | `Identity\AssertionSigner`, `AssertionVerifier`, `KeyRing`, nonce store; companions in every bridge | `AssertionTest` (expiry, replay, audience, wrong key, rotation, TTL at most 30 s) | `e2e/proxied-laravel-apply-system.md` (identity verified) | Rotation under load not measured. |
-| R16 OAuth 2.0 with PKCE | Partial | `kernel:add --identity=oauth` registers a public PKCE client in Exponential (`Identity\OAuth\ClientRegistration`), `Identity\OAuth\Pkce`, `Identity\OAuth\ServerMetadata` | `OAuthTest`, `CommandsTest::testKernelAddWithOAuthIdentityRegistersAPublicClient` | `e2e/wp17-oauth.md` (PHP, Python and Ruby libraries: login, refresh, rotation, reuse refused against a throwaway Exponential) | OpenID Connect is approved and being built in the Exponential kernel (owner decision 2026-12-21); the bridge side (`--identity=oidc`, discovery, doctor) is ready, its run planned in `e2e/wp17-oauth.md`. Token errors are text/html, not RFC 6749 JSON. |
+| R16 OAuth 2.0 with PKCE | Met | `kernel:add --identity=oauth|oidc` registers a public PKCE client in Exponential (`Identity\OAuth\ClientRegistration`), `Identity\OAuth\Pkce`, `ServerMetadata`, `Discovery`, the doctor's OpenID Connect check | `OAuthTest`, `CommandsTest::testKernelAddWithOAuthIdentityRegistersAPublicClient`, `testKernelAddWithOidcIdentityRecordsDiscoveryAndScopes` | `e2e/wp17-oauth.md` (OAuth: PHP, Python, Ruby; OpenID Connect against kernel `main`: authlib, league/oauth2-client + php-jwt, oauth2 + jwt, ID tokens checked against the JWKS, userinfo, refresh, revocation, end session) | |
 | R17 User links and role map | Partial | companions link users by the asserted id (WordPress, Laravel, Drupal, Joomla) | bridge `CompanionTest`s | | No `kernel:sync-users`, no golden file, no traffic-capture check. |
 
 ## E. Rewriting, cookies, CSRF
@@ -111,4 +111,4 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 1. **Decisions:** all taken on 2026-12-21 (`decisions.md`); the first release waits.
 2. **Not built (Gap):** none.
-3. **Not proven (Partial):** R05, R11, R12, R13, R14, R16, R17 to R19, R23, R30, R34.
+3. **Not proven (Partial):** R05, R11, R12, R13, R14, R17 to R19, R23, R30, R34.

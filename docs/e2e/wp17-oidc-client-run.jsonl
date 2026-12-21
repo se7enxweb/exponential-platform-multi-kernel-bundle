@@ -1,0 +1,3 @@
+{"library": "authlib 1.6.12", "discovery": true, "login": true, "id_token": {"alg": "RS256", "sub": "9972b2baf4b3662b161899ec101f6516e50351d503f1f6fe9220264b171f5791", "aud_ok": true, "nonce_ok": true, "at_hash": true}, "userinfo": true, "refresh": true, "revocation": true, "end_session": true, "json_errors": true, "pass": true}
+{"library":"league\/oauth2-client 2.10.0, firebase\/php-jwt v6.11.1","discovery":true,"state":true,"login":true,"id_token":{"alg":"RS256","iss_ok":true,"aud_ok":true,"nonce_ok":true},"userinfo":true,"refresh":true,"pass":true}
+{"library":"oauth2 2.0.9, jwt 2.10.3","discovery":true,"state":true,"login":true,"id_token":{"alg":"RS256","nonce_ok":true},"userinfo":true,"refresh":true,"pass":true}
