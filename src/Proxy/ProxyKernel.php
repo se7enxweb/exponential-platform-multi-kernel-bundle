@@ -157,9 +157,22 @@ final class ProxyKernel implements ForeignKernelInterface
     /** Only the upstream's own cookies go upstream; platform session and login cookies never do (decision 51). */
     private function upstreamCookies(Request $request): string
     {
+        // With prefixed cookie names (prefix_cookies), only this upstream's own cookies go up, with
+        // the prefix taken off again: an upstream whose session cookie has a platform cookie's
+        // name (another Exponential's eZSESSID) keeps its session through the proxy (MKB-R11, R20).
+        $prefix = $this->mapper->cookiePrefix();
         $pairs = [];
         foreach ($request->cookies->all() as $name => $value) {
-            if (!\is_string($value) || $this->isPlatformCookie((string) $name)) {
+            $name = (string) $name;
+            if (!\is_string($value)) {
+                continue;
+            }
+            if (null !== $prefix) {
+                if (!str_starts_with($name, $prefix)) {
+                    continue;
+                }
+                $name = substr($name, \strlen($prefix));
+            } elseif ($this->isPlatformCookie($name)) {
                 continue;
             }
             $pairs[] = $name . '=' . rawurlencode($value);
