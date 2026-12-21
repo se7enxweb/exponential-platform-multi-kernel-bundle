@@ -108,8 +108,10 @@ final class PlatformIdentityProvider
     {
         /** @var mixed $repository */
         $repository = $this->repository;
+        /** @var mixed $platformUser */
+        $platformUser = $user;
         try {
-            $id = $user->getAPIUserReference()->getUserId();
+            $id = $platformUser->getAPIUserReference()->getUserId();
             if (!\is_object($repository) || !method_exists($repository, 'getPermissionResolver')) {
                 return [(string) $id, null];
             }
