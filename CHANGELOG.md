@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased (6.x)
+## 1.4.0.0 (2026-12-21)
 
-The first tagged release of this branch will be `6.0.0.0`.
+The first release of this branch.
 
 - Added: Correlation ids in every purge call and webhook answer; asset prefixes; opt-in body
   rewriting per route and `exponential:kernel:status`; a profiler panel and a nightly latency budget

@@ -14,7 +14,8 @@ installs and any HTTP application next to it:
   with the platform still the front door: routing, trusted headers, the signed identity, cookie
   isolation, cache tags and contained failures.
 
-> **Status:** on Packagist as the development version `6.x-dev`; tagged releases follow. Branch `6.x` targets
+> **Status:** released as `1.4.0.0` (2026-12-21; later fixes count the last position, `1.4.0.1`); the
+> branch head is on Packagist as `6.x-dev`. Branch `6.x` targets
 > Exponential Platform DXP 6.x (Synergy 8.2, PHP 8.4+). The 2.x to 5.x branches follow.
 
 No platform release requires this bundle or any foreign kernel. A site opts in on the console:

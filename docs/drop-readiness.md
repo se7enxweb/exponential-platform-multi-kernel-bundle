@@ -109,6 +109,6 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 ## What a clean, feature-complete drop still needs
 
-1. **Decisions:** all taken on 2026-12-21 (`decisions.md`); the first release waits.
+1. **Decisions:** all taken on 2026-12-21 (`decisions.md`); first released on 2026-12-21 (this branch: `1.4.0.0`).
 2. **Not built (Gap):** none.
 3. **Not proven (Partial):** none.

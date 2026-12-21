@@ -1,6 +1,7 @@
 # Upgrade notes
 
-The first tagged release of each branch will be `<major>.0.0.0`. These notes
+Each branch has its own release series, first released on 2026-12-21: 2.x `1.0.0.0`, 3.x `1.1.0.0`,
+4.x `1.2.0.0`, 5.x `1.3.0.0`, 6.x `1.4.0.0`; later fixes count the last position. These notes
 cover the development builds installed so far and the move from one platform line to the next.
 
 ## Development builds (before the first release)
