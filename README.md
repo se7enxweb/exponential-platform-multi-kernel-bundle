@@ -12,7 +12,8 @@ installs and any HTTP application next to it:
   with the platform still the front door: routing, trusted headers, the signed identity, cookie
   isolation, cache tags and contained failures.
 
-> **Status:** on Packagist as the development version `4.x-dev`; tagged releases follow. This is branch `4.x`:
+> **Status:** released as `1.2.0.0` (2026-12-21; later fixes count the last position, `1.2.0.1`); the
+> branch head is on Packagist as `4.x-dev`. This is branch `4.x`:
 > Exponential Platform DXP 4.6 (Synergy 5.4, PHP 7.4 to 8.5). It is made from `5.x` with
 > `tools/downgrade/rector.php` plus the Symfony 5.4 fixes listed in the CHANGELOG; branches `5.x`
 > and `6.x` carry the same features.
