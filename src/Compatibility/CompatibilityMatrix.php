@@ -85,13 +85,15 @@ final class CompatibilityMatrix
 
     /**
      * WP0 gates that passed on this line and are on by default (decided 2026-12-21). A gate set in
-     * `exponential_multi_kernel.gates` overrides its default. 6.x: Laravel 13 and Symfony 8 apps.
+     * `exponential_multi_kernel.gates` overrides its default. 5.x: Laravel 11 to 13, Symfony 7 apps,
+     * Drupal 11 inside the session switch.
      *
      * @var array<string, bool>
      */
     public const array PASSED_GATES = [
         'laravel-shared-deps' => true,
         'symfony-app-bundles' => true,
+        'drupal-session' => true,
     ];
 
     /** Database engines a kernel can use; `null` means whatever the kernel's own config says. */
