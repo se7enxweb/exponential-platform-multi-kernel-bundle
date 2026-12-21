@@ -90,6 +90,10 @@ final class ExponentialMultiKernelExtension extends Extension
         $container->register(\Exponential\MultiKernel\Hub\PlatformRoles::class)->setArguments([
             new Reference('ibexa.api.repository', ContainerInterface::NULL_ON_INVALID_REFERENCE),
         ]);
+        $container->register(\Exponential\MultiKernel\Identity\PlatformUserSource::class)->setArguments([
+            new Reference('ibexa.api.repository', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            new Reference(\Exponential\MultiKernel\Hub\PlatformRoles::class),
+        ]);
         $container->register(\Exponential\MultiKernel\Identity\PlatformIdentityProvider::class)->setArguments([
             new Reference('security.token_storage', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             new Reference(\Exponential\MultiKernel\Hub\PlatformRoles::class),
@@ -237,6 +241,7 @@ final class ExponentialMultiKernelExtension extends Extension
             RouteRemoveCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class)],
             RouteExportCommand::class => [new Reference(ConfigFile::class), new Reference(PlanWriter::class)],
             \Exponential\MultiKernel\Console\KernelStatusCommand::class => [new Reference(ConfigFile::class)],
+            \Exponential\MultiKernel\Console\SyncUsersCommand::class => [new Reference(ConfigFile::class), new Reference(\Exponential\MultiKernel\Identity\PlatformUserSource::class, ContainerInterface::NULL_ON_INVALID_REFERENCE), '%kernel.project_dir%'],
             KernelListCommand::class => [new Reference(ConfigFile::class), '%' . \Exponential\MultiKernel\Legacy\LegacyAdapterPass::PARAMETER . '%'],
             KernelAddCommand::class => [
                 new Reference(ConfigFile::class),
