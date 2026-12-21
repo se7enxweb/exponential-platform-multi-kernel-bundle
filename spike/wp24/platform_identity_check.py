@@ -43,5 +43,11 @@ except urllib.error.HTTPError as e:
     out['host_login'] = e.code
 status, headers = get(signed, base + path, {'Host': target})
 out['signed_in'] = {'status': status, 'location': headers.get('location', '')}
-out['pass'] = out['anonymous']['status'] in (301, 302) and 'login' in out['anonymous']['location'] and out['signed_in']['status'] == 200
+try:
+    signed.open(urllib.request.Request(base + '/logout'))
+except urllib.error.HTTPError:
+    pass
+status, headers = get(signed, base + path, {'Host': target})
+out['after_logout'] = {'status': status, 'location': headers.get('location', '')}
+out['pass'] = out['anonymous']['status'] in (301, 302) and 'login' in out['anonymous']['location'] and out['signed_in']['status'] == 200 and out['after_logout']['status'] in (301, 302)
 print(json.dumps(out))
