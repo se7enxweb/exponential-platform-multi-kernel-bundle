@@ -123,7 +123,7 @@ final class CompatibilityMatrix
     public static function versions(string $kernel, array $extended = []): array
     {
         $versions = array_map('strval', array_keys(self::KERNELS[$kernel] ?? []));
-        foreach (array_keys(self::PENDING[$kernel] ?? []) as $v) {
+        foreach (array_keys(self::pendingTable()[$kernel] ?? []) as $v) {
             if (\in_array($kernel . ':' . $v, $extended, true)) {
                 $versions[] = (string) $v;
             }
@@ -136,7 +136,7 @@ final class CompatibilityMatrix
     public static function pending(): array
     {
         $out = [];
-        foreach (self::PENDING as $kernel => $versions) {
+        foreach (self::pendingTable() as $kernel => $versions) {
             foreach (array_keys($versions) as $v) {
                 $out[] = $kernel . ':' . $v;
             }
@@ -163,7 +163,7 @@ final class CompatibilityMatrix
         if (null !== $key) {
             return $versions[$key];
         }
-        $pendingRows = self::PENDING[$kernel] ?? [];
+        $pendingRows = self::pendingTable()[$kernel] ?? [];
         $pending = self::row($pendingRows, $version);
         if (null !== $pending && isset($pendingRows[$pending]) && \in_array($kernel . ':' . $pending, $extended, true)) {
             return $pendingRows[$pending];
@@ -209,5 +209,15 @@ final class CompatibilityMatrix
         }
 
         return false;
+    }
+
+    /**
+     * PENDING with its declared type (an empty constant would otherwise be read as array{}).
+     *
+     * @return array<string, array<int|string, array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool, proxy_lines?: array<string, string>}>>
+     */
+    private static function pendingTable(): array
+    {
+        return self::PENDING;
     }
 }
