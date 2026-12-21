@@ -2,7 +2,7 @@
 
 ## Unreleased (3.x)
 
-Nothing is released yet. The first release of this branch will be `3.0.0.0`. Same code as `4.x`
+The first tagged release of this branch will be `3.0.0.0`. Same code as `4.x`
 (Synergy 5.4), for DXP 3.3 and PHP 8.0+.
 
 - Updated: Decisions of 2026-12-21 (`docs/decisions.md`): WordPress 7 and Drupal 12 supported, the

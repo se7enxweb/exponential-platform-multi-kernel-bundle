@@ -1,7 +1,7 @@
 # Installing the Multi-Kernel Bridge
 
-> Unreleased: the packages are not on Packagist yet. Until the first release they install from
-> their public GitHub repositories as Composer VCS repositories.
+> On Packagist: each line branch is published as a development version (`3.x-dev` here); require
+> the packages with `@dev` until tagged releases follow.
 
 ## 1. Pick the branch for the platform line
 
@@ -13,20 +13,17 @@
 | DXP 3.3 | `^3.0` (branch `3.x`) | 8.0+ | Flex |
 | DXP 2.5 | `^2.0` (branch `2.x`) | 7.4+ | no Flex: `bin/mkb-install` (see the `2.x` branch's `docs/no-flex.md`) |
 
-## 2. Repositories (until the first release)
+## 2. Packagist
 
-```bash
-composer config repositories.mkb-bundle vcs https://github.com/se7enxweb/exponential-platform-multi-kernel-bundle
-composer config repositories.mkb-wordpress vcs https://github.com/se7enxweb/exponential-platform-wordpress-bridge
-composer config repositories.mkb-profile-wordpress vcs https://github.com/se7enxweb/exponential-platform-multi-kernel-profile-wordpress
-# the same for each bridge and its profile: laravel, drupal, joomla
-```
+Nothing to configure: the bundle, the bridges and the profiles are on Packagist. Their line
+branches are development versions, so a project with `minimum-stability: stable` requires them
+with `@dev`, as below.
 
 ## 3. Require the bundle, then a bridge
 
 ```bash
-composer require se7enxweb/exponential-platform-multi-kernel-bundle:^6.0
-composer require se7enxweb/exponential-platform-wordpress-bridge:^6.0   # also pulls its profile
+composer require se7enxweb/exponential-platform-multi-kernel-bundle:^6.0@dev
+composer require se7enxweb/exponential-platform-wordpress-bridge:^6.0@dev   # also pulls its profile
 bin/console exponential:kernel:doctor
 ```
 
