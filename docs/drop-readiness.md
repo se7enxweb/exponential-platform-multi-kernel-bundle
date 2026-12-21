@@ -8,7 +8,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 | | Met | Partial | Gap |
 |---|---|---|---|
-| Count | 19 | 11 | 6 |
+| Count | 19 | 12 | 5 |
 
 ## A. Execution model
 
@@ -29,7 +29,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 | R08 Route console | Met | `Console\Route*Command`, `Console\PlanWriter` | `CommandsTest::testRouteAddListRemoveLeavesFileByteIdentical`, `testDryRunChangesNothing` | | Prompts in `route:add`; every change writes a plan. |
 | R09 Edge and bundle routing | Met | `Edge\EdgeExporter` (nginx sends other methods to the next broader route, as the matcher), `Edge\ConfigCheck` | `EdgeExporterTest` (golden files, `apachectl -t`, `nginx -t`, `caddy validate`), `Integration\EdgeParityTest` (real nginx and Caddy) | `e2e/partials-closed.md` | Velocity takes whole hosts only. |
 | R10 Legacy in-process fallback | Met | `Legacy\LegacyAdapterPass`, `Legacy\LegacyKernel` | `LegacyAdapterTest`, `spike/legacy/run-inside.php` | `wp0/README.md` (real 2.5 and 3.3 kernels, 6/6 checks) | Legacy appears in `route:list` as the fallback row. |
-| R11 Exponential as targets | Gap | matrix row `exponential` (proxy only) | | | No Exponential profile package and no CI pair tests (6.x→2.5, 4.6→6.x, 5.x→3.3, Legacy→6.x). |
+| R11 Exponential as targets | Partial | matrix row `exponential` (proxy only), profile package `exponential`, `prefix_cookies` for the target's own `eZSESSID` | `ProxyKernelTest::testPrefixedCookiesTravelBackUnprefixedAndAloneUpstream` | `e2e/wp24-exponential-target.md` (DXP 6.x -> Exponential 6.0.15: conformance, sign-in, containment) | Three of the four pairs, cache purge for a target and platform identity into a target are not shown. |
 
 ## C. Headers and trust
 
@@ -111,5 +111,5 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 1. **Owner decisions:** the bridge CI token (decision 1), widening decision 11, the gates, and the
    three advisory entries of the 2.5 project that belong in the nexus projects.
-2. **Not built (Gap):** R11, R25 to R28, R35, which is WP19, WP24 and WP25 of the plan.
-3. **Not proven (Partial):** R05, R12, R13, R14, R16, R17 to R19, R23, R30, R34.
+2. **Not built (Gap):** R25 to R28, R35, which is WP19 and WP25 of the plan.
+3. **Not proven (Partial):** R05, R11, R12, R13, R14, R16, R17 to R19, R23, R30, R34.

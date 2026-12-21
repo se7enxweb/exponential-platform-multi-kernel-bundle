@@ -1,0 +1,80 @@
+{
+    "result": "pass",
+    "profile": "exponential",
+    "instance": "legacy6015",
+    "checks": [
+        {
+            "check": "front page",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "front page: correlation id",
+            "ok": true,
+            "detail": "b1116102f1c2c0aa9364d4d67d035b86"
+        },
+        {
+            "check": "front page: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "login form",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "login form: correlation id",
+            "ok": true,
+            "detail": "4b82fbab1495f56d08042f6b9f3d012d"
+        },
+        {
+            "check": "login form: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "login form: cookie eZSESSID scoped to /",
+            "ok": true,
+            "detail": "path /"
+        },
+        {
+            "check": "OAuth server metadata",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "OAuth server metadata: correlation id",
+            "ok": true,
+            "detail": "c4046608f2c9c6dd4a0e970ebb5e07d2"
+        },
+        {
+            "check": "OAuth server metadata: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "missing page stays a 404",
+            "ok": true,
+            "detail": "status 404"
+        },
+        {
+            "check": "missing page stays a 404: correlation id",
+            "ok": true,
+            "detail": "1e798b6752e36f7a36c2bdfbe97252ec"
+        },
+        {
+            "check": "missing page stays a 404: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "p95 of 20 requests at most 1500 ms",
+            "ok": true,
+            "detail": "62.3 ms"
+        }
+    ],
+    "p95_ms": 62.3,
+    "upstream_version": "6",
+    "date": "2026-12-21T01:36:05Z"
+}
