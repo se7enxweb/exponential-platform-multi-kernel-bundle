@@ -178,4 +178,15 @@ final class ProxyKernelTest extends TestCase
         self::assertFalse($r->headers->has('x-powered-by'));
         self::assertFalse($r->headers->has('connection'));
     }
+
+    public function testPrefixedCookiesTravelBackUnprefixedAndAloneUpstream(): void
+    {
+        $t = self::transport(200, ['set-cookie' => ['eZSESSID=target-session; path=/']]);
+        $kernel = new ProxyKernel('legacy', 'exponential', $t, new ForwardedHeaders(), new ResponseMapper('legacy', 'https://legacy.example.com', [], true), new CircuitBreaker());
+        $response = $kernel->handle(Request::create('https://legacy.example.com/'));
+        self::assertSame('legacy_eZSESSID', $response->headers->getCookies()[0]->getName(), 'the target\'s session cookie cannot clash with the platform\'s');
+
+        $kernel->handle(Request::create('https://legacy.example.com/user', 'GET', [], ['legacy_eZSESSID' => 'target-session', 'eZSESSID' => 'platform-session', 'other_x' => '1']));
+        self::assertSame('eZSESSID=target-session', $t->sent[1]['headers']['cookie'] ?? null, 'only the prefixed cookies go up, unprefixed; never the platform session');
+    }
 }
