@@ -185,6 +185,9 @@ final class ExponentialMultiKernelExtension extends Extension
                 ])
                 ->addTag('kernel.event_subscriber');
         }
+        // MKB-R05: the profiler panel; the tag counts only where the profiler is enabled.
+        $container->register(\Exponential\MultiKernel\DataCollector\MultiKernelDataCollector::class)
+            ->addTag('data_collector', ['template' => '@ExponentialMultiKernel/Collector/multi_kernel.html.twig', 'id' => 'exp_mkb', 'priority' => 150]);
         $hub = $config['hub'];
         $container->register(\Exponential\MultiKernel\Hub\SummaryStore::class)->setArguments([$hub['database_url']]);
         if ($hub['enabled']) {

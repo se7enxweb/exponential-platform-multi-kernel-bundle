@@ -30,6 +30,9 @@ use Symfony\Component\Routing\Matcher\RequestMatcherInterface;
  */
 final class MultiKernelRequestListener implements EventSubscriberInterface
 {
+    /** The timing of a dispatched request (MKB-R05), for the profiler panel. */
+    public const string ATTR_TIMING = '_exp_mkb_timing';
+
     /**
      * @param list<string> $catchAllRoutes
      * @param list<string> $fallback
@@ -106,8 +109,25 @@ final class MultiKernelRequestListener implements EventSubscriberInterface
         $correlationId = (string) ($request->attributes->get(ProxyKernel::ATTR_CORRELATION_ID) ?? ProxyKernel::newCorrelationId());
         $request->attributes->set(ProxyKernel::ATTR_CORRELATION_ID, $correlationId);
 
+        $start = hrtime(true);
         try {
-            return $this->registry->get($instanceName)->handle($request);
+            // MKB-R05: the time to get the kernel (an in-process kernel boots here, once per
+            // process) and to handle the request, for the profiler panel and the budget checks.
+            $kernel = $this->registry->get($instanceName);
+            $ready = hrtime(true);
+            $response = $kernel->handle($request);
+            $request->attributes->set(self::ATTR_TIMING, [
+                'instance' => $instanceName,
+                'route' => $route,
+                'mode' => $kernel->getMode()->value,
+                'kernel' => $kernel->getKernelType(),
+                'boot_ms' => round(($ready - $start) / 1e6, 3),
+                'handle_ms' => round((hrtime(true) - $ready) / 1e6, 3),
+                'status' => $response->getStatusCode(),
+                'correlation_id' => $correlationId,
+            ]);
+
+            return $response;
         } catch (UpstreamException $e) {
             return $this->errors->create($e->statusCode(), $correlationId, $instanceName, $route, $e->kind . ': ' . $e->getMessage());
         } catch (\Throwable $e) {

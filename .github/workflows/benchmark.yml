@@ -1,0 +1,40 @@
+name: Nightly latency budget
+
+# MKB-R05: every night, the hop and proxy timings against their p95 budgets (HTTP and the whole
+# proxy path 25 ms, same-host FastCGI 10 ms). Fails when a budget is exceeded.
+on:
+  schedule:
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  budget:
+    name: Latency budget
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+      - name: Install
+        run: composer update --no-interaction --no-progress --prefer-dist
+      - name: PHP-FPM pool for the FastCGI hop
+        run: |
+          FPM=$(command -v php-fpm8.4 || command -v php-fpm || ls /usr/sbin/php-fpm8.4 2>/dev/null || true)
+          if [ -z "$FPM" ]; then echo "no php-fpm on this runner: the FastCGI hop is skipped"; exit 0; fi
+          mkdir -p /tmp/mkb-fpm
+          printf '[global]\nerror_log=/tmp/mkb-fpm/error.log\ndaemonize=yes\npid=/tmp/mkb-fpm/fpm.pid\n[bench]\nlisten=/tmp/mkb-fpm/fpm.sock\npm=static\npm.max_children=2\n' > /tmp/mkb-fpm/fpm.conf
+          sudo "$FPM" -y /tmp/mkb-fpm/fpm.conf -R && sleep 1 && sudo chmod 666 /tmp/mkb-fpm/fpm.sock
+          echo "MKB_FPM_SOCKET=unix:///tmp/mkb-fpm/fpm.sock" >> "$GITHUB_ENV"
+      - name: Benchmark
+        run: php tests/Live/benchmark.php 300 benchmark.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark
+          path: benchmark.json
