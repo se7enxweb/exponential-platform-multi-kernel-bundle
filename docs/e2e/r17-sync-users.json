@@ -1,0 +1,45 @@
+{
+    "instance": "platform25",
+    "role_map": {
+        "ROLE_EXP_ADMINISTRATOR": [
+            "administrator"
+        ],
+        "ROLE_EXP_EDITOR": [
+            "editor"
+        ],
+        "ROLE_EXP_MEMBER": [
+            "member"
+        ]
+    },
+    "users": 4,
+    "linked": 3,
+    "links": [
+        {
+            "user_id": "10",
+            "login": "anonymous",
+            "roles": []
+        },
+        {
+            "user_id": "14",
+            "login": "admin",
+            "roles": [
+                "administrator"
+            ]
+        },
+        {
+            "user_id": "52",
+            "login": "mkbeditor",
+            "roles": [
+                "editor",
+                "member"
+            ]
+        },
+        {
+            "user_id": "53",
+            "login": "mkbmember",
+            "roles": [
+                "member"
+            ]
+        }
+    ]
+}

@@ -1,0 +1,20 @@
+{
+    "date": "2026-12-21T07:18:42Z",
+    "php": "8.4.29",
+    "http hop": {
+        "n": 300,
+        "p50_ms": 0.273,
+        "p95_ms": 0.37,
+        "p99_ms": 0.415,
+        "budget_ms": 25,
+        "within_budget": true
+    },
+    "proxy": {
+        "n": 300,
+        "p50_ms": 0.342,
+        "p95_ms": 0.511,
+        "p99_ms": 0.687,
+        "budget_ms": 25,
+        "within_budget": true
+    }
+}

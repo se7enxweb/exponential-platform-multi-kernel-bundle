@@ -1,0 +1,1 @@
+{"via_platform": {"remote_addr": "127.0.0.1", "client_ip": "127.0.0.1", "hostname": "legacyt.local", "https": false, "server_port": 8612}, "direct_untrusted": {"remote_addr": "127.0.0.2", "client_ip": "127.0.0.2", "hostname": "127.0.0.1:8612", "https": false, "server_port": 8612}, "pass": true}

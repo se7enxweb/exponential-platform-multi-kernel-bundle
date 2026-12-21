@@ -1,0 +1,1 @@
+{"tags": "", "cached": true, "purge": {"correlation_id": "cc15440c9034877ee3f9106a352cc83e", "layers": {"platform": {"ok": true, "detail": "1 tags"}, "varnish": {"ok": false, "detail": "http://127.0.0.1:8622 answered 0"}}}, "after_purge": "GET /blog/hello: miss, store", "new_page": true, "again": "GET /blog/hello: fresh", "pass": true}

@@ -5,6 +5,11 @@
 The first tagged release of this branch will be `5.0.0.0`. It carries the
 same code as `6.x`, on Synergy 7.4 and PHP 8.3+.
 
+- Added: Correlation ids in every purge call and webhook answer; asset prefixes; opt-in body
+  rewriting per route and `exponential:kernel:status`; a profiler panel and a nightly latency budget
+  job; `identity.role_map` and `exponential:kernel:sync-users`; a weekly live conformance workflow.
+- Updated: Namespaced cache tags are `<instance>.<tag>` (the platform's own HTTP cache refused `:`);
+  the DXP session cookie (`IBX_SESSION_ID*`) never goes upstream.
 - Updated: The Velocity purge layer signs in to the panel (`purge.velocity.password`); upstream
   `X-Cache-Tags` are collected like the other tag headers; one `firewall_context` setting for the
   identity on both sides.

@@ -1,1 +1,1 @@
-{"anonymous": {"status": 302, "location": "http://platform25.local/login"}, "host_login": 302, "signed_in": {"status": 200, "location": ""}, "pass": true}
+{"anonymous": {"status": 302, "location": "http://platform25.local/login"}, "host_login": 302, "signed_in": {"status": 200, "location": ""}, "after_logout": {"status": 302, "location": "http://platform25.local/login"}, "pass": true}
