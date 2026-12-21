@@ -94,6 +94,7 @@ final class ExponentialMultiKernelExtension extends Extension
             new Reference('security.token_storage', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             new Reference(\Exponential\MultiKernel\Hub\PlatformRoles::class),
             new Reference('ibexa.api.repository', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            (string) $config['firewall_context'],
         ]);
         $container->register(ProxyKernelFactory::class)
             ->setArguments([new Reference(ForwardedHeaders::class), new Reference(\Exponential\MultiKernel\Identity\PlatformIdentityProvider::class)])
@@ -180,7 +181,7 @@ final class ExponentialMultiKernelExtension extends Extension
                     new Reference('security.token_storage', ContainerInterface::NULL_ON_INVALID_REFERENCE),
                     new Reference((string) $accept['user_provider'], ContainerInterface::NULL_ON_INVALID_REFERENCE),
                     new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
-                    (string) $accept['firewall_context'],
+                    (string) ($accept['firewall_context'] ?? $config['firewall_context']),
                 ])
                 ->addTag('kernel.event_subscriber');
         }
