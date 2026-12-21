@@ -66,3 +66,29 @@ A kernel fix (owner decision, the kernel is not this bridge's to change).
 4. **RFC 6749 error bodies** from the token endpoint (see above).
 
 R16 moves from not built to partial.
+
+## OpenID Connect: bridge side ready, run plan (owner decision 2026-12-21)
+
+The owner approved OpenID Connect for R16, built in the Exponential kernel (a separate pull
+request). The bridge does not build it; its side is ready:
+
+- `kernel:add --identity=oidc`: the same public PKCE client, plus `identity.discovery`
+  (`<issuer>/.well-known/openid-configuration`) and `identity.scopes` (`openid profile email`).
+- `Identity\OAuth\Discovery`: the OIDC discovery document first, the OAuth metadata otherwise.
+- `ServerMetadata`: `jwksUri()`, `userinfoEndpoint()`, `endSessionEndpoint()`,
+  `idTokenAlgorithms()`; `oidc()` / `missingForOidc()` decide whether the issuer is ready.
+- `kernel:doctor` reports an `oidc` instance whose issuer does not offer OpenID Connect yet.
+- Tests: `OAuthTest::testDiscoveryPrefersOpenIdConfigurationAndFallsBackToOAuth`,
+  `CommandsTest::testKernelAddWithOidcIdentityRecordsDiscoveryAndScopes`.
+
+Once the kernel pull request is merged, on nas (throwaway again, as above):
+
+1. Rebuild the throwaway Exponential from kernel `main` (kickstarter, SQLite, two-factor off).
+2. `metadata_check.php` with `Discovery`: `oidc()` true, the JWKS answers, RS256 announced.
+3. `kernel:add generic --identity=oidc` in the DXP test project against it; `kernel:doctor` clean.
+4. Client libraries, each with OpenID Connect proper: PHP `jumbojett/openid-connect-php` (or
+   league/oauth2-client with an ID-token check), Python authlib's OIDC client, Ruby
+   `openid_connect`. Per library: login with PKCE and a nonce, the ID token's signature checked
+   against the JWKS (`iss`, `aud`, `exp`, `nonce`), userinfo, refresh, end-session (logout), and
+   the role map arriving as scopes or claims. `browser.py` signs in and consents as today.
+5. Record in this document, move R16 to met in `drop-readiness.md` if every check passes.
