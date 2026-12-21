@@ -169,8 +169,34 @@ final class ExponentialMultiKernelExtension extends Extension
         $container->register(\Exponential\MultiKernel\Webhook\FileEventStore::class)->setArguments(['%kernel.project_dir%/var/multi-kernel/events']);
         $container->register(\Exponential\MultiKernel\Webhook\CloudEventVerifier::class)
             ->setArguments([new Reference(\Exponential\MultiKernel\Webhook\FileEventStore::class), $config['webhooks']['max_age']]);
+        $hub = $config['hub'];
+        $container->register(\Exponential\MultiKernel\Hub\SummaryStore::class)->setArguments([$hub['database_url']]);
+        if ($hub['enabled']) {
+            $container->register(\Exponential\MultiKernel\Hub\Visibility::class)->setArguments([$hub['visibility']]);
+            $container->register(\Exponential\MultiKernel\Hub\MenuProvider::class)->setArguments([array_values((array) $hub['menu'])]);
+            $container->register(\Exponential\MultiKernel\Hub\PlatformRoles::class)->setArguments([
+                new Reference('ibexa.api.repository', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            ]);
+            if (!$container->has(\Exponential\MultiKernel\Hub\PlatformSearchInterface::class)) {
+                $container->register(\Exponential\MultiKernel\Hub\PlatformSearchInterface::class, \Exponential\MultiKernel\Hub\PlatformContentSearch::class)->setArguments([
+                    new Reference('ibexa.api.repository', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    new Reference('router', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                ]);
+            }
+            $container->register(\Exponential\MultiKernel\Hub\HubListener::class)
+                ->setArguments([
+                    new Reference(\Exponential\MultiKernel\Hub\SummaryStore::class),
+                    new Reference(\Exponential\MultiKernel\Hub\Visibility::class),
+                    new Reference(\Exponential\MultiKernel\Hub\MenuProvider::class),
+                    new Reference(\Exponential\MultiKernel\Hub\PlatformSearchInterface::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    new Reference('security.token_storage', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    new Reference(\Exponential\MultiKernel\Hub\PlatformRoles::class),
+                ])
+                ->setPublic(true)
+                ->addTag('controller.service_arguments');
+        }
         $container->register(\Exponential\MultiKernel\Webhook\WebhookListener::class)
-            ->setArguments([new Reference(\Exponential\MultiKernel\Webhook\CloudEventVerifier::class), new Reference(\Exponential\MultiKernel\Cache\PurgeDispatcher::class), $secrets, $config['webhooks']['path']])
+            ->setArguments([new Reference(\Exponential\MultiKernel\Webhook\CloudEventVerifier::class), new Reference(\Exponential\MultiKernel\Cache\PurgeDispatcher::class), $secrets, $config['webhooks']['path'], $hub['enabled'] ? new Reference(\Exponential\MultiKernel\Hub\SummaryStore::class) : null])
             ->addTag('kernel.event_subscriber');
 
         $container->register(MultiKernelRequestListener::class)
@@ -226,6 +252,7 @@ final class ExponentialMultiKernelExtension extends Extension
             ],
             \Exponential\MultiKernel\Console\AdvisoriesRefreshCommand::class => ['%kernel.project_dir%'],
             \Exponential\MultiKernel\Console\CachePurgeCommand::class => [new Reference(\Exponential\MultiKernel\Cache\PurgeDispatcher::class)],
+            \Exponential\MultiKernel\Console\HubCommand::class => [new Reference(\Exponential\MultiKernel\Hub\SummaryStore::class)],
             KernelDoctorCommand::class => [new Reference(ConfigFile::class), new Reference(CompatibilityChecker::class), '%exponential_multi_kernel.line%', '%kernel.project_dir%', new Reference(\Exponential\MultiKernel\Identity\OAuth\Discovery::class)],
         ];
         foreach ($commands as $class => $arguments) {

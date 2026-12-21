@@ -1,0 +1,309 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Exponential Platform Multi-Kernel Bridge: shared layer",
+    "version": "1",
+    "description": "Content summaries of foreign applications, unified search and the menu contract (MKB-R25 to R28). Every answer is filtered by the reader's visibilities."
+  },
+  "paths": {
+    "/_exp_mkb/summaries": {
+      "get": {
+        "summary": "List summaries",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Words in title, summary or tags"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Summary type"
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Language code"
+          },
+          {
+            "name": "instance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instance that published it"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Summaries, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Summary"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/_exp_mkb/summaries/{instance}/{id}": {
+      "get": {
+        "summary": "One summary",
+        "parameters": [
+          {
+            "name": "instance",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Summary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible"
+          }
+        }
+      }
+    },
+    "/_exp_mkb/search": {
+      "get": {
+        "summary": "Platform and foreign results in one list",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search text"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Results, newest first, each with its source"
+          }
+        }
+      }
+    },
+    "/_exp_mkb/menu.json": {
+      "get": {
+        "summary": "The menu contract",
+        "responses": {
+          "200": {
+            "description": "Menu items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MenuItem"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/_exp_mkb/menu.html": {
+      "get": {
+        "summary": "The menu as an HTML fragment (tagged exp-mkb:menu)",
+        "responses": {
+          "200": {
+            "description": "HTML fragment"
+          }
+        }
+      }
+    },
+    "/_exp_mkb/graphql": {
+      "post": {
+        "summary": "GraphQL over the same data (schema.graphql)",
+        "responses": {
+          "200": {
+            "description": "GraphQL result"
+          }
+        }
+      }
+    },
+    "/_exp_mkb/events/{instance}": {
+      "post": {
+        "summary": "Signed CloudEvents: com.exponential.mkb.cache.invalidate, com.exponential.mkb.summary.upsert, com.exponential.mkb.summary.delete",
+        "parameters": [
+          {
+            "name": "instance",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Exp-Mkb-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "t=<unix time>,v1=<hex HMAC-SHA256(secret, '<t>.<body>')>"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Malformed event"
+          },
+          "401": {
+            "description": "Unsigned, wrong or stale signature"
+          },
+          "404": {
+            "description": "Unknown instance or no secret"
+          },
+          "409": {
+            "description": "Replay"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Summary": {
+        "type": "object",
+        "required": [
+          "instance",
+          "id",
+          "type",
+          "title",
+          "url",
+          "tags",
+          "visibility",
+          "updated"
+        ],
+        "properties": {
+          "instance": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "members",
+              "editors",
+              "private"
+            ]
+          },
+          "updated": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "MenuItem": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuItem"
+            }
+          }
+        }
+      }
+    }
+  }
+}
