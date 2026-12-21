@@ -20,7 +20,7 @@ final class RoleMap
     {
         $this->map = [];
         foreach ($map as $from => $to) {
-            $this->map[(string) $from] = array_values(array_map('strval', (array) $to));
+            $this->map[(string) $from] = array_map('strval', (array) $to);
         }
     }
 

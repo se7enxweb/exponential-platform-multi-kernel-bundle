@@ -100,7 +100,7 @@ final class SyncUsersCommand extends Command
         usort($links, static fn (array $a, array $b): int => strnatcmp($a['user_id'], $b['user_id']));
         $normalized = [];
         foreach ($roleMap as $from => $to) {
-            $normalized[(string) $from] = array_values(array_map('strval', (array) $to));
+            $normalized[(string) $from] = array_map('strval', (array) $to);
         }
         ksort($normalized);
 
