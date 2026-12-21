@@ -8,7 +8,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 | | Met | Partial | Gap |
 |---|---|---|---|
-| Count | 19 | 12 | 5 |
+| Count | 19 | 13 | 4 |
 
 ## A. Execution model
 
@@ -93,7 +93,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 | Req | Status | Code | Tests | Proof | Gap or note |
 |---|---|---|---|---|---|
 | R34 PHP frameworks in scope | Partial | bridges and profiles for WordPress, Laravel, Drupal, Joomla, with passing conformance | bridge suites, conformance | `e2e/conformance-runs.md` | Symfony app and CodeIgniter have matrix rows and gates but no bridge or profile; the Exponential target profile is missing (R11). |
-| R35 Non-PHP stacks | Gap | matrix rows `plone`, `wsgi`, `asgi`, `rack` (proxy only) | | | No reference profiles or fixture apps (WP25). |
+| R35 Non-PHP stacks | Partial | matrix rows `plone`, `wsgi`, `asgi`, `rack` (proxy only); reference profiles in the generic package (`standards/`) | fixtures `tests/Fixtures/standards/` | `e2e/wp25-non-php-standards.md` (WSGI, ASGI, Rack: PASS) | No Plone site run yet. |
 | R36 Opt-in only | Met | nothing in the platform requires the bundle; `Doctor\PrincipleCheck`; principle gate in this bundle's and every bridge's CI | `DoctorChecksTest` | | The gate in the platform repositories' own CI is the platform's to add (not touched here). |
 
 ## Beyond the requirements
@@ -111,5 +111,5 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 1. **Owner decisions:** the bridge CI token (decision 1), widening decision 11, the gates, and the
    three advisory entries of the 2.5 project that belong in the nexus projects.
-2. **Not built (Gap):** R25 to R28, R35, which is WP19 and WP25 of the plan.
-3. **Not proven (Partial):** R05, R11, R12, R13, R14, R16, R17 to R19, R23, R30, R34.
+2. **Not built (Gap):** R25 to R28, which is WP19 of the plan (the shared layer).
+3. **Not proven (Partial):** R05, R11, R12, R13, R14, R16, R17 to R19, R23, R30, R34, R35.

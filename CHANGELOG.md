@@ -84,3 +84,5 @@ Nothing is released yet. The first release of this branch will be `6.0.0.0`.
 - Added: One purge over the platform's HTTP cache, Varnish, Velocity and Cloudflare
   (`exponential:kernel:cache:purge`, R23), and signed CloudEvents from upstreams at
   /_exp_mkb/events/<instance> (R24).
+- Added: Exponential target pair test, prefix_cookies forwarding the target's own session (R11);
+  WSGI, ASGI and Rack fixtures passing their reference profiles (R35).

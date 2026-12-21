@@ -1,0 +1,20 @@
+{
+    "wsgi": {
+        "result": "pass",
+        "checks": 12,
+        "p95_ms": 1.3,
+        "failed": []
+    },
+    "asgi": {
+        "result": "pass",
+        "checks": 12,
+        "p95_ms": 1.3,
+        "failed": []
+    },
+    "rack": {
+        "result": "pass",
+        "checks": 12,
+        "p95_ms": 92,
+        "failed": []
+    }
+}
