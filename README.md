@@ -22,6 +22,19 @@ composer require se7enxweb/exponential-platform-multi-kernel-bundle:^4.0
 bin/console exponential:kernel:add wordpress --path=/blog --dry-run
 ```
 
+Install guide: [`docs/install.md`](docs/install.md). Upgrade notes: [`UPGRADE.md`](UPGRADE.md).
+Drop readiness against MKB-R01 to R36: `docs/drop-readiness.md` on branch `6.x`.
+
+## Branches
+
+| Branch | Platform line | Symfony (Synergy) | PHP | Notes |
+|---|---|---|---|---|
+| `6.x` | DXP 6.x | 8.2 | 8.4+ | reference implementation |
+| `5.x` | DXP 5.x | 7.4 | 8.3+ | same code |
+| `4.x` | DXP 4.6 | 5.4 | 7.4 to 8.5 | made from `5.x` with `tools/downgrade/rector.php` |
+| `3.x` | DXP 3.3 | 5.4 | 8.0+ | same code as `4.x` |
+| `2.x` | DXP 2.5 | 3.4 | 7.4+ | no Flex: `vendor/bin/mkb-install`, see that branch's `docs/no-flex.md` |
+
 ## What is in it
 
 | Area | Classes |
@@ -40,7 +53,9 @@ bin/console exponential:kernel:add wordpress --path=/blog --dry-run
 | Identity (MKB-R15) | `Identity\AssertionSigner`, `Identity\AssertionVerifier`, `Identity\KeyRing` |
 | Rewriting, cookies, cache tags (decisions 50-52) | `Proxy\ResponseMapper` |
 | Failures (MKB-R33) | `Proxy\CircuitBreaker`, `Proxy\ErrorPageFactory` |
-| Console (decision 47) | `exponential:kernel:add`, `:list`, `:doctor`, `:route:list`, `:route:add`, `:route:remove`, `:route:match`, `:route:export`, `:system:apply` |
+| Console (decision 47) | `exponential:kernel:add`, `:remove`, `:list`, `:doctor`, `:run`, `:conformance`, `:system:apply`, `:advisories:refresh`, `:route:list`, `:route:add`, `:route:remove`, `:route:match`, `:route:export` (each with `--help`) |
+| kernel:remove steps | `Remove\RemoveStepProviderInterface`, `Remove\OwnDatabase`, `Remove\MoveIntoBackup`, `Remove\InstanceData` |
+| Profiles and conformance (WP20) | `Profile\ProfileLoader`, `Conformance\ConformanceRunner` |
 | System changes (decision 23) | `System\SystemApplier`, `System\FpmLayout` |
 | Principle check (decision 13) | `Doctor\PrincipleCheck` |
 
@@ -190,6 +205,11 @@ vendor/bin/phpunit
 
 The FastCGI tests start a small FastCGI responder of their own (`tests/Fixtures/fake-fastcgi-server.php`);
 no PHP-FPM is needed. WP0 proofs and their results are in `docs/wp0/`.
+
+## Code quality
+
+PHPStan level 8 (`phpstan.neon.dist`), Symfony coding standard (`.php-cs-fixer.dist.php`), no
+`TODO`/`FIXME` without an issue number; all three run in CI next to the tests.
 
 ## License
 
