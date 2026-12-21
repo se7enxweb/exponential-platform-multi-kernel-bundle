@@ -80,7 +80,7 @@ final class SyncUsersCommand extends Command
     /**
      * The link table, deterministic (sorted by user id): what the golden file compares.
      *
-     * @param array<string, string|list<string>>                                                $roleMap
+     * @param array<string, string|list<string>>                                             $roleMap
      * @param iterable<array{id: string, login: string, roles: list<string>, enabled: bool}> $users
      *
      * @return array{instance: string, role_map: array<string, list<string>>, users: int, linked: int, links: list<array{user_id: string, login: string, roles: list<string>}>}
