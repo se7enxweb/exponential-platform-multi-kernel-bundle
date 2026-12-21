@@ -103,6 +103,7 @@ final class KernelAddCommand extends Command
 
     protected function configure(): void
     {
+        $this->setHelp(Help::text('kernel:add'));
         $this
             ->addArgument('kernel', InputArgument::REQUIRED, 'wordpress, laravel, drupal, symfony-app, joomla, codeigniter, exponential, generic, plone, wsgi, asgi or rack')
             ->addOption('name', null, InputOption::VALUE_REQUIRED, 'Instance name (default: the kernel name)')

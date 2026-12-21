@@ -72,6 +72,7 @@ final class KernelRunCommand extends Command
 
     protected function configure(): void
     {
+        $this->setHelp(Help::text('kernel:run'));
         $this
             ->addArgument('name', InputArgument::REQUIRED, 'Instance name')
             ->addArgument('args', InputArgument::IS_ARRAY | InputArgument::OPTIONAL, 'Arguments for the foreign CLI, after --')

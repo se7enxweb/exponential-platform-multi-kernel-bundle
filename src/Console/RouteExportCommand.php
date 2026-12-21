@@ -50,6 +50,7 @@ final class RouteExportCommand extends Command
 
     protected function configure(): void
     {
+        $this->setHelp(Help::text('kernel:route:export'));
         $this
             ->addOption('server', null, InputOption::VALUE_REQUIRED, implode(', ', EdgeExporter::SERVERS), 'nginx')
             ->addOption('output', null, InputOption::VALUE_REQUIRED, 'Write to this file instead of printing')
