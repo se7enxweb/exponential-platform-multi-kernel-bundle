@@ -25,7 +25,7 @@ final class PhpVersions
                 $found[$m[1]] = true;
             }
         }
-        $versions = array_keys($found);
+        $versions = array_map('strval', array_keys($found));
         usort($versions, static fn (string $a, string $b): int => version_compare($a, $b));
 
         return $versions;

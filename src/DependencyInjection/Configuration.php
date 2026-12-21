@@ -19,6 +19,7 @@ final class Configuration implements ConfigurationInterface
     {
         // Symfony 3.4: the root is named by root(), not by the constructor.
         $tree = new TreeBuilder();
+        /** @var \Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition $root */
         $root = $tree->root('exponential_multi_kernel');
 
         $root

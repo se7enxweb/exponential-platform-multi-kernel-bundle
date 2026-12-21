@@ -64,6 +64,7 @@ final class KernelAddCommand extends Command
      */
     private string $databaseEngine = 'mysql';
     /**
+     * @var iterable<AddStepProviderInterface>
      * @readonly
      */
     private iterable $providers = [];
@@ -75,6 +76,9 @@ final class KernelAddCommand extends Command
      * @readonly
      */
     private ?SystemApplier $system = null;
+    /**
+     * @param iterable<AddStepProviderInterface> $providers
+     */
     public function __construct(
         ConfigFile $config,
         PlanWriter $plans,
@@ -90,7 +94,6 @@ final class KernelAddCommand extends Command
         $this->checker = $checker;
         $this->line = $line;
         $this->databaseEngine = $databaseEngine;
-        /** @var iterable<AddStepProviderInterface> */
         $this->providers = $providers;
         $this->projectDir = $projectDir;
         $this->system = $system;
