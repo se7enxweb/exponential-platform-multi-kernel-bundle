@@ -104,12 +104,11 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 | Static analysis | PHPStan level 8 clean on every branch of every repository | `phpstan.neon.dist` |
 | Coding standard | Symfony rules, clean on every branch | `.php-cs-fixer.dist.php` |
 | kernel:remove | keep data by default; purge backed up first, undone on failure; bridge steps | `e2e/kernel-remove.md` |
-| Prepared versions | WordPress 7 and Drupal 12, off | `e2e/prepared-versions.md` |
-| Bridge CI on GitHub | fails by design until the owner creates `MKB_BUNDLE_TOKEN` | |
+| Widened versions | WordPress 7 and Drupal 12 supported (decision 11 widened 2026-12-21) | `e2e/prepared-versions.md`, `decisions.md` |
+| Bridge CI on GitHub | checks out the public bundle and profiles, no token | |
 
 ## What a clean, feature-complete drop still needs
 
-1. **Owner decisions:** the bridge CI token (decision 1), widening decision 11, the gates, and the
-   three advisory entries of the 2.5 project that belong in the nexus projects.
+1. **Decisions:** all taken on 2026-12-21 (`decisions.md`); the first release waits.
 2. **Not built (Gap):** R25 to R28, which is WP19 of the plan (the shared layer).
 3. **Not proven (Partial):** R05, R11, R12, R13, R14, R16, R17 to R19, R23, R30, R34, R35.
