@@ -25,6 +25,7 @@ final class RouteRemoveCommand extends Command
 
     protected function configure(): void
     {
+        $this->setHelp(Help::text('kernel:route:remove'));
         $this
             ->addArgument('name', InputArgument::REQUIRED, 'Route name')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Print the change, write nothing')

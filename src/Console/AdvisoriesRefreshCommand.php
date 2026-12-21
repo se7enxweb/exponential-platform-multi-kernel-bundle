@@ -37,6 +37,7 @@ final class AdvisoriesRefreshCommand extends Command
 
     protected function configure(): void
     {
+        $this->setHelp(Help::text('kernel:advisories:refresh'));
         $this
             ->addOption('from', null, InputOption::VALUE_REQUIRED, 'Source composer.json: a file or an https:// URL', self::DEFAULT_SOURCE)
             ->addOption('token-env', null, InputOption::VALUE_REQUIRED, 'Environment variable with a token for a private https source (sent as a bearer token)')

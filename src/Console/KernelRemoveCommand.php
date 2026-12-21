@@ -57,6 +57,7 @@ final class KernelRemoveCommand extends Command
 
     protected function configure(): void
     {
+        $this->setHelp(Help::text('kernel:remove'));
         $this
             ->addArgument('name', InputArgument::REQUIRED, 'Instance name')
             ->addOption('keep-data', null, InputOption::VALUE_NONE, 'Remove the registration only (the default)')
