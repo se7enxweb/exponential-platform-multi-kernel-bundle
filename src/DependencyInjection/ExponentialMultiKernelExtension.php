@@ -166,10 +166,8 @@ final class ExponentialMultiKernelExtension extends Extension
             ->setArguments([new Reference(\Exponential\MultiKernel\Webhook\FileEventStore::class), $config['webhooks']['max_age']]);
         $accept = $config['accept_identity'];
         if ($accept['enabled']) {
-            $acceptKeys = [];
-            foreach ((array) $accept['keys'] as $id => $secret) {
-                $acceptKeys[(string) $id] = $secret;
-            }
+            // An env reference (json:...) resolves when the service is built, so it is passed as is.
+            $acceptKeys = $accept['keys'];
             $container->register('exponential_multi_kernel.accept_identity.keys', \Exponential\MultiKernel\Identity\KeyRing::class)
                 ->setFactory([\Exponential\MultiKernel\Identity\KeyRing::class, 'fromBase64'])->setArguments([$acceptKeys]);
             $container->register('exponential_multi_kernel.accept_identity.verifier', \Exponential\MultiKernel\Identity\AssertionVerifier::class)
