@@ -79,3 +79,7 @@ the Symfony 3.4 changes listed in `docs/no-flex.md`.
 - Added: PHPStan level 8 and the Symfony coding standard, both in CI; fixes from the analysis
   (unpack and PDO results checked, an empty FastCGI stream is one terminating record on every PHP).
 - Added: Install guide (`docs/install.md`) and upgrade notes (`UPGRADE.md`).
+- Added: Vendor isolation check (R02), branded page for upstreams that fail without output (R04),
+  nginx method fallback and a real-server edge parity test (R09), CSRF conformance probe (R21),
+  upstream cache tags merged into the platform's HTTP cache tags (R22), generic profile run against
+  a minimal app (R31).
