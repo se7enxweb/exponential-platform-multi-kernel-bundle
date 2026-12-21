@@ -82,3 +82,6 @@ Nothing is released yet. The first release of this branch will be `3.0.0.0`. Sam
   a minimal app (R31).
 - Added: kernel:add --identity=oauth: the instance becomes a public PKCE client of the platform's
   Exponential (exp:oauth:client); PKCE and server metadata helpers (WP17, R16 partial).
+- Added: One purge over the platform's HTTP cache, Varnish, Velocity and Cloudflare
+  (exponential:kernel:cache:purge, R23); signed CloudEvents from upstreams (R24); prefix_cookies
+  forwards an upstream's own session cookie (R11); WSGI, ASGI and Rack fixtures (R35).
