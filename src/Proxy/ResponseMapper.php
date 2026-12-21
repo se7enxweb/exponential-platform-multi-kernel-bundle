@@ -178,8 +178,7 @@ final class ResponseMapper
             $cookie->isSecure(),
             $cookie->isHttpOnly(),
             $cookie->isRaw(),
-            $cookie->getSameSite(),
-            method_exists($cookie, 'isPartitioned') && $cookie->isPartitioned(),
+            $cookie->getSameSite()
         );
     }
 }

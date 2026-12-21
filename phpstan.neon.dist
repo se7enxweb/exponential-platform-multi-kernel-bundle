@@ -1,7 +1,15 @@
-# Static analysis: level 8 (every type declared and checked, nullable values handled). Level 9's
-# `mixed` checks would need typed configuration arrays everywhere; that is the next step.
+# Static analysis: level 8 (every type declared and checked, nullable values handled). This branch
+# is made from 5.x with Rector; the analysis runs on the PHP it is analysed with, and every PHP the
+# branch supports lints the code in CI.
 parameters:
     level: 8
     paths:
         - src
     tmpDir: var/phpstan
+    ignoreErrors:
+        # Rector writes @readonly on downgraded promoted properties that keep a default value.
+        - identifier: property.readOnlyByPhpDocDefaultValue
+        # Symfony 5.4 and 3.4 type the config tree builder chain loosely (->end() may be null).
+        -
+            identifier: method.nonObject
+            path: src/DependencyInjection/Configuration.php

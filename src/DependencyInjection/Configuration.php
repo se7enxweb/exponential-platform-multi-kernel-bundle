@@ -18,6 +18,7 @@ final class Configuration implements ConfigurationInterface
     public function getConfigTreeBuilder(): TreeBuilder
     {
         $tree = new TreeBuilder('exponential_multi_kernel');
+        /** @var \Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition $root */
         $root = $tree->getRootNode();
 
         $root

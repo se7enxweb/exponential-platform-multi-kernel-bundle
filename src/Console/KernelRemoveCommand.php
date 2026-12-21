@@ -74,6 +74,9 @@ final class KernelRemoveCommand extends Command
      * @readonly
      */
     private iterable $providers = [];
+    /**
+     * @param iterable<RemoveStepProviderInterface> $providers
+     */
     public function __construct(
         ConfigFile $config,
         PlanWriter $plans,
@@ -88,7 +91,6 @@ final class KernelRemoveCommand extends Command
         $this->projectDir = $projectDir;
         $this->tables = $tables;
         $this->system = $system;
-        /** @var (\Closure(): \DateTimeImmutable)|null */
         $this->clock = $clock;
         $this->providers = $providers;
         parent::__construct();
