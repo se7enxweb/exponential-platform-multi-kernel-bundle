@@ -71,3 +71,8 @@ Nothing is released yet. The first release of this branch will be `3.0.0.0`. Sam
 - Added: Bridge steps for `kernel:remove --purge` (`RemoveStepProviderInterface`, `OwnDatabase`,
   `MoveIntoBackup`): an instance's own database and a companion outside the project, backed up first
   and undone on failure; the generated pool file and signing keys move into the backup too.
+- Added: `--help` text with examples and exit codes for every command (`Console\Help`); the doctor's
+  fixes name commands that exist.
+- Added: PHPStan level 8 and the Symfony coding standard, both in CI; fixes from the analysis
+  (unpack and PDO results checked, an empty FastCGI stream is one terminating record on every PHP).
+- Added: Install guide (`docs/install.md`) and upgrade notes (`UPGRADE.md`).
