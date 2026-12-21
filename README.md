@@ -16,12 +16,12 @@ installs and any HTTP application next to it:
 
 > **Status:** released as `1.4.0.0` (2026-12-21; later fixes count the last position, `1.4.0.1`); the
 > branch head is on Packagist as `6.x-dev`. Branch `6.x` targets
-> Exponential Platform DXP 6.x (Synergy 8.2, PHP 8.4+). The 2.x to 5.x branches follow.
+> Exponential Platform DXP 6.x (Synergy 8.2, PHP 8.4+). The 2.x to 5.x branches serve DXP 2.5 to 5.x (releases 1.0.0.0 to 1.3.0.0).
 
 No platform release requires this bundle or any foreign kernel. A site opts in on the console:
 
 ```bash
-composer require se7enxweb/exponential-platform-multi-kernel-bundle:^6.0
+composer require se7enxweb/exponential-platform-multi-kernel-bundle:~1.4.0.0
 bin/console exponential:kernel:add wordpress --path=/blog --dry-run
 ```
 
