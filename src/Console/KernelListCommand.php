@@ -37,6 +37,7 @@ final class KernelListCommand extends Command
 
     protected function configure(): void
     {
+        $this->setHelp(Help::text('kernel:list'));
         $this->addOption('format', null, InputOption::VALUE_REQUIRED, 'table, json or yaml', 'table');
     }
 

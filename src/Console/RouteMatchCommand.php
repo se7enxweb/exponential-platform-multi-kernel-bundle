@@ -36,6 +36,7 @@ final class RouteMatchCommand extends Command
 
     protected function configure(): void
     {
+        $this->setHelp(Help::text('kernel:route:match'));
         $this
             ->addArgument('url', InputArgument::REQUIRED, 'A URL or a path')
             ->addOption('method', null, InputOption::VALUE_REQUIRED, 'HTTP method', 'GET')
