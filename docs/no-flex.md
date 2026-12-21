@@ -21,7 +21,7 @@ nothing does, so the branch `2.x` of the bundle brings its own, reversible regis
 It runs before the console knows the bundle, so it is a plain script with no container:
 
 ```bash
-composer require se7enxweb/exponential-platform-multi-kernel-bundle:^2.0
+composer require se7enxweb/exponential-platform-multi-kernel-bundle:~1.0.0.0
 bin/mkb-install register --dry-run        # shows what would be added
 bin/mkb-install register                  # adds the Multi-Kernel bundle to AppKernel
 bin/mkb-install config                    # app/config/exponential_multi_kernel.yml + import
