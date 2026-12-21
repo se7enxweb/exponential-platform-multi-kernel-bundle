@@ -13,10 +13,18 @@ interface RunProviderInterface
 {
     public function supports(string $kernel): bool;
 
-    /** The arguments a `--cron` run uses (WordPress: cron event run --due-now). */
+    /**
+     * The arguments a `--cron` run uses (WordPress: cron event run --due-now).
+     *
+     * @return list<string>
+     */
     public function cronArguments(): array;
 
-    /** A reason when these arguments are refused, or null. */
+    /**
+     * A reason when these arguments are refused, or null.
+     *
+     * @param list<string> $args
+     */
     public function refuse(array $args): ?string;
 
     /** @throws \RuntimeException when the CLI is not installed (with the Composer command that adds it) */

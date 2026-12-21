@@ -47,7 +47,7 @@ final class CompatibilityChecker
         return $this->extendedVersions;
     }
 
-    /** @return array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool} */
+    /** @return array{symfony: list<array{int, int}>|null, php: string|null, gate: string|null, proxy_only?: bool, proxy_lines?: array<string, string>} */
     public function kernelFacts(string $kernel, string $version): array
     {
         return CompatibilityMatrix::kernelVersion($kernel, $version, $this->extendedVersions);

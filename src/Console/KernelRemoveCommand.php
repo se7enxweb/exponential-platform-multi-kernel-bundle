@@ -255,7 +255,7 @@ final class KernelRemoveCommand extends Command
                     }
                     $fs->mkdir($backup, 0700);
                     $fs->copy($configFile->path(), $backup . '/exponential_multi_kernel.yaml');
-                    if ([] !== $tables) {
+                    if ([] !== $tables && null !== $store) {
                         $store->dump((string) $dsn, $tables, $backup . '/tables.sql');
                     }
                     $fs->dumpFile($backup . '/manifest.json', (string) json_encode($manifest, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES));
@@ -378,6 +378,8 @@ final class KernelRemoveCommand extends Command
         }
 
         // 3. Confirmation.
+        /** @var \Symfony\Component\Console\Helper\QuestionHelper $helper */
+        $helper = $this->getHelper('question');
         if ($purge) {
             if ($input->getOption('yes')) {
                 if ($input->getOption('confirm-name') !== $name) {
@@ -389,7 +391,7 @@ final class KernelRemoveCommand extends Command
                 $output->writeln(sprintf('<error>--purge without a terminal needs --yes --confirm-name=%s.</error>', $name));
 
                 return ExitCode::REFUSED;
-            } elseif ($name !== $this->getHelper('question')->ask($input, $output, new Question(sprintf('Type "%s" to purge it: ', $name)))) {
+            } elseif ($name !== $helper->ask($input, $output, new Question(sprintf('Type "%s" to purge it: ', $name)))) {
                 $output->writeln('Nothing changed.');
 
                 return ExitCode::REFUSED;
@@ -400,7 +402,7 @@ final class KernelRemoveCommand extends Command
 
                 return ExitCode::REFUSED;
             }
-            if (!$this->getHelper('question')->ask($input, $output, new ConfirmationQuestion(sprintf('Remove "%s"? [y/N] ', $name), false))) {
+            if (!$helper->ask($input, $output, new ConfirmationQuestion(sprintf('Remove "%s"? [y/N] ', $name), false))) {
                 $output->writeln('Nothing changed.');
 
                 return ExitCode::REFUSED;

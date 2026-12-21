@@ -98,7 +98,9 @@ final class SystemApplyCommand extends Command
 
             return ExitCode::OK;
         }
-        if (!$input->getOption('yes') && (!$input->isInteractive() || !$this->getHelper('question')->ask($input, $output, new ConfirmationQuestion('Change the system configuration? [y/N] ', false)))) {
+        /** @var \Symfony\Component\Console\Helper\QuestionHelper $helper */
+        $helper = $this->getHelper('question');
+        if (!$input->getOption('yes') && (!$input->isInteractive() || !$helper->ask($input, $output, new ConfirmationQuestion('Change the system configuration? [y/N] ', false)))) {
             $output->writeln('Nothing changed. Pass --yes to apply.');
 
             return ExitCode::REFUSED;

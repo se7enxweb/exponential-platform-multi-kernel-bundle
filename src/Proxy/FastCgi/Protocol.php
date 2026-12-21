@@ -93,10 +93,9 @@ final class Protocol
     public static function stream(int $type, int $requestId, string $content): string
     {
         $out = '';
-        foreach (str_split($content, self::MAX_CONTENT - 7) as $chunk) {
-            if ('' !== $chunk) {
-                $out .= self::record($type, $requestId, $chunk);
-            }
+        // str_split('') is [''] before PHP 8.2: an empty stream is only its terminating record.
+        foreach ('' === $content ? [] : str_split($content, self::MAX_CONTENT - 7) as $chunk) {
+            $out .= self::record($type, $requestId, $chunk);
         }
 
         return $out . self::record($type, $requestId);
@@ -149,7 +148,8 @@ final class Protocol
 
             return $first;
         }
-        $value = unpack('N', (string) substr($data, $offset, 4))[1] & 0x7FFFFFFF;
+        $long = unpack('N', (string) substr($data, $offset, 4));
+        $value = (false === $long ? 0 : (int) $long[1]) & 0x7FFFFFFF;
         $offset += 4;
 
         return $value;
@@ -162,6 +162,9 @@ final class Protocol
             throw new FastCgiException('Truncated FastCGI record header.');
         }
         $h = unpack('Cversion/Ctype/nrequestId/ncontentLength/CpaddingLength/Creserved', $header);
+        if (false === $h) {
+            throw new FastCgiException('Malformed FastCGI record header.', \Exponential\MultiKernel\Proxy\UpstreamException::PROTOCOL);
+        }
 
         return [
             'version' => $h['version'],

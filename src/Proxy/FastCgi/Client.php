@@ -124,6 +124,9 @@ final class Client
                     break;
                 case Protocol::END_REQUEST:
                     $end = unpack('NappStatus/CprotocolStatus', $content);
+                    if (false === $end) {
+                        throw new FastCgiException(sprintf('FastCGI upstream %s sent a malformed end of request.', $this->address), UpstreamException::PROTOCOL);
+                    }
                     if (Protocol::REQUEST_COMPLETE !== $end['protocolStatus']) {
                         throw new FastCgiException(
                             sprintf('FastCGI upstream %s refused the request (protocol status %d).', $this->address, $end['protocolStatus']),
@@ -146,7 +149,7 @@ final class Client
             if (microtime(true) > $deadline) {
                 throw new FastCgiException(sprintf('FastCGI upstream %s did not answer within %d ms.', $this->address, $this->readTimeoutMs), UpstreamException::TIMEOUT);
             }
-            $chunk = fread($socket, $length - \strlen($data));
+            $chunk = fread($socket, max(1, $length - \strlen($data)));
             if (false === $chunk || '' === $chunk) {
                 $meta = stream_get_meta_data($socket);
                 if ($meta['timed_out']) {
