@@ -10,7 +10,6 @@ use Exponential\MultiKernel\Edge\EdgeExportException;
 use Exponential\MultiKernel\Edge\EdgeRoute;
 use Exponential\MultiKernel\Routing\Route;
 use Exponential\MultiKernel\Routing\RouteTable;
-use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -39,6 +38,7 @@ final class RouteExportCommand extends Command
      * @readonly
      */
     private PlanWriter $plans;
+
     public function __construct(
         ConfigFile $config,
         PlanWriter $plans
@@ -47,6 +47,7 @@ final class RouteExportCommand extends Command
         $this->plans = $plans;
         parent::__construct();
     }
+
     protected function configure(): void
     {
         $this
@@ -55,6 +56,7 @@ final class RouteExportCommand extends Command
             ->addOption('check', null, InputOption::VALUE_NONE, 'Run the server\'s config test on the result')
             ->addOption('plan-file', null, InputOption::VALUE_REQUIRED, 'Where to write the plan');
     }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $server = (string) $input->getOption('server');
@@ -87,6 +89,7 @@ final class RouteExportCommand extends Command
 
         return ExitCode::OK;
     }
+
     /**
      * The edge routes in match order.
      *

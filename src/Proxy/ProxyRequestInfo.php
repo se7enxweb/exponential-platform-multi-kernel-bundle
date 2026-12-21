@@ -31,6 +31,7 @@ final class ProxyRequestInfo
      * @readonly
      */
     public string $protocol = 'HTTP/1.1';
+
     public function __construct(string $scheme, string $host, int $port, string $remoteAddr, string $serverAddr = '127.0.0.1', string $protocol = 'HTTP/1.1')
     {
         $this->scheme = $scheme;

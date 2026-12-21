@@ -78,6 +78,7 @@ final class ForwardedHeadersTest extends TestCase
 
     /**
      * @param list<array<string, string>> $expected
+     *
      * @dataProvider rfcExamples
      */
     public function testParseForwarded(string $value, array $expected): void

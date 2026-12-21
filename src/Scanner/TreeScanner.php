@@ -12,16 +12,19 @@ final class TreeScanner
 {
     /**
      * @var list<string>
+     *
      * @readonly
      */
     private array $excludes = self::DEFAULT_EXCLUDES;
     /**
      * @var list<string>
+     *
      * @readonly
      */
     private array $skipPatterns = [];
     /**
      * @var list<string>
+     *
      * @readonly
      */
     private array $bundledPatterns = [];
@@ -39,8 +42,8 @@ final class TreeScanner
     private SymbolExtractor $extractor;
 
     /**
-     * @param list<string> $excludes       directory names skipped anywhere in the tree
-     * @param list<string> $skipPatterns   files skipped by relative path, see {@see NonWebFiles}
+     * @param list<string> $excludes        directory names skipped anywhere in the tree
+     * @param list<string> $skipPatterns    files skipped by relative path, see {@see NonWebFiles}
      * @param list<string> $bundledPatterns autoload-only third-party copies, see {@see BundledLibraries}
      */
     public function __construct(
@@ -109,7 +112,7 @@ final class TreeScanner
     private function readEagerFiles(string $root): void
     {
         foreach ($this->bundledPatterns as $pattern) {
-            if (substr_compare($pattern, '/*', -strlen('/*')) !== 0) {
+            if (0 !== substr_compare($pattern, '/*', -strlen('/*'))) {
                 continue;
             }
             $dir = (string) substr($pattern, 0, -2);
@@ -135,7 +138,7 @@ final class TreeScanner
             return true;
         }
         foreach (array_keys($this->knowsEager) as $dir) {
-            if (strncmp($relative, $dir . '/', strlen($dir . '/')) === 0) {
+            if (0 === strncmp($relative, $dir . '/', strlen($dir . '/'))) {
                 return !isset($this->eager[$relative]);
             }
         }
@@ -146,7 +149,7 @@ final class TreeScanner
     private function scanFile(SymbolSet $set, string $path, string $root): void
     {
         $code = @file_get_contents($path);
-        if (false === $code || strpos($code, '<?') === false) {
+        if (false === $code || false === strpos($code, '<?')) {
             return;
         }
         $relative = ltrim((string) substr($path, \strlen(rtrim($root, '/'))), '/');

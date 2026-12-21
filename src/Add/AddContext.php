@@ -48,9 +48,11 @@ final class AddContext
     public array $instance;
     /**
      * @var array<string, mixed>
+     *
      * @readonly
      */
     public array $options = [];
+
     /**
      * @param array<string, mixed> $instance the configuration entry being written (bridges may add to `options`)
      * @param array<string, mixed> $options  the command's options, by name
@@ -76,6 +78,7 @@ final class AddContext
 
     /**
      * @param mixed $default
+     *
      * @return mixed
      */
     public function option(string $name, $default = null)

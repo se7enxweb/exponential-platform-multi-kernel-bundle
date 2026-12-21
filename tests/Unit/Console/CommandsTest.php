@@ -158,7 +158,7 @@ final class CommandsTest extends TestCase
     public function testBridgeStepsArePlannedAppliedAndRolledBack(): void
     {
         $trace = [];
-        $provider = new class ($trace) implements \Exponential\MultiKernel\Add\AddStepProviderInterface {
+        $provider = new class($trace) implements \Exponential\MultiKernel\Add\AddStepProviderInterface {
             private array $trace;
             public bool $fail = false;
 

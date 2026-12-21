@@ -32,6 +32,7 @@ final class HttpTransport implements TransportInterface
     private int $readTimeoutMs = 15000;
     /**
      * @var array{cafile?: string, local_cert?: string, local_pk?: string, peer_name?: string}
+     *
      * @readonly
      */
     private array $tls = [];
@@ -80,7 +81,7 @@ final class HttpTransport implements TransportInterface
         $this->tls = $tls;
         $this->maxResponseBytes = $maxResponseBytes;
         $this->keepAlive = $keepAlive;
-        if (strncmp($address, 'unix://', strlen('unix://')) === 0 || strncmp($address, 'unix:', strlen('unix:')) === 0) {
+        if (0 === strncmp($address, 'unix://', strlen('unix://')) || 0 === strncmp($address, 'unix:', strlen('unix:'))) {
             $this->socketAddress = 'unix://' . preg_replace('#^unix:(//)?#', '', $address);
             $this->hostHeader = 'localhost';
             $this->secure = false;
@@ -150,7 +151,7 @@ final class HttpTransport implements TransportInterface
         $status = (int) $m[1];
         $headers = [];
         while ('' !== ($line = $this->readLine($socket, $deadline))) {
-            if (strpos($line, ':') === false) {
+            if (false === strpos($line, ':')) {
                 continue;
             }
             [$name, $value] = explode(':', $line, 2);
@@ -158,10 +159,10 @@ final class HttpTransport implements TransportInterface
         }
 
         $body = '';
-        $close = 'close' === strtolower($headers['connection'][0] ?? '') || strncmp($statusLine, 'HTTP/1.0', strlen('HTTP/1.0')) === 0;
+        $close = 'close' === strtolower($headers['connection'][0] ?? '') || 0 === strncmp($statusLine, 'HTTP/1.0', strlen('HTTP/1.0'));
         if ('HEAD' === $method || 204 === $status || 304 === $status || ($status >= 100 && $status < 200)) {
             // no body
-        } elseif (strpos(strtolower(implode(',', $headers['transfer-encoding'] ?? [])), 'chunked') !== false) {
+        } elseif (false !== strpos(strtolower(implode(',', $headers['transfer-encoding'] ?? [])), 'chunked')) {
             while (true) {
                 $size = hexdec(trim(explode(';', $this->readLine($socket, $deadline))[0]));
                 if (0 === $size) {
@@ -248,7 +249,7 @@ final class HttpTransport implements TransportInterface
     private function readLine($socket, float $deadline): string
     {
         $line = '';
-        while (substr_compare($line, "\n", -strlen("\n")) !== 0) {
+        while (0 !== substr_compare($line, "\n", -strlen("\n"))) {
             $this->checkDeadline($socket, $deadline);
             $chunk = fgets($socket, 8192);
             if (false === $chunk) {
@@ -297,6 +298,7 @@ final class HttpTransport implements TransportInterface
 
     /**
      * @param resource $socket
+     *
      * @return never
      */
     private function failRead($socket)

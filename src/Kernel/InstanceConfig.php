@@ -13,9 +13,11 @@ final class InstanceConfig
 {
     /**
      * @var array<string, mixed>
+     *
      * @readonly
      */
     public array $config;
+
     /** @param array<string, mixed> $config */
     public function __construct(array $config)
     {

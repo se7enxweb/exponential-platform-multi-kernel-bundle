@@ -20,23 +20,27 @@ final class AddStep
     public string $summary;
     /**
      * @var array<string, mixed>
+     *
      * @readonly
      */
     public array $plan;
     /**
      * @var \Closure(): void
+     *
      * @readonly
      */
     public \Closure $apply;
     /**
      * @var \Closure(): void|null
+     *
      * @readonly
      */
     public ?\Closure $rollback = null;
+
     /**
-     * @param array<string, mixed>     $plan     what the plan file and --dry-run show
-     * @param \Closure(): void         $apply
-     * @param (\Closure(): void)|null  $rollback
+     * @param array<string, mixed>    $plan     what the plan file and --dry-run show
+     * @param \Closure(): void        $apply
+     * @param (\Closure(): void)|null $rollback
      */
     public function __construct(string $name, string $summary, array $plan, \Closure $apply, ?\Closure $rollback = null)
     {

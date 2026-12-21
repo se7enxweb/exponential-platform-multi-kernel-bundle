@@ -17,6 +17,7 @@ final class Identity
     public ?string $login;
     /**
      * @var list<string>
+     *
      * @readonly
      */
     public array $roles = [];
@@ -28,6 +29,7 @@ final class Identity
      * @readonly
      */
     public ?string $language = null;
+
     /** @param list<string> $roles foreign roles, already mapped by the role map */
     public function __construct(?string $userId, ?string $login, array $roles = [], ?string $siteaccess = null, ?string $language = null)
     {

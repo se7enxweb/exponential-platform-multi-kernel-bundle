@@ -20,6 +20,7 @@ final class NativeSessionSwitch
 {
     /**
      * @var (\Closure(): void)|null
+     *
      * @readonly
      */
     private ?\Closure $restoreHandler = null;

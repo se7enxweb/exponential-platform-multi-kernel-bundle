@@ -51,7 +51,7 @@ final class InstanceRegistryBuilder
     }
 
     /**
-     * @param array<string, mixed>          $config
+     * @param array<string, mixed>         $config
      * @param list<KernelFactoryInterface> $factories
      */
     private static function create(string $name, array $config, array $factories): ForeignKernelInterface

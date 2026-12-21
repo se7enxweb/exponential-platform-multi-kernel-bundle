@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Exponential\MultiKernel\Console;
 
 use Exponential\MultiKernel\Routing\RouteTable;
-use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputInterface;
@@ -36,10 +35,12 @@ final class RouteListCommand extends Command
         $this->legacy = $legacy;
         parent::__construct();
     }
+
     protected function configure(): void
     {
         $this->addOption('format', null, InputOption::VALUE_REQUIRED, 'table, json or yaml', 'table');
     }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $section = $this->config->read();
@@ -74,7 +75,6 @@ final class RouteListCommand extends Command
             // Legacy answers through the legacy bridge's fallback router, after every route here.
             $rows[] = ['name' => '(legacy fallback)', 'priority' => -255, 'match' => '* (catch-all of the platform router)', 'upstream' => 'legacy', 'kernel' => 'legacy', 'mode' => 'in-process', 'routing' => 'platform'];
         }
-
 
         switch ($input->getOption('format')) {
             case 'json':

@@ -23,14 +23,17 @@ final class CompatibilityChecker
 {
     /**
      * @var array<string, bool|null>
+     *
      * @readonly
      */
     private array $gates = [];
     /**
      * @var list<string>
+     *
      * @readonly
      */
     private array $extendedVersions = [];
+
     /**
      * @param array<string, bool|null> $gates            gate id => true passed, false failed, null open
      * @param list<string>             $extendedVersions enabled CompatibilityMatrix::PENDING entries (off by default)
@@ -54,9 +57,9 @@ final class CompatibilityChecker
     }
 
     /**
-     * @param string      $requestedMode    auto, in-process or proxy
-     * @param string|null $sitePhp          the PHP version the site runs; defaults to the line's floor
-     * @param string|null $collidesWith     name of an in-process instance the scanner found a clash with
+     * @param string      $requestedMode auto, in-process or proxy
+     * @param string|null $sitePhp       the PHP version the site runs; defaults to the line's floor
+     * @param string|null $collidesWith  name of an in-process instance the scanner found a clash with
      */
     public function decide(
         string $line,

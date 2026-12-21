@@ -158,7 +158,7 @@ final class Protocol
     /** @return array{version: int, type: int, requestId: int, contentLength: int, paddingLength: int} */
     public static function decodeHeader(string $header): array
     {
-        if (\strlen($header) !== self::HEADER_LENGTH) {
+        if (self::HEADER_LENGTH !== \strlen($header)) {
             throw new FastCgiException('Truncated FastCGI record header.');
         }
         $h = unpack('Cversion/Ctype/nrequestId/ncontentLength/CpaddingLength/Creserved', $header);

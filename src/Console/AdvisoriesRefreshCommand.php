@@ -112,7 +112,7 @@ final class AdvisoriesRefreshCommand extends Command
 
             return (string) file_get_contents($from);
         }
-        if (strncmp($from, 'https://', strlen('https://')) !== 0) {
+        if (0 !== strncmp($from, 'https://', strlen('https://'))) {
             throw new \RuntimeException('Only https:// sources are read.');
         }
         $headers = ['User-Agent: exponential-mkb', 'Accept: application/json, text/plain'];

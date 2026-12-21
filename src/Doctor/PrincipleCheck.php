@@ -13,6 +13,7 @@ final class PrincipleCheck
 {
     /**
      * Package name patterns a platform package must never require.
+     *
      * @var mixed[]
      */
     public const FORBIDDEN = [
@@ -31,6 +32,7 @@ final class PrincipleCheck
 
     /**
      * Packages that belong to the multi-kernel family themselves, so they may depend on each other.
+     *
      * @var string
      */
     private const FAMILY = '#^se7enxweb/exponential-platform-(multi-kernel-|[a-z-]+-bridge$)#';
@@ -76,7 +78,7 @@ final class PrincipleCheck
         $out = [];
         foreach ($packages as $package) {
             $name = (string) ($package['name'] ?? '');
-            if (strncmp($name, 'se7enxweb/', strlen('se7enxweb/')) !== 0) {
+            if (0 !== strncmp($name, 'se7enxweb/', strlen('se7enxweb/'))) {
                 continue;
             }
             $violations = self::violations($package);

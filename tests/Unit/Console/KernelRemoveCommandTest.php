@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Exponential\MultiKernel\Tests\Unit\Console;
 
+use Exponential\MultiKernel\Add\AddRefusedException;
 use Exponential\MultiKernel\Console\ConfigFile;
 use Exponential\MultiKernel\Console\ExitCode;
 use Exponential\MultiKernel\Console\KernelRemoveCommand;
 use Exponential\MultiKernel\Console\PlanWriter;
-use Exponential\MultiKernel\Add\AddRefusedException;
 use Exponential\MultiKernel\Remove\InstanceData;
 use Exponential\MultiKernel\Remove\MoveIntoBackup;
 use Exponential\MultiKernel\Remove\OwnDatabase;
@@ -62,8 +62,9 @@ final class KernelRemoveCommandTest extends TestCase
 
     private function store(): TableStoreInterface
     {
-        return new class ($this->db) implements TableStoreInterface {
+        return new class($this->db) implements TableStoreInterface {
             private object $db;
+
             public function __construct(object $db)
             {
                 $this->db = $db;
@@ -71,7 +72,7 @@ final class KernelRemoveCommandTest extends TestCase
 
             public function tablesWithPrefix(string $dsn, string $prefix): ?array
             {
-                return 'mysql://down/x' === $dsn ? null : array_values(array_filter(array_keys($this->db->tables), static fn (string $t): bool => strncmp($t, $prefix, strlen($prefix)) === 0));
+                return 'mysql://down/x' === $dsn ? null : array_values(array_filter(array_keys($this->db->tables), static fn (string $t): bool => 0 === strncmp($t, $prefix, strlen($prefix))));
             }
 
             public function dump(string $dsn, array $tables, string $file): void
@@ -224,9 +225,10 @@ final class KernelRemoveCommandTest extends TestCase
 
     private function provider(string $companion, bool $refuse = false): RemoveStepProviderInterface
     {
-        return new class ($companion, $refuse) implements RemoveStepProviderInterface {
+        return new class($companion, $refuse) implements RemoveStepProviderInterface {
             private string $companion;
             private bool $refuse;
+
             public function __construct(string $companion, bool $refuse)
             {
                 $this->companion = $companion;

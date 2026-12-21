@@ -28,6 +28,7 @@ final class RequestContext
      * @readonly
      */
     public ?string $siteaccess = null;
+
     public function __construct(string $path, string $host = 'localhost', string $method = 'GET', ?string $siteaccess = null)
     {
         $this->path = $path;
@@ -77,7 +78,7 @@ final class RequestContext
             $out[] = $segment;
         }
         $normalized = '/' . implode('/', $out);
-        if ('/' !== $normalized && substr_compare($path, '/', -strlen('/')) === 0) {
+        if ('/' !== $normalized && 0 === substr_compare($path, '/', -strlen('/'))) {
             $normalized .= '/';
         }
 

@@ -11,7 +11,6 @@ use Exponential\MultiKernel\Run\RunContext;
 use Exponential\MultiKernel\Run\RunProviderInterface;
 use Exponential\MultiKernel\Run\TimerUnits;
 use Psr\Container\ContainerInterface;
-use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -42,6 +41,7 @@ final class KernelRunCommand extends Command
     private ContainerInterface $configs;
     /**
      * @var iterable<RunProviderInterface>
+     *
      * @readonly
      */
     private iterable $providers;
@@ -53,6 +53,7 @@ final class KernelRunCommand extends Command
      * @readonly
      */
     private string $projectDir;
+
     /** @param iterable<RunProviderInterface> $providers */
     public function __construct(
         ConfigFile $config,
@@ -68,6 +69,7 @@ final class KernelRunCommand extends Command
         $this->projectDir = $projectDir;
         parent::__construct();
     }
+
     protected function configure(): void
     {
         $this
@@ -78,6 +80,7 @@ final class KernelRunCommand extends Command
             ->addOption('site', null, InputOption::VALUE_REQUIRED, 'Site name for the timer units (default: the project directory name)')
             ->addOption('print', null, InputOption::VALUE_NONE, 'Print the command line instead of running it');
     }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $name = (string) $input->getArgument('name');

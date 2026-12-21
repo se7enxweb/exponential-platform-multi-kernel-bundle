@@ -9,6 +9,7 @@ final class InMemoryNonceStore implements NonceStore
 {
     /**
      * @var \Closure(): int|null
+     *
      * @readonly
      */
     private ?\Closure $clock = null;

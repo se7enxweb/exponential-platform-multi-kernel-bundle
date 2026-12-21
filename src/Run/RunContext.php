@@ -17,6 +17,7 @@ final class RunContext
     public string $kernel;
     /**
      * @var array<string, mixed>
+     *
      * @readonly
      */
     public array $instance;
@@ -26,6 +27,7 @@ final class RunContext
     public string $projectDir;
     /**
      * @var list<string>
+     *
      * @readonly
      */
     public array $args;
@@ -33,6 +35,7 @@ final class RunContext
      * @readonly
      */
     public bool $cron = false;
+
     /**
      * @param array<string, mixed> $instance the instance's configuration, env references resolved
      * @param list<string>         $args     the arguments after `--`

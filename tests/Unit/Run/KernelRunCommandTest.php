@@ -44,8 +44,9 @@ final class KernelRunCommandTest extends TestCase
     {
         $executed = &$this->executed;
         $context = &$this->context;
-        $provider = new class ($context) implements RunProviderInterface {
+        $provider = new class($context) implements RunProviderInterface {
             private ?RunContext $context;
+
             public function __construct(?RunContext &$context)
             {
                 $this->context = &$context;
@@ -73,9 +74,10 @@ final class KernelRunCommandTest extends TestCase
                 return new RunSpec(array_merge(['/opt/wp-cli.phar', '--path=' . ($context->instance['root'] ?? '/x')], $context->args), '/srv', ['WP_CONFIG_PATH' => '/srv/run/wp-config.php']);
             }
         };
-        $executor = new class ($executed, $exit) implements ProcessExecutorInterface {
+        $executor = new class($executed, $exit) implements ProcessExecutorInterface {
             private array $executed;
             private int $exit;
+
             public function __construct(array &$executed, int $exit)
             {
                 $this->executed = &$executed;
