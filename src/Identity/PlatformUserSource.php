@@ -49,7 +49,7 @@ final class PlatformUserSource implements UserSourceInterface
                     continue;
                 }
                 $seen[$gid] = true;
-                for ($offset = 0; ; $offset += 100) {
+                for ($offset = 0;; $offset += 100) {
                     $batch = $service->loadUsersOfUserGroup($group, $offset, 100);
                     foreach ($batch as $user) {
                         $out[(string) $user->id] = ['id' => (string) $user->id, 'login' => (string) $user->login, 'enabled' => (bool) $user->enabled];
