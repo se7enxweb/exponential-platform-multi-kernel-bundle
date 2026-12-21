@@ -1,4 +1,5 @@
 <?php
+
 // MKB-R05: the nightly latency check. Sequential requests, after a warm-up, measured three ways:
 //   http hop   HttpTransport to a PHP built-in server script                 budget p95 <= 25 ms
 //   proxy      the whole ProxyKernel (forwarded headers, mapping, cookies)   budget p95 <= 25 ms
