@@ -60,7 +60,7 @@ final class ProxyKernelFactory implements KernelFactoryInterface
         }
 
         $publicBase = (string) ($config['public_base_url'] ?? '');
-        $mapper = new ResponseMapper($name, $publicBase, $config['upstream_base_urls'] ?? [], (bool) ($config['prefix_cookies'] ?? false));
+        $mapper = new ResponseMapper($name, $publicBase, $config['upstream_base_urls'] ?? [], (bool) ($config['prefix_cookies'] ?? false), array_map('strval', (array) ($config['asset_prefixes'] ?? [])));
 
         $signer = null;
         $identity = $config['identity'] ?? [];

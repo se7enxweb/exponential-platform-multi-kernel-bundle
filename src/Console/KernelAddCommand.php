@@ -329,6 +329,12 @@ final class KernelAddCommand extends Command
             }
         }
 
+        // MKB-R18: the profile's asset prefixes, relative ones under the instance's public base.
+        $assets = null !== $profile ? (array) ($profile->data()['asset_prefixes'] ?? []) : [];
+        if ([] !== $assets) {
+            $base = rtrim((string) ($instance['public_base_url'] ?? ''), '/');
+            $instance['asset_prefixes'] = array_map(static fn ($to): string => preg_match('#^https?://#', (string) $to) ? (string) $to : $base . '/' . ltrim((string) $to, '/'), $assets);
+        }
         $section['instances'] = $instances + [$name => $instance];
         $section['routes'] = $table->toConfig();
         if ('none' !== $position) {

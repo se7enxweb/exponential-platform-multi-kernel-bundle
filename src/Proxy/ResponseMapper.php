@@ -26,13 +26,16 @@ final class ResponseMapper
     /**
      * @param string       $instance      instance name, used as tag namespace and cookie prefix
      * @param string       $publicBase    public base URL of the upstream, e.g. "https://www.example.com/blog"
-     * @param list<string> $upstreamBases base URLs the upstream believes it lives at
+     * @param list<string>          $upstreamBases base URLs the upstream believes it lives at
+     * @param array<string, string> $assetPrefixes upstream path prefix => public URL prefix (MKB-R18),
+     *                                             e.g. "/wp-content/uploads/" => "https://cdn.example.com/uploads/"
      */
     public function __construct(
         private readonly string $instance,
         private readonly string $publicBase,
         private readonly array $upstreamBases = [],
         private readonly bool $prefixCookieNames = false,
+        private readonly array $assetPrefixes = [],
     ) {
     }
 
@@ -88,6 +91,11 @@ final class ResponseMapper
                 $response->headers->set($name, $this->rewriteUrl($values[0]));
                 continue;
             }
+            if ('link' === $name) {
+                // Preload and canonical links point at the public site (and at the asset host).
+                $response->headers->set($name, array_map(fn (string $v): string => (string) preg_replace_callback('/<([^>]*)>/', fn (array $m): string => '<' . $this->rewriteUrl($m[1]) . '>', $v), $values));
+                continue;
+            }
             if ('refresh' === $name) {
                 $response->headers->set($name, preg_replace_callback(
                     '/(url\s*=\s*)(\S+)/i',
@@ -116,6 +124,10 @@ final class ResponseMapper
 
     public function rewriteUrl(string $url): string
     {
+        $asset = $this->assetUrl($url);
+        if (null !== $asset) {
+            return $asset;
+        }
         $public = rtrim($this->publicBase, '/');
         foreach ($this->upstreamBases as $base) {
             $base = rtrim($base, '/');
@@ -131,6 +143,40 @@ final class ResponseMapper
         }
 
         return $url;
+    }
+
+    /**
+     * MKB-R18: an upstream URL under one of the profile's asset prefixes goes to the public asset
+     * location: absolute on an upstream base, or root-relative. The longest prefix wins.
+     */
+    public function assetUrl(string $url): ?string
+    {
+        if ([] === $this->assetPrefixes) {
+            return null;
+        }
+        $path = null;
+        foreach ($this->upstreamBases as $base) {
+            $base = rtrim($base, '/');
+            if (str_starts_with($url, $base . '/')) {
+                $path = substr($url, \strlen($base));
+                break;
+            }
+        }
+        if (null === $path && str_starts_with($url, '/') && !str_starts_with($url, '//')) {
+            $path = $url;
+        }
+        if (null === $path) {
+            return null;
+        }
+        $prefixes = $this->assetPrefixes;
+        uksort($prefixes, static fn (string $a, string $b): int => \strlen($b) <=> \strlen($a));
+        foreach ($prefixes as $from => $to) {
+            if ('' !== $from && str_starts_with($path, $from)) {
+                return $to . substr($path, \strlen($from));
+            }
+        }
+
+        return null;
     }
 
     private function mapCookie(string $header): ?Cookie
