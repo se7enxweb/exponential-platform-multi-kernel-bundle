@@ -61,6 +61,7 @@ final class RouteAddCommand extends Command
     }
     protected function interact(InputInterface $input, OutputInterface $output): void
     {
+        /** @var \Symfony\Component\Console\Helper\QuestionHelper $helper */
         $helper = $this->getHelper('question');
         if (null === $input->getOption('upstream')) {
             $instances = array_keys($this->config->read()['instances'] ?? []);

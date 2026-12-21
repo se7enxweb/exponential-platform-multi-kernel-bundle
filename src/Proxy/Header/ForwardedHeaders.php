@@ -66,7 +66,7 @@ final class ForwardedHeaders
     }
 
     /**
-     * @param array<string, list<string>|string> $clientHeaders the request headers as received
+     * @param array<array-key, list<string|null>|string> $clientHeaders the request headers as received
      * @param string                             $remoteAddr    the address of the hop that reached the platform
      *
      * @return array<string, string> the headers to send upstream (lower-case names)
@@ -85,7 +85,7 @@ final class ForwardedHeaders
         foreach ($clientHeaders as $name => $values) {
             if ('connection' === strtolower((string) $name)) {
                 foreach ((array) $values as $v) {
-                    foreach (explode(',', $v) as $token) {
+                    foreach (explode(',', (string) $v) as $token) {
                         $connectionTokens[] = strtolower(trim($token));
                     }
                 }
@@ -157,7 +157,7 @@ final class ForwardedHeaders
         return false;
     }
 
-    /** @param array<string, list<string>|string> $headers */
+    /** @param array<array-key, list<string|null>|string> $headers */
     private static function headerValue(array $headers, string $lowerName): ?string
     {
         foreach ($headers as $name => $values) {

@@ -151,7 +151,7 @@ final class MultiKernelRequestListener implements EventSubscriberInterface
         }
         try {
             $match = $this->platformRouter->matchRequest($request);
-        } catch (RoutingException|NotFoundHttpException $exception) {
+        } catch (RoutingException $exception) {
             return false;
         }
 
