@@ -168,7 +168,15 @@ final class HubListener
     private function roles(): array
     {
         $token = null !== $this->tokens && method_exists($this->tokens, 'getToken') ? $this->tokens->getToken() : null;
-        $names = \is_object($token) && method_exists($token, 'getRoleNames') ? array_map('strval', $token->getRoleNames()) : [];
+        $names = [];
+        if (\is_object($token) && method_exists($token, 'getRoleNames')) {
+            $names = array_map('strval', $token->getRoleNames());
+        } elseif (\is_object($token) && method_exists($token, 'getRoles')) {
+            // Symfony 3.4 (platform 2.5): Role objects.
+            foreach ($token->getRoles() as $role) {
+                $names[] = \is_object($role) && method_exists($role, 'getRole') ? (string) $role->getRole() : (string) $role;
+            }
+        }
         if (null !== $this->platformRoles) {
             $names = array_merge($names, $this->platformRoles->names());
         }
