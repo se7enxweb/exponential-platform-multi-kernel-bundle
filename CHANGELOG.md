@@ -5,6 +5,10 @@
 Nothing is released yet. The first release of this branch will be `5.0.0.0`. It carries the
 same code as `6.x`, on Synergy 7.4 and PHP 8.3+.
 
+- Updated: Decisions of 2026-12-21 (`docs/decisions.md`): WordPress 7 and Drupal 12 supported, the
+  gates that passed on the line on by default, Joomla proxied on every line.
+- Added: The platform asserts its signed-in reader to proxied upstreams; a platform that is itself
+  an upstream signs the asserted login in per request (`accept_identity`).
 - Added: Kernel contract (`ForeignKernelInterface`), lazy instance registry and kernel factories.
 - Added: Mode selection per line, kernel and version, matching the compatibility matrix (MKB-R01).
 - Added: Process state guard for in-process kernels: superglobals, cwd, handlers, locale,
