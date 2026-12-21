@@ -11,7 +11,7 @@ where it lives in the code. An open decision is listed as open; nothing open is 
 | 11 | Supported versions widened: **WordPress 7** and **Drupal 12** join the matrix. The bridges' Composer conflicts move up one major (`johnpbloch/wordpress-core >=8.0`, `drupal/core >=13.0`); the profiles list `7` and `12` (profile `1.1.x-dev`); the `next` branches are merged. `extended_versions` keeps accepting `wordpress:7` and `drupal:12`, so an existing configuration keeps working. | `CompatibilityMatrix::KERNELS`, `PROMOTED` |
 | Gates | The WP0 gates that passed are on by default on their line: 5.x Laravel 11 to 13, Symfony 7 apps, Drupal 11 inside the session switch; 6.x Laravel 13 and Symfony 8 apps. `exponential_multi_kernel.gates` overrides a default. Drupal 12 has its own gate (`drupal-session-12`), not proven yet, so it is proxied. | `CompatibilityMatrix::PASSED_GATES` per branch |
 | Joomla | Proxied on every line (its global state is not shared in-process). | `KERNELS['joomla']` (`proxy_only`) |
-| CodeIgniter | Proxied on 2.5 (no supported CodeIgniter 4 resolves next to Synergy 3.4). | `KERNELS['codeigniter']` (`proxy_lines`) |
+| CodeIgniter | Proxied on 2.5 (no supported CodeIgniter 4 resolves next to Synergy 3.4), and on 3.3 and 4.6 (4.4.8 resolves there; in-process runs on CodeIgniter's worker mode, 4.7 and later). | `KERNELS['codeigniter']` (`proxy_lines`) |
 | Drupal 10 | Proxied on every line. | `KERNELS['drupal']['10']` |
 | Legacy | The Exponential legacy adapter is on by default (the instance `legacy`). | `exponential_multi_kernel.legacy` |
 | Option name | `--kernel-version` (the console keeps `--version` for itself). | `kernel:add` |

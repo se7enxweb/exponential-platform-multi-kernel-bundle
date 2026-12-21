@@ -59,8 +59,14 @@ final class CompatibilityMatrix
             '6' => ['symfony' => [[7, 0]], 'php' => '8.3', 'gate' => null, 'proxy_only' => true],
         ],
         'codeigniter' => [
-            // WP0: on 2.5 (Synergy 3.4, psr/log 1) only 4.0.0-alpha.3 resolves. Proxy there.
-            '4' => ['symfony' => null, 'php' => '8.1', 'gate' => null, 'proxy_lines' => ['2.5' => 'no supported CodeIgniter 4 release resolves next to Synergy 3.4 (WP0)']],
+            // WP0: on 2.5 (Synergy 3.4, psr/log 1) only 4.0.0-alpha.3 resolves; on 3.3 and 4.6 the
+            // newest is 4.4.8. In-process runs on CodeIgniter's worker mode, which came with 4.7
+            // (the CodeIgniter bridge, 2026-12-21), so those three lines proxy.
+            '4' => ['symfony' => null, 'php' => '8.1', 'gate' => null, 'proxy_lines' => [
+                '2.5' => 'no supported CodeIgniter 4 release resolves next to Synergy 3.4 (WP0)',
+                '3.3' => 'CodeIgniter 4.4.8 is the newest release next to Synergy 5.4 (WP0); in-process needs its worker mode (4.7)',
+                '4.6' => 'CodeIgniter 4.4.8 is the newest release next to Synergy 5.4 (WP0); in-process needs its worker mode (4.7)',
+            ]],
         ],
         'exponential' => ['*' => ['symfony' => null, 'php' => null, 'gate' => null, 'proxy_only' => true]],
         'generic' => ['*' => ['symfony' => null, 'php' => null, 'gate' => null, 'proxy_only' => true]],
