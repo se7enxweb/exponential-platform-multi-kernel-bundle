@@ -1,0 +1,45 @@
+{
+    "instance": "blog",
+    "role_map": {
+        "ROLE_EXP_ADMINISTRATOR": [
+            "administrator"
+        ],
+        "ROLE_EXP_EDITOR": [
+            "editor"
+        ],
+        "ROLE_EXP_MEMBER": [
+            "subscriber"
+        ]
+    },
+    "users": 4,
+    "linked": 3,
+    "links": [
+        {
+            "user_id": "10",
+            "login": "anonymous",
+            "roles": []
+        },
+        {
+            "user_id": "14",
+            "login": "admin",
+            "roles": [
+                "administrator"
+            ]
+        },
+        {
+            "user_id": "61",
+            "login": "editor1",
+            "roles": [
+                "editor",
+                "subscriber"
+            ]
+        },
+        {
+            "user_id": "62",
+            "login": "member1",
+            "roles": [
+                "subscriber"
+            ]
+        }
+    ]
+}

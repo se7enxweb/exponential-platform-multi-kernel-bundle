@@ -195,6 +195,7 @@ final class Configuration implements ConfigurationInterface
                                     ->arrayNode('redirect_uris')->scalarPrototype()->end()->end()
                                     ->scalarNode('discovery')->defaultNull()->info('oidc: the OpenID Connect discovery document (<issuer>/.well-known/openid-configuration).')->end()
                                     ->arrayNode('scopes')->scalarPrototype()->end()->info('oidc: the scopes the upstream asks for; openid is always one.')->end()
+                                    ->variableNode('role_map')->defaultValue([])->info('Platform role => upstream role(s), e.g. ROLE_EXP_EDITOR: editor (MKB-R17). With a map only mapped roles are asserted.')->end()
                                 ->end()
                             ->end()
                             ->arrayNode('webhook')

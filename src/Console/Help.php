@@ -103,6 +103,17 @@ the URLs the tag index saw). Upstreams can ask for the same with a signed CloudE
   <info>%command.full_name% blog --tag=post-42</info>
   <info>%command.full_name% shop --tag=product-7 --tag=category-3 --format=json</info>
 TXT,
+        'kernel:sync-users' => <<<'TXT'
+Writes an instance's link table (MKB-R17): every enabled platform user with the upstream roles the
+instance's role map gives them, to var/multi-kernel/links/<instance>.json. Only the user id, the
+login and the mapped roles leave the platform; users the map gives no role are listed unlinked.
+
+  <info>%command.full_name% blog --dry-run</info>
+  <info>%command.full_name% blog --format=json</info>
+
+The role map is part of the instance's identity settings:
+  identity: { mode: assertion, keys: ..., role_map: { ROLE_EXP_ADMINISTRATOR: administrator, ROLE_EXP_EDITOR: editor } }
+TXT,
         'kernel:status' => <<<'TXT'
 Shows each instance, how its routes treat responses (prefix stripped, body rewritten or passed
 through as it is) and whether a proxied upstream answers a connection. Exit code 5 when one
