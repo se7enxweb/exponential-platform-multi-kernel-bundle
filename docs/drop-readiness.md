@@ -8,7 +8,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 | | Met | Partial | Gap |
 |---|---|---|---|
-| Count | 19 | 13 | 4 |
+| Count | 24 | 12 | 0 |
 
 ## A. Execution model
 
@@ -29,7 +29,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 | R08 Route console | Met | `Console\Route*Command`, `Console\PlanWriter` | `CommandsTest::testRouteAddListRemoveLeavesFileByteIdentical`, `testDryRunChangesNothing` | | Prompts in `route:add`; every change writes a plan. |
 | R09 Edge and bundle routing | Met | `Edge\EdgeExporter` (nginx sends other methods to the next broader route, as the matcher), `Edge\ConfigCheck` | `EdgeExporterTest` (golden files, `apachectl -t`, `nginx -t`, `caddy validate`), `Integration\EdgeParityTest` (real nginx and Caddy) | `e2e/partials-closed.md` | Velocity takes whole hosts only. |
 | R10 Legacy in-process fallback | Met | `Legacy\LegacyAdapterPass`, `Legacy\LegacyKernel` | `LegacyAdapterTest`, `spike/legacy/run-inside.php` | `wp0/README.md` (real 2.5 and 3.3 kernels, 6/6 checks) | Legacy appears in `route:list` as the fallback row. |
-| R11 Exponential as targets | Partial | matrix row `exponential` (proxy only), profile package `exponential`, `prefix_cookies` for the target's own `eZSESSID` | `ProxyKernelTest::testPrefixedCookiesTravelBackUnprefixedAndAloneUpstream` | `e2e/wp24-exponential-target.md` (DXP 6.x -> Exponential 6.0.15: conformance, sign-in, containment) | Three of the four pairs, cache purge for a target and platform identity into a target are not shown. |
+| R11 Exponential as targets | Partial | matrix row `exponential` (proxy only), profile package `exponential`, `prefix_cookies` for the target's own `eZSESSID` | `ProxyKernelTest::testPrefixedCookiesTravelBackUnprefixedAndAloneUpstream` | `e2e/wp24-exponential-target.md` (DXP 6.x -> Exponential 6.0.15; 6.x -> 2.5 and 4.6 -> 6.x PASS; 5.x -> 3.3 13 of 14; identity and purge into a target) | The 5.x -> 3.3 pair's missing page is a 500 from the 3.3 project's own theme; no purge round trip against a 2.5 target (no tags on its private pages). |
 
 ## C. Headers and trust
 
@@ -61,7 +61,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 | Req | Status | Code | Tests | Proof | Gap or note |
 |---|---|---|---|---|---|
 | R22 Tag ingestion | Met | `ResponseMapper` (collect and namespace), `EventListener\CacheTagListener` (FOSHttpCache tagger or the platform tag header, limits) | `CacheTagListenerTest`, `ProxyKernelTest` | `e2e/partials-closed.md` | |
-| R23 One purge | Partial | `Cache\PurgeDispatcher` with the platform, Varnish (xkey), Velocity (by URL) and Cloudflare (by tag or URL) layers, `Cache\TagUrlIndex`, `exponential:kernel:cache:purge` | `PurgeTest` | `e2e/wp18-purge-and-events.md` (real Varnish: HIT to MISS) | Velocity and Cloudflare proven at the API level only; the platform cache's MISS not checked. |
+| R23 One purge | Partial | `Cache\PurgeDispatcher` with the platform, Varnish (xkey), Velocity (by URL) and Cloudflare (by tag or URL) layers, `Cache\TagUrlIndex`, `exponential:kernel:cache:purge` | `PurgeTest` | `e2e/wp18-purge-and-events.md` (real Varnish and real Velocity: HIT to MISS; Cloudflare at the API level, by decision) | The platform cache's own MISS not checked. |
 | R24 Upstream-driven invalidation | Met | `Webhook\CloudEventVerifier` (HMAC, 300 s, replay store), `Webhook\WebhookListener` (`/_exp_mkb/events/<instance>`, tags namespaced to the instance) | `WebhookTest` | `e2e/wp18-purge-and-events.md` (real project: 401, 202 in 28 ms with Varnish MISS, 409) | |
 
 ## G. Shared layer
@@ -93,7 +93,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 | Req | Status | Code | Tests | Proof | Gap or note |
 |---|---|---|---|---|---|
 | R34 PHP frameworks in scope | Partial | bridges and profiles for WordPress, Laravel, Drupal, Joomla, with passing conformance | bridge suites, conformance | `e2e/conformance-runs.md` | Symfony app and CodeIgniter have matrix rows and gates but no bridge or profile; the Exponential target profile is missing (R11). |
-| R35 Non-PHP stacks | Partial | matrix rows `plone`, `wsgi`, `asgi`, `rack` (proxy only); reference profiles in the generic package (`standards/`) | fixtures `tests/Fixtures/standards/` | `e2e/wp25-non-php-standards.md` (WSGI, ASGI, Rack: PASS) | No Plone site run yet. |
+| R35 Non-PHP stacks | Met | matrix rows `plone`, `wsgi`, `asgi`, `rack` (proxy only); reference profiles in the generic package (`standards/`) | fixtures `tests/Fixtures/standards/` | `e2e/wp25-non-php-standards.md` (WSGI, ASGI, Rack, a real Plone 6 site: PASS) | |
 | R36 Opt-in only | Met | nothing in the platform requires the bundle; `Doctor\PrincipleCheck`; principle gate in this bundle's and every bridge's CI | `DoctorChecksTest` | | The gate in the platform repositories' own CI is the platform's to add (not touched here). |
 
 ## Beyond the requirements
@@ -110,5 +110,5 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 ## What a clean, feature-complete drop still needs
 
 1. **Decisions:** all taken on 2026-12-21 (`decisions.md`); the first release waits.
-2. **Not built (Gap):** R25 to R28, which is WP19 of the plan (the shared layer).
-3. **Not proven (Partial):** R05, R11, R12, R13, R14, R16, R17 to R19, R23, R30, R34, R35.
+2. **Not built (Gap):** none.
+3. **Not proven (Partial):** R05, R11, R12, R13, R14, R16, R17 to R19, R23, R30, R34.

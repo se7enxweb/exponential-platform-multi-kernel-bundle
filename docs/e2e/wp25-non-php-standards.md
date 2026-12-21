@@ -32,3 +32,12 @@ fixture (`GenericProfileConformanceTest`).
   install is a larger throwaway than this session's).
 
 R35 moves from not built to partial.
+
+## Plone 6 (2026-12-21)
+
+A throwaway Plone 6.1 backend (the official `plone/plone-backend` image, Classic UI, site id
+`Plone`) proxied by the DXP 6.x project for the host `plone.local`, checked with the Plone
+reference profile (`standards/plone.yaml`, now probing a real site): PASS, 14 of 14, p95 74.0 ms
+over 20 requests (`conformance-plone.json`). The anonymous redirect to Plone's login arrives
+rewritten to the public host.
+

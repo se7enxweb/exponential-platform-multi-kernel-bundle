@@ -33,3 +33,14 @@
   not checked for a MISS.
 
 R23 moves from not built to partial; R24 is met.
+
+## Velocity (2026-12-21)
+
+A throwaway Velocity (`sbin/qbixserver.php`, response cache on, a panel password set) caches a
+page; one purge through the bundle's dispatcher (tag -> URL from the tag index ->
+`VelocityPurgeLayer` -> `POST /Q/api/cache/purge`) turns the next request into a MISS with a newly
+rendered page, and the one after is a HIT again (`wp18-velocity-purge.json`,
+`spike/wp18/velocity_purge_check.php`). Velocity's panel API takes a session, not the dashboard
+token, so the layer now signs in with `purge.velocity.password` and again when the session has
+expired. Cloudflare stays at the API level (unit tests), by decision.
+
