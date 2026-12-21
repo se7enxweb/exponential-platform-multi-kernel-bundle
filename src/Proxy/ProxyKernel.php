@@ -207,6 +207,11 @@ final class ProxyKernel implements ForeignKernelInterface
         } else {
             $this->breaker->success();
         }
+        // A fatal error or exit() under PHP-FPM leaves a 5xx with no body: the visitor gets the
+        // platform's branded page with the correlation id instead of a blank page (MKB-R04).
+        if ($result['status'] >= 500 && '' === trim($result['body'])) {
+            throw new UpstreamException(sprintf('Upstream "%s" answered %d with an empty body (fatal error or exit).', $this->name, $result['status']), UpstreamException::FAILED);
+        }
 
         $response = $this->mapper->map($result['status'], $result['headers'], $result['body']);
         $response->headers->set('x-request-id', $correlationId);

@@ -6,6 +6,17 @@
     "type": "object",
     "required": ["schema", "name", "kernel", "versions", "transport", "conformance"],
     "additionalProperties": false,
+    "definitions": {
+        "csrfExpect": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "status": {"type": "array", "items": {"type": "integer"}},
+                "body_contains": {"type": "string"},
+                "body_lacks": {"type": "string"}
+            }
+        }
+    },
     "properties": {
         "schema": {"const": 1},
         "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
@@ -67,6 +78,21 @@
                                 }
                             }
                         }
+                    }
+                },
+                "csrf": {
+                    "type": "object",
+                    "description": "MKB-R21: a form is fetched, then posted once with its token and once without; both answers are checked. Cookies from the form page go with the posts.",
+                    "required": ["form", "action", "token", "with_token", "without_token"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "form": {"type": "string", "pattern": "^/"},
+                        "action": {"type": "string", "pattern": "^/"},
+                        "token": {"type": "string", "description": "Regular expression on the form page; group 1 is the field name, group 2 (optional) its value (default 1)."},
+                        "fields": {"type": "object", "additionalProperties": {"type": "string"}},
+                        "follow": {"type": "boolean", "description": "Follow one redirect after the post (GET, with the cookies) before checking."},
+                        "with_token": {"$ref": "#/definitions/csrfExpect"},
+                        "without_token": {"$ref": "#/definitions/csrfExpect"}
                     }
                 },
                 "missing_path": {"type": "string", "pattern": "^/", "description": "Path that must stay the upstream's 404 (default /__mkb_conformance_missing__). A kernel that redirects to add a trailing slash (WordPress) names the slashed form."},

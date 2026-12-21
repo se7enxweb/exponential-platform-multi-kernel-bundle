@@ -151,4 +151,76 @@ final class ProfileTest extends TestCase
         $report = (new ConformanceRunner())->run($down, (new ProfileLoader())->load(self::FIXTURE), 'https://www.example.com/blog', 1);
         self::assertStringStartsWith('upstream failed: connect', $report['checks'][0]['detail']);
     }
+
+    public function testCsrfProbeAcceptsTheTokenAndRefusesItsAbsence(): void
+    {
+        $upstream = new class implements \Exponential\MultiKernel\Kernel\ForeignKernelInterface {
+            public bool $stripTokens = false;
+
+            public function getName(): string
+            {
+                return 'portal';
+            }
+
+            public function getKernelType(): string
+            {
+                return 'joomla';
+            }
+
+            public function getMode(): string
+            {
+                return \Exponential\MultiKernel\Kernel\KernelMode::Proxy;
+            }
+
+            /**
+             * @return mixed
+             */
+            public function runInside(callable $callback)
+            {
+                return $callback();
+            }
+
+            public function matches(\Symfony\Component\HttpFoundation\Request $request): bool
+            {
+                return true;
+            }
+
+            public function reset(): void
+            {
+            }
+
+            public function handle(\Symfony\Component\HttpFoundation\Request $request): \Symfony\Component\HttpFoundation\Response
+            {
+                $path = $request->getPathInfo();
+                if ('/login' === $path) {
+                    $r = new \Symfony\Component\HttpFoundation\Response('<form><input type="hidden" name="0123456789abcdef0123456789abcdef" value="1"></form>');
+                    $r->headers->setCookie(\Symfony\Component\HttpFoundation\Cookie::create('sess', 'abc'));
+
+                    return $r;
+                }
+                if ('/task' === $path) {
+                    $ok = 'abc' === $request->cookies->get('sess') && '1' === $request->request->get('0123456789abcdef0123456789abcdef') && !$this->stripTokens;
+
+                    return new \Symfony\Component\HttpFoundation\Response('', 303, ['location' => $ok ? '/done?ok' : '/done?bad']);
+                }
+
+                return new \Symfony\Component\HttpFoundation\Response(false !== strpos((string) $request->server->get('QUERY_STRING'), 'ok') ? 'Wrong password' : 'invalid security token');
+            }
+        };
+        $data = (new ProfileLoader())->load(self::FIXTURE)->data();
+        $data['conformance']['csrf'] = [
+            'form' => '/login', 'action' => '/task', 'token' => '<input type="hidden" name="([a-f0-9]{32})" value="1"', 'fields' => ['username' => 'x'], 'follow' => true,
+            'with_token' => ['status' => [200], 'body_lacks' => 'invalid security token'],
+            'without_token' => ['status' => [200], 'body_contains' => 'invalid security token'],
+        ];
+        self::assertSame([], ProfileLoader::validate($data));
+        $profile = new \Exponential\MultiKernel\Profile\Profile($data, 'x');
+        $checks = array_column((new ConformanceRunner())->run($upstream, $profile, 'https://www.example.com', 1)['checks'], 'ok', 'check');
+        self::assertTrue($checks['csrf: form posted with its token is accepted']);
+        self::assertTrue($checks['csrf: form posted without its token is refused']);
+
+        $upstream->stripTokens = true;
+        $checks = array_column((new ConformanceRunner())->run($upstream, $profile, 'https://www.example.com', 1)['checks'], 'ok', 'check');
+        self::assertFalse($checks['csrf: form posted with its token is accepted'], 'a path that loses the token fails the check');
+    }
 }

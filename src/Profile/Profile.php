@@ -80,6 +80,18 @@ final class Profile
         return $out;
     }
 
+    /**
+     * The CSRF probe (MKB-R21), or null when the profile has none.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function csrf(): ?array
+    {
+        $c = $this->data['conformance']['csrf'] ?? null;
+
+        return \is_array($c) ? $c : null;
+    }
+
     /** The path that must stay the upstream's 404 (MKB-R32). */
     public function missingPath(): string
     {
