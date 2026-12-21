@@ -24,8 +24,8 @@ final class ResponseMapper
     private const int MAX_TAGS = 500;
 
     /**
-     * @param string       $instance      instance name, used as tag namespace and cookie prefix
-     * @param string       $publicBase    public base URL of the upstream, e.g. "https://www.example.com/blog"
+     * @param string                $instance      instance name, used as tag namespace and cookie prefix
+     * @param string                $publicBase    public base URL of the upstream, e.g. "https://www.example.com/blog"
      * @param list<string>          $upstreamBases base URLs the upstream believes it lives at
      * @param array<string, string> $assetPrefixes upstream path prefix => public URL prefix (MKB-R18),
      *                                             e.g. "/wp-content/uploads/" => "https://cdn.example.com/uploads/"
