@@ -62,6 +62,7 @@ final class KernelDoctorCommand extends Command
 
     protected function configure(): void
     {
+        $this->setHelp(Help::text('kernel:doctor'));
         $this->addArgument('name', InputArgument::OPTIONAL, 'Only this instance');
     }
 
@@ -115,7 +116,7 @@ final class KernelDoctorCommand extends Command
             }
             if ($decision->mode !== ($i['mode'] ?? null) && 'forced' !== ($i['mode_reason'] ?? null)) {
                 $report('warning', sprintf(
-                    'Instance "%s" runs %s, but %s would be chosen now (%s). Fix: exponential:kernel:add %s --name=%s --reconfigure',
+                    'Instance "%s" runs %s, but %s would be chosen now (%s). Fix: exponential:kernel:remove %1$s (keeps the data), then exponential:kernel:add %s --name=%s --set reconfigure=1',
                     $name,
                     $i['mode'] ?? '?',
                     $decision->mode,
@@ -177,14 +178,14 @@ final class KernelDoctorCommand extends Command
     public static function poolPhpFindings(string $kernel, string $version, $poolPhp, string $root = '', array $extended = []): array
     {
         if (null === $poolPhp || '' === $poolPhp) {
-            return [['warning', 'no pool_php recorded; kernel:run uses the platform\'s PHP. Fix: exponential:kernel:add ... --reconfigure --pool-php=<version>']];
+            return [['warning', 'no pool_php recorded; kernel:run uses the platform\'s PHP. Fix: set options.pool_php in config/packages/exponential_multi_kernel.yaml, then exponential:kernel:system:apply <name> --pool-php=<version>']];
         }
         $poolPhp = (string) $poolPhp;
         $out = [];
         try {
             PhpBinary::find($poolPhp, $root);
         } catch (\RuntimeException $e) {
-            $out[] = ['error', sprintf('pool PHP %s is not installed. Fix: install it or --reconfigure --pool-php=<installed version>', $poolPhp)];
+            $out[] = ['error', sprintf('pool PHP %s is not installed. Fix: install it, or set options.pool_php to an installed version and run exponential:kernel:system:apply <name> --pool-php=<version>', $poolPhp)];
         }
         try {
             $floor = CompatibilityMatrix::kernelVersion($kernel, $version, $extended)['php'];

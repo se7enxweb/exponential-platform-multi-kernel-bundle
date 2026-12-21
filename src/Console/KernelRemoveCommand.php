@@ -100,6 +100,7 @@ final class KernelRemoveCommand extends Command
 
     protected function configure(): void
     {
+        $this->setHelp(Help::text('kernel:remove'));
         $this
             ->setName((string) self::$defaultName)
             ->setDescription((string) self::$defaultDescription)
