@@ -97,7 +97,7 @@ final class CompatibilityChecker
         if (!empty($facts['proxy_only'])) {
             return new ModeDecision(KernelMode::Proxy, ModeDecision::REASON_PROXY_ONLY, null === $facts['symfony']
                 ? sprintf('%s targets always run in their own process', $kernel)
-                : sprintf('%s %s is proxy-only: no line ships a Synergy it accepts', $kernel, $version));
+                : sprintf('%s %s is proxied on every line (compatibility matrix)', $kernel, $version));
         }
         if (isset($facts['proxy_lines'][$line])) {
             return new ModeDecision(KernelMode::Proxy, ModeDecision::REASON_RESOLUTION, $facts['proxy_lines'][$line]);
