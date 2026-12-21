@@ -1,0 +1,85 @@
+{
+    "result": "pass",
+    "profile": "joomla",
+    "instance": "portal",
+    "checks": [
+        {
+            "check": "front page",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "front page: correlation id",
+            "ok": true,
+            "detail": "4176f04e40726d83c3101fbef16cd1f4"
+        },
+        {
+            "check": "front page: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "front page: cookie 870e24469cdc7b6ca159558e6a466037 scoped to /",
+            "ok": true,
+            "detail": "path /"
+        },
+        {
+            "check": "administrator login",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "administrator login: correlation id",
+            "ok": true,
+            "detail": "a543425241e17bece46d24a6502e2f56"
+        },
+        {
+            "check": "administrator login: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "administrator login: cookie 3baff551007dd52d2163b5f1d2f17ee5 scoped to /",
+            "ok": true,
+            "detail": "path /"
+        },
+        {
+            "check": "missing page stays a 404",
+            "ok": true,
+            "detail": "status 404"
+        },
+        {
+            "check": "missing page stays a 404: correlation id",
+            "ok": true,
+            "detail": "5d232b696e0768103c1d08dbf0dd8af4"
+        },
+        {
+            "check": "missing page stays a 404: no hop-by-hop headers",
+            "ok": true,
+            "detail": "none"
+        },
+        {
+            "check": "missing page stays a 404: cookie 870e24469cdc7b6ca159558e6a466037 scoped to /",
+            "ok": true,
+            "detail": "path /"
+        },
+        {
+            "check": "csrf: form posted with its token is accepted",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "csrf: form posted without its token is refused",
+            "ok": true,
+            "detail": "status 200"
+        },
+        {
+            "check": "p95 of 20 requests at most 800 ms",
+            "ok": true,
+            "detail": "160.3 ms"
+        }
+    ],
+    "p95_ms": 160.3,
+    "upstream_version": "6",
+    "date": "2026-12-21T00:53:44Z"
+}

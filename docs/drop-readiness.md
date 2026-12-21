@@ -1,4 +1,4 @@
-# Drop readiness: MKB-R01 to MKB-R36 (2026-12-20)
+# Drop readiness: MKB-R01 to MKB-R36 (2026-12-20, updated in session 10)
 
 Every requirement of the plan, mapped to the code that meets it, its tests and the proof on record.
 **Met** means the acceptance criteria (AC) are met or covered by an equivalent check. **Partial**
@@ -8,16 +8,16 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 | | Met | Partial | Gap |
 |---|---|---|---|
-| Count | 12 | 15 | 9 |
+| Count | 18 | 9 | 9 |
 
 ## A. Execution model
 
 | Req | Status | Code | Tests | Proof | Gap or note |
 |---|---|---|---|---|---|
 | R01 Mode selection | Met | `Compatibility\CompatibilityChecker`, `CompatibilityMatrix`, `ModeDecision` | `CompatibilityCheckerTest` (every matrix cell, forced in-process refused), `CommandsTest::testKernelAddRefusesForcedInProcess` | `wp0/README.md` gates | Mode and reason are stored as `mode`/`mode_reason`. |
-| R02 Vendor isolation | Partial | proxied kernels get their own Composer project (bridges' `project` steps); `Doctor\PrincipleCheck`, `Doctor\BundledVersions` | `DoctorChecksTest`, `BundledVersionsTest` | `e2e/proxied-laravel-apply-system.md` | No doctor check yet that a proxied target's `vendor/` is absent from the platform autoloader. |
+| R02 Vendor isolation | Met | proxied kernels get their own Composer project; `Doctor\VendorIsolation` (platform autoloader never points into a proxied project), `Doctor\PrincipleCheck`, `Doctor\BundledVersions` | `VendorIsolationTest`, `DoctorChecksTest`, `BundledVersionsTest` | `e2e/partials-closed.md`, `e2e/proxied-laravel-apply-system.md` | One Symfony major per install follows from Synergy replacing `symfony/*`. |
 | R03 Globals containment | Met | `Runtime\StateGuard`, `Runtime\GlobalState`, `Runtime\NativeSessionSwitch` | `StateGuardTest::testThousandAlternatingCallsLeaveNoTrace`, `NativeSessionSwitchTest` | `wp0/README.md` | |
-| R04 Fatal and exit containment | Partial | `Proxy\ErrorPageFactory`, WordPress bridge `DieSignal`/`RedirectSignal`, plain error page on a WordPress fatal | `ProxyKernelTest::testFailingTargetGivesBrandedPageAndLogLineWithSameId`, WordPress `WordPressKernelTest` | `wp0/README.md` | In-process fatal of every kernel to the branded page with the same id is proven for WordPress only; routes known to exit are not proxied automatically. |
+| R04 Fatal and exit containment | Met | `UpstreamException::FAILED` (empty 5xx after a fatal or `exit()` under PHP-FPM), listener catches every `Throwable` from in-process kernels, `ErrorPageFactory`; WordPress `DieSignal`/`RedirectSignal` | `FailureContainmentTest`, `ProxyKernelTest`, `FastCgiTest::testClosedConnection`, WordPress `WordPressKernelTest` | `e2e/partials-closed.md` | An engine fatal (E_ERROR) inside an in-process kernel other than WordPress still ends the PHP process; such kernels run proxied when they are known to. |
 | R05 Latency budget | Partial | FastCGI and HTTP transports with timing | `spike/wp0/fastcgi-bench`, `http-bench` (branch 6.x) | `wp0/README.md`, conformance p95 in `e2e/conformance-runs.md` | No nightly benchmark job; no profiler panel for in-process boot time. |
 
 ## B. Routing
@@ -27,7 +27,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 | R06 Declarative route table | Met | `Routing\RouteTable`, `DependencyInjection\Configuration` | `RouteMatcherTest`, `ExtensionTest::testInvalidRouteRefusesToLoadAndNamesIt` | | |
 | R07 Dry-run matcher | Met | `Routing\RouteMatcher`, `Console\RouteMatchCommand` | `RouteMatcherTest` with `Fixtures/golden/route-match.json` | | |
 | R08 Route console | Met | `Console\Route*Command`, `Console\PlanWriter` | `CommandsTest::testRouteAddListRemoveLeavesFileByteIdentical`, `testDryRunChangesNothing` | | Prompts in `route:add`; every change writes a plan. |
-| R09 Edge and bundle routing | Partial | `Edge\EdgeExporter`, `Edge\ConfigCheck` | `EdgeExporterTest` (golden files, config checks) | | No parity test that edge and bundle pick the same upstream for a request set. |
+| R09 Edge and bundle routing | Met | `Edge\EdgeExporter` (nginx sends other methods to the next broader route, as the matcher), `Edge\ConfigCheck` | `EdgeExporterTest` (golden files, `apachectl -t`, `nginx -t`, `caddy validate`), `Integration\EdgeParityTest` (real nginx and Caddy) | `e2e/partials-closed.md` | Velocity takes whole hosts only. |
 | R10 Legacy in-process fallback | Met | `Legacy\LegacyAdapterPass`, `Legacy\LegacyKernel` | `LegacyAdapterTest`, `spike/legacy/run-inside.php` | `wp0/README.md` (real 2.5 and 3.3 kernels, 6/6 checks) | Legacy appears in `route:list` as the fallback row. |
 | R11 Exponential as targets | Gap | matrix row `exponential` (proxy only) | | | No Exponential profile package and no CI pair tests (6.x→2.5, 4.6→6.x, 5.x→3.3, Legacy→6.x). |
 
@@ -54,13 +54,13 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 | R18 Base URL, redirects, assets | Partial | `Proxy\ResponseMapper` (Location, Content-Location, Refresh), `public_base_url`, `upstream_base_urls` | `ProxyKernelTest::testMapperRewritesRefreshAndRelativeLocation`, conformance "no internal redirects" | `e2e/conformance-runs.md` | Profiles' `asset_prefixes` are in the schema but not applied by the mapper yet. |
 | R19 Body rewriting opt-in | Partial | none: responses are passed through unchanged | conformance runs | | The default (no rewriting) holds; the opt-in per-route rewriting and `kernel:status` do not exist. |
 | R20 Cookie isolation | Met | `ResponseMapper` cookie scoping and optional prefixes, `ProxyKernel` platform-cookie list | `ProxyKernelTest`, conformance "cookie scoped" | `e2e/conformance-joomla.json` | |
-| R21 CSRF preservation | Partial | request bodies and headers other than trust headers pass unchanged | | | No conformance probe yet that submits a form with and without its token. |
+| R21 CSRF preservation | Met | bodies and headers other than trust headers pass unchanged; `conformance.csrf` probe in `ConformanceRunner` | `ProfileTest::testCsrfProbeAcceptsTheTokenAndRefusesItsAbsence` | `e2e/conformance-joomla-csrf.json`, `e2e/partials-closed.md` | WordPress, Drupal and Laravel have no CSRF-protected anonymous form in a default install; their profiles carry no probe. |
 
 ## F. Cache
 
 | Req | Status | Code | Tests | Proof | Gap or note |
 |---|---|---|---|---|---|
-| R22 Tag ingestion | Partial | `ResponseMapper` collects `Cache-Tag`/`Surrogate-Key`/`xkey`, namespaced per instance | `ProxyKernelTest` | | Not yet merged into Exponential's HTTP cache tags; no size limits. |
+| R22 Tag ingestion | Met | `ResponseMapper` (collect and namespace), `EventListener\CacheTagListener` (FOSHttpCache tagger or the platform tag header, limits) | `CacheTagListenerTest`, `ProxyKernelTest` | `e2e/partials-closed.md` | |
 | R23 One purge | Gap | | | | WP18 not started (platform cache, Varnish, Velocity, Cloudflare). |
 | R24 Upstream-driven invalidation | Gap | | | | Signed CloudEvents webhooks not built. |
 
@@ -79,7 +79,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 |---|---|---|---|---|---|
 | R29 Versioned profile packages | Met | profile repositories (wordpress, laravel, drupal, joomla, generic), `Profile\ProfileLoader`, schema 1; every bridge requires its profile | `ProfileTest`, each profile's `bin/validate-profile` in CI | | Doctor warns outside the matrix; `kernel:add` refuses removed or unlisted versions. |
 | R30 Weekly conformance CI | Partial | each profile's `weekly.yml` (`bin/check-upstream`, deduplicated issue) | profile CI | issue for WordPress 7.2 opened by the weekly job | The weekly job checks releases, not a live conformance run; no README badge. |
-| R31 Generic upstream profile | Partial | profile `generic`, proxy-only matrix row | | | Not yet run against a minimal fixture app. |
+| R31 Generic upstream profile | Met | profile `generic`, proxy-only matrix row, HTTP transport | `Integration\GenericProfileConformanceTest` with `Fixtures/generic-app.php` | `e2e/partials-closed.md` | |
 | R32 Profile lifecycle | Met | `Profile::lifecycle()`, doctor and `kernel:add` | `ProfileTest`, `CommandsTest::testKernelAddFollowsTheProfileLifecycle`, `DoctorChecksTest` | | |
 
 ## I. Failure
@@ -113,5 +113,4 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
    three advisory entries of the 2.5 project that belong in the nexus projects.
 2. **Not built (Gap):** R11, R16, R23, R24, R25 to R28, R35, which is WP17, WP18, WP19, WP24 and
    WP25 of the plan.
-3. **Not proven (Partial):** R02, R04, R05, R09, R12, R13, R14, R17 to R19, R21, R22, R30, R31,
-   R34. Most need a test or a doctor check on what exists, not new machinery.
+3. **Not proven (Partial):** R05, R12, R13, R14, R17 to R19, R30, R34.
