@@ -12,7 +12,11 @@ use Exponential\MultiKernel\Identity\KeyRing;
 use Exponential\MultiKernel\Identity\PlatformIdentityProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -62,5 +66,24 @@ final class PlatformIdentityTest extends TestCase
         $targetTokens->setToken(null);
         $send('/news', $assertion);
         self::assertNull($targetTokens->getToken(), 'a replayed assertion is refused');
+    }
+
+    public function testTheTokenReachesTheFirewallForThisRequestOnly(): void
+    {
+        $keys = new KeyRing(['k1' => str_repeat('s', 32)]);
+        $assertion = (new AssertionSigner($keys))->sign(new \Exponential\MultiKernel\Identity\Identity('14', 'editor1'), 'platform6', 'GET', '/news', '', 'cid-2');
+        $users = new InMemoryUserProvider(['editor1' => ['password' => null, 'roles' => ['ROLE_USER']]]);
+        $listener = new AssertionLoginListener(new AssertionVerifier($keys, 'platform6', new InMemoryNonceStore()), null, new TokenStorage(), $users, null, 'ibexa');
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('_security_ibexa', 'previous');
+        $request = Request::create('http://platform6.internal/news');
+        $request->setSession($session);
+        $request->headers->set(AssertionLoginListener::HEADER, $assertion);
+        $kernel = $this->createStub(HttpKernelInterface::class);
+        $listener->onKernelRequest(new RequestEvent($kernel, $request, HttpKernelInterface::MAIN_REQUEST));
+        $token = unserialize((string) $session->get('_security_ibexa'));
+        self::assertSame('editor1', $token->getUserIdentifier(), 'the firewall finds the asserted login in the session');
+        $listener->onKernelResponse(new ResponseEvent($kernel, $request, HttpKernelInterface::MAIN_REQUEST, new Response()));
+        self::assertSame('previous', $session->get('_security_ibexa'), 'and the session gets its own value back');
     }
 }
