@@ -71,7 +71,7 @@ final class KernelAddCommand extends Command
             ->addOption('upstream-url', null, InputOption::VALUE_REQUIRED, 'Proxy address: unix:///run/php-fpm/x.sock, tcp://host:port or http://host:port')
             ->addOption('script-filename', null, InputOption::VALUE_REQUIRED, 'Front controller of the foreign kernel (FastCGI)')
             ->addOption('public-base-url', null, InputOption::VALUE_REQUIRED, 'Public base URL of the upstream')
-            ->addOption('identity', null, InputOption::VALUE_REQUIRED, 'assertion, oauth or none', 'assertion')
+            ->addOption('identity', null, InputOption::VALUE_REQUIRED, 'assertion, oauth, oidc or none (oidc needs OpenID Connect in the platform\'s Exponential)', 'assertion')
             ->addOption('oauth-issuer', null, InputOption::VALUE_REQUIRED, 'With --identity=oauth: the Exponential OAuth issuer URL (default: the EXP_MKB_OAUTH_ISSUER environment variable)')
             ->addOption('oauth-redirect-uri', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'With --identity=oauth: a redirect URI of the upstream (default: <public base URL>/oauth/callback)')
             ->addOption('legacy-root', null, InputOption::VALUE_REQUIRED, 'With --identity=oauth: the Exponential (legacy) root that registers the client (default: <project>/ezpublish_legacy)')
@@ -290,7 +290,8 @@ final class KernelAddCommand extends Command
 
         // MKB-R16: the upstream logs its users in with Exponential's OAuth server (authorization code
         // with PKCE), as a public client registered for it; no signed assertion is sent.
-        if ('oauth' === $instance['identity']['mode']) {
+        $mode = $instance['identity']['mode'];
+        if ('oauth' === $mode || 'oidc' === $mode) {
             $redirects = array_values(array_map('strval', (array) $input->getOption('oauth-redirect-uri')));
             if ([] === $redirects && null !== $publicBase && preg_match('#^https?://#', (string) $publicBase)) {
                 $redirects[] = rtrim((string) $publicBase, '/') . '/oauth/callback';
@@ -313,12 +314,19 @@ final class KernelAddCommand extends Command
 
                 return ExitCode::REFUSED;
             }
+            $issuer = (string) ($input->getOption('oauth-issuer') ?? '%env(EXP_MKB_OAUTH_ISSUER)%');
             $instance['identity'] = [
-                'mode' => 'oauth',
+                'mode' => $mode,
                 'client_id' => $clientId,
-                'issuer' => (string) ($input->getOption('oauth-issuer') ?? '%env(EXP_MKB_OAUTH_ISSUER)%'),
+                'issuer' => $issuer,
                 'redirect_uris' => $redirects,
             ];
+            if ('oidc' === $mode) {
+                // OpenID Connect on top of the same public PKCE client: ID token, userinfo,
+                // end-session and the role map as scopes, read from the discovery document.
+                $instance['identity']['discovery'] = rtrim($issuer, '/') . '/.well-known/openid-configuration';
+                $instance['identity']['scopes'] = ['openid', 'profile', 'email'];
+            }
         }
 
         $section['instances'] = $instances + [$name => $instance];
