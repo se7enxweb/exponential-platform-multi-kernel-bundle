@@ -79,3 +79,5 @@ Nothing is released yet. The first release of this branch will be `6.0.0.0`.
   nginx method fallback and a real-server edge parity test (R09), CSRF conformance probe (R21),
   upstream cache tags merged into the platform's HTTP cache tags (R22), generic profile run against
   a minimal app (R31).
+- Added: `kernel:add --identity=oauth`: the instance becomes a public PKCE client of the platform's
+  Exponential (`exp:oauth:client`); PKCE and server metadata helpers (WP17, R16 partial).

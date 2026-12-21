@@ -8,7 +8,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 | | Met | Partial | Gap |
 |---|---|---|---|
-| Count | 18 | 9 | 9 |
+| Count | 18 | 10 | 8 |
 
 ## A. Execution model
 
@@ -44,7 +44,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 |---|---|---|---|---|---|
 | R14 No shared sessions | Partial | `NativeSessionSwitch`, platform cookies never forwarded | `NativeSessionSwitchTest`, `ProxyKernelTest::testForwardsSignedIdentityAndOnlyUpstreamCookies` | Drupal session gate in `wp0/README.md` | Login, logout and role changes not yet run end to end for every profile. |
 | R15 Signed identity assertion | Met | `Identity\AssertionSigner`, `AssertionVerifier`, `KeyRing`, nonce store; companions in every bridge | `AssertionTest` (expiry, replay, audience, wrong key, rotation, TTL at most 30 s) | `e2e/proxied-laravel-apply-system.md` (identity verified) | Rotation under load not measured. |
-| R16 OAuth 2.0 with PKCE | Gap | identity mode `oauth` in the schema only | | | WP17 not started. |
+| R16 OAuth 2.0 with PKCE | Partial | `kernel:add --identity=oauth` registers a public PKCE client in Exponential (`Identity\OAuth\ClientRegistration`), `Identity\OAuth\Pkce`, `Identity\OAuth\ServerMetadata` | `OAuthTest`, `CommandsTest::testKernelAddWithOAuthIdentityRegistersAPublicClient` | `e2e/wp17-oauth.md` | Exponential's OAuth server has no OpenID Connect yet (ID token, userinfo, end-session, scopes): a kernel feature. No client-library run against a test install yet. |
 | R17 User links and role map | Partial | companions link users by the asserted id (WordPress, Laravel, Drupal, Joomla) | bridge `CompanionTest`s | | No `kernel:sync-users`, no golden file, no traffic-capture check. |
 
 ## E. Rewriting, cookies, CSRF
@@ -111,6 +111,6 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 1. **Owner decisions:** the bridge CI token (decision 1), widening decision 11, the gates, and the
    three advisory entries of the 2.5 project that belong in the nexus projects.
-2. **Not built (Gap):** R11, R16, R23, R24, R25 to R28, R35, which is WP17, WP18, WP19, WP24 and
-   WP25 of the plan.
-3. **Not proven (Partial):** R05, R12, R13, R14, R17 to R19, R30, R34.
+2. **Not built (Gap):** R11, R23, R24, R25 to R28, R35, which is WP18, WP19, WP24 and WP25 of the
+   plan. WP17 (R16) is started: see `e2e/wp17-oauth.md`.
+3. **Not proven (Partial):** R05, R12, R13, R14, R16, R17 to R19, R30, R34.
