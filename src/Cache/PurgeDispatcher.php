@@ -38,8 +38,8 @@ final class PurgeDispatcher
      */
     public function purge(array $tags, string $correlationId): array
     {
-        $tags = array_values(array_unique(array_filter($tags, static function ($t): bool {
-            return \is_string($t) && '' !== $t;
+        $tags = array_values(array_unique(array_filter($tags, static function (string $t): bool {
+            return '' !== $t;
         })));
         $urls = null !== $this->index ? $this->index->urls($tags) : [];
         $results = [];

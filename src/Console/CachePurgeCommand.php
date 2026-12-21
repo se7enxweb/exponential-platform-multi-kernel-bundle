@@ -34,7 +34,7 @@ final class CachePurgeCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $instance = (string) $input->getArgument('instance');
-        $tags = array_map(static fn ($t): string => $instance . ':' . (string) $t, (array) $input->getOption('tag'));
+        $tags = array_values(array_map(static fn ($t): string => $instance . ':' . (string) $t, (array) $input->getOption('tag')));
         if ([] === $tags) {
             $output->writeln('<error>Name at least one --tag.</error>');
 

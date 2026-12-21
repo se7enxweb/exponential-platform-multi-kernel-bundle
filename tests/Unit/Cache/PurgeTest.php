@@ -32,7 +32,7 @@ final class PurgeTest extends TestCase
 
     private static function sender(int $status = 200, string $body = '{"success": true}'): HttpSenderInterface
     {
-        return new class ($status, $body) implements HttpSenderInterface {
+        return new class($status, $body) implements HttpSenderInterface {
             /** @var list<array{string, string, array<string, string>, string}> */
             public array $sent = [];
 
@@ -69,7 +69,7 @@ final class PurgeTest extends TestCase
         $cloudflare = self::sender();
         $cloudflareByUrl = self::sender();
         $log = [];
-        $logger = new class ($log) extends AbstractLogger {
+        $logger = new class($log) extends AbstractLogger {
             /** @param list<array<string, mixed>> $log */
             public function __construct(private array &$log)
             {

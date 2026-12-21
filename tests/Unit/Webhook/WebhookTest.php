@@ -36,7 +36,7 @@ final class WebhookTest extends TestCase
     private function listener(): WebhookListener
     {
         $purged = &$this->purged;
-        $layer = new class ($purged) implements PurgeLayerInterface {
+        $layer = new class($purged) implements PurgeLayerInterface {
             /** @param list<list<string>> $purged */
             public function __construct(private array &$purged)
             {

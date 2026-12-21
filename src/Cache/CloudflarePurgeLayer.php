@@ -46,10 +46,10 @@ final class CloudflarePurgeLayer implements PurgeLayerInterface
     {
         $bodies = [];
         if ($this->tagPurge) {
-            $bodies[] = ['tags' => array_values($tags)];
+            $bodies[] = ['tags' => $tags];
         } else {
             foreach (array_chunk($urls, self::URLS_PER_CALL) as $chunk) {
-                $bodies[] = ['files' => array_values($chunk)];
+                $bodies[] = ['files' => $chunk];
             }
         }
         $failed = [];
