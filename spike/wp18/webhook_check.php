@@ -1,10 +1,10 @@
 <?php
-// WP18 on nas: a signed CloudEvent POSTed to the real DXP 6 project purges the tagged page in Varnish
+// WP18 on a throwaway test host: a signed CloudEvent POSTed to the real DXP 6 project purges the tagged page in Varnish
 // (HIT -> MISS) within 5 s; unsigned and replayed events are refused.
-require '/srv/mkb/bundle/vendor/autoload.php';
+require __DIR__ . '/../../vendor/autoload.php';
 use Exponential\MultiKernel\Webhook\CloudEventVerifier;
 $secret = '';
-foreach (file('/srv/mkb/wp0/dxp6/.env.local') ?: [] as $line) {
+foreach (file(getenv('MKB_TEST_PROJECT') . '/.env.local') ?: [] as $line) {
     if (0 === strpos($line, 'MKB_BLOG_WEBHOOK_SECRET=')) {
         $secret = trim(substr($line, strlen('MKB_BLOG_WEBHOOK_SECRET=')));
     }

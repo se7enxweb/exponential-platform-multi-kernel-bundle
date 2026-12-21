@@ -1,6 +1,6 @@
 # WP19: the shared layer (MKB-R25 to R28)
 
-Run on nas, 2026-12-21, against the throwaway DXP 6.x test project (`/srv/mkb/wp0/dxp6`,
+Run on a throwaway test host, 2026-12-21, against the throwaway DXP 6.x test project (a throwaway project,
 served by `php -S 127.0.0.1:8623`), with the platform installed into a throwaway SQLite
 database (`exponential:install ibexa-oss`) and the summary read model in a second SQLite file.
 No live data; the readers are throwaway users made for the run (`spike/wp19/make_users.php`).

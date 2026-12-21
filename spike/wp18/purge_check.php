@@ -1,7 +1,7 @@
 <?php
-// WP18 on nas: a page in a real Varnish goes from HIT to MISS after one purge through the bundle's
+// WP18 on a throwaway test host: a page in a real Varnish goes from HIT to MISS after one purge through the bundle's
 // PurgeDispatcher (Varnish layer by xkey); the page with another tag stays a HIT.
-require '/srv/mkb/bundle/vendor/autoload.php';
+require __DIR__ . '/../../vendor/autoload.php';
 use Exponential\MultiKernel\Cache\PurgeDispatcher;
 use Exponential\MultiKernel\Cache\StreamHttpSender;
 use Exponential\MultiKernel\Cache\VarnishPurgeLayer;

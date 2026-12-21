@@ -21,7 +21,7 @@ final class EdgeExporterTest extends TestCase
     private const array INSTANCES = [
         'docs' => [
             'kernel' => 'generic', 'mode' => 'proxy', 'identity' => ['mode' => 'none'],
-            'transport' => ['type' => 'http', 'address' => 'http://10.77.0.5:8080'],
+            'transport' => ['type' => 'http', 'address' => 'http://192.0.2.5:8080'],
         ],
         'shop' => [
             'kernel' => 'laravel', 'mode' => 'proxy', 'identity' => ['mode' => 'none'], 'root' => '/srv/shop/public',
@@ -75,7 +75,7 @@ final class EdgeExporterTest extends TestCase
             file_put_contents($golden, $text);
         }
         self::assertSame(file_get_contents($golden), $text);
-        self::assertSame(['docs.example.com' => '10.77.0.5:8080'], json_decode($text, true)['Q']['webserver']['upstreams']);
+        self::assertSame(['docs.example.com' => '192.0.2.5:8080'], json_decode($text, true)['Q']['webserver']['upstreams']);
 
         $this->expectException(EdgeExportException::class);
         $this->expectExceptionMessage('Velocity routes whole hosts only');

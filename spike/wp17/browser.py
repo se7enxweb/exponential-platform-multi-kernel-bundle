@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""The person in the browser, for the WP17 client-library run on nas: opens the authorization URL a
+"""The person in the browser, for the WP17 client-library run on a throwaway test host: opens the authorization URL a
 client library built, signs in to the throwaway Exponential as its administrator, clicks Authorize,
 and prints the redirect the site answers with (the app's callback with code and state).
 Usage: browser.py <authorization url>"""
+import os
 import html, re, sys, requests
 
 B = 'http://127.0.0.1:8611'
@@ -12,7 +13,7 @@ r = s.get(url)
 form = re.search(r'<form[^>]*name="loginform".*?</form>', r.text, re.S)
 if form:
     fields = {k: html.unescape(v) for k, v in re.findall(r'<input[^>]*type="hidden"[^>]*name="([^"]+)"[^>]*value="([^"]*)"', form.group(0))}
-    fields.update({'Login': 'admin', 'Password': open('/srv/mkb/wp0/s8/exp6015-admin.txt').read().strip(), 'LoginButton': 'Login'})
+    fields.update({'Login': 'admin', 'Password': open(os.environ['MKB_TARGET_ADMIN_PASSWORD_FILE']).read().strip(), 'LoginButton': 'Login'})
     r = s.post(B + '/site/user/login', data=fields)
 consent = re.search(r'<form[^>]*action="([^"]*oauth/authorize)".*?</form>', r.text, re.S)
 if not consent:

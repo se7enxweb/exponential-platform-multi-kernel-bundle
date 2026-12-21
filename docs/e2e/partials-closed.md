@@ -12,7 +12,7 @@ platform project). One Symfony major per install follows from Synergy replacing 
 - Tests: `tests/Unit/Doctor/VendorIsolationTest.php` (clean setup; a Laravel project's
   `vendor/laravel/framework/src` and `app/` on the platform autoloader are both found; the platform
   project itself is never taken for a proxied root).
-- On the nas DXP 6.x test project with four proxied instances: no finding.
+- On the throwaway DXP 6.x test project with four proxied instances: no finding.
 
 ## R04 Fatal errors and exit() containment
 
@@ -31,7 +31,7 @@ captured by its bridge.
 
 `tests/Integration/EdgeParityTest.php` starts five upstreams that answer with their own name,
 exports the edge routes for nginx and for Caddy, runs the real servers (nginx and Caddy
-2.11.9 on nas) and sends 13 requests (hosts, nested prefixes, a prefix boundary, methods, a
+2.11.9 on a throwaway test host) and sends 13 requests (hosts, nested prefixes, a prefix boundary, methods, a
 priority, a bundle-only route) through each. Every answer comes from the upstream the bundle's
 matcher picks; requests no edge route takes reach the platform.
 

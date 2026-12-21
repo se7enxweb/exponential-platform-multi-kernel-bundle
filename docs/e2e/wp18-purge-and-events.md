@@ -10,7 +10,7 @@
 | `exponential:kernel:cache:purge <instance> --tag=...` | `Console\CachePurgeCommand` | real run below |
 | Signed CloudEvents (spec 1.0, type `com.exponential.mkb.cache.invalidate`) to `/_exp_mkb/events/<instance>`, HMAC-SHA256 over `<time>.<body>` with the instance's webhook secret, at most 300 s old, event ids remembered across processes; tags namespaced to the instance | `Webhook\CloudEventVerifier`, `FileEventStore`, `WebhookListener` | `WebhookTest` |
 
-## Real runs on nas (`spike/wp18/`)
+## Real runs on a throwaway test host (`spike/wp18/`)
 
 1. **Varnish 7.6 with xkey** (container, `default.vcl`), a backend that tags `/blog/hello` with
    `blog:post-1`: both pages HIT; one purge of `blog:post-1` through `PurgeDispatcher`

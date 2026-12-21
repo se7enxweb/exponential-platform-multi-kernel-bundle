@@ -1,5 +1,5 @@
 vcl 4.1;
-# Throwaway Varnish for the WP18 purge check on nas: caches the backend, purges by xkey.
+# Throwaway Varnish for the WP18 purge check on a throwaway test host: caches the backend, purges by xkey.
 import xkey;
 
 backend default { .host = "127.0.0.1"; .port = "8621"; }

@@ -29,9 +29,9 @@ What it does **not** offer yet: OpenID Connect. There is no ID token, no `userin
 ## Client libraries against a real Exponential (2026-12-21)
 
 A throwaway Exponential (kernel `main` at 2a9b93f4, SQLite, the `sevenx_site` package, no live data,
-two-factor enforcement off, served by `php -S` on 127.0.0.1) on nas. Scripts: `spike/wp17/`.
+two-factor enforcement off, served by `php -S` on 127.0.0.1) on a throwaway test host. Scripts: `spike/wp17/`.
 
-1. `register_client.php` registers `exp-mkb-nas-shop` (public, redirect
+1. `register_client.php` registers `exp-mkb-test-shop` (public, redirect
    `http://127.0.0.1/oauth/callback`, any loopback port) through the bundle's
    `ClientRegistration` step, the same as `kernel:add --identity=oauth`. A second run finds it
    ("existing") instead of creating another.
@@ -81,7 +81,7 @@ request). The bridge does not build it; its side is ready:
 - Tests: `OAuthTest::testDiscoveryPrefersOpenIdConfigurationAndFallsBackToOAuth`,
   `CommandsTest::testKernelAddWithOidcIdentityRecordsDiscoveryAndScopes`.
 
-Once the kernel pull request is merged, on nas (throwaway again, as above):
+Once the kernel pull request is merged, on a throwaway test host (throwaway again, as above):
 
 1. Rebuild the throwaway Exponential from kernel `main` (kickstarter, SQLite, two-factor off).
 2. `metadata_check.php` with `Discovery`: `oidc()` true, the JWKS answers, RS256 announced.

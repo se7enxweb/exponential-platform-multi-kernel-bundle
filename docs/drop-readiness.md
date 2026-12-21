@@ -100,7 +100,7 @@ Paths are in this bundle unless a repository is named. Proof documents are in `d
 
 | Area | Status | Proof |
 |---|---|---|
-| Five lines (2.5, 3.3, 4.6, 5.x, 6.x), bundle and four bridges | all branches green on nas; bundle CI green on GitHub | |
+| Five lines (2.5, 3.3, 4.6, 5.x, 6.x), bundle and four bridges | all branches green on the throwaway test host; bundle CI green on GitHub | |
 | Static analysis | PHPStan level 8 clean on every branch of every repository | `phpstan.neon.dist` |
 | Coding standard | Symfony rules, clean on every branch | `.php-cs-fixer.dist.php` |
 | kernel:remove | keep data by default; purge backed up first, undone on failure; bridge steps | `e2e/kernel-remove.md` |

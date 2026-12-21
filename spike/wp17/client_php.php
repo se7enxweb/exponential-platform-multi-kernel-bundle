@@ -1,6 +1,6 @@
 <?php
 // WP17 client-library run, PHP: league/oauth2-client (GenericProvider, PKCE S256) against the
-// throwaway Exponential on nas: login through browser.py, token, refresh, rotation, reuse refused.
+// throwaway Exponential on a throwaway test host: login through browser.py, token, refresh, rotation, reuse refused.
 require __DIR__ . '/php/vendor/autoload.php';
 use League\OAuth2\Client\Provider\AbstractProvider;
 use League\OAuth2\Client\Provider\GenericProvider;
@@ -8,7 +8,7 @@ use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
 
 $meta = json_decode((string) file_get_contents('http://127.0.0.1:8611/.well-known/oauth-authorization-server'), true);
 $provider = new GenericProvider([
-    'clientId' => 'exp-mkb-nas-shop',
+    'clientId' => 'exp-mkb-test-shop',
     'redirectUri' => 'http://127.0.0.1:9999/oauth/callback',
     'urlAuthorize' => $meta['authorization_endpoint'],
     'urlAccessToken' => $meta['token_endpoint'],

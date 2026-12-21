@@ -8,7 +8,7 @@ lines 2.5 to 6.x, HTTP transport, the target's own login (OAuth server or its lo
 
 ## Pair 1: DXP 6.x platform -> Legacy-only Exponential 6.0.15
 
-The DXP 6.x test project on nas proxies the throwaway Exponential (kernel `main`, SQLite) for the
+The DXP 6.x test project on a throwaway test host proxies the throwaway Exponential (kernel `main`, SQLite) for the
 host `legacy6015.local`, over HTTP, with `prefix_cookies: true`.
 
 | Check | Result |
@@ -29,7 +29,7 @@ Exponential. With `prefix_cookies`, the upstream's cookies now travel back unpre
 ## What R11 still needs
 
 - The other three pairs of the AC (6.x -> 2.5, 4.6 -> 6.x, 5.x -> 3.3): throwaway installs of
-  those lines on nas, and CI pair tests.
+  those lines on a throwaway test host, and CI pair tests.
 - Cache purge for an Exponential target: the throwaway target sends no cache tags in its default
   configuration (`Cache-Control` only), so the purge part of the pair is not shown yet.
 - Identity by assertion or OAuth from the platform into the target (here the visitor signs in to

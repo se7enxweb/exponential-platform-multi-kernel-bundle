@@ -1,8 +1,8 @@
 <?php
-// WP19 on nas: throwaway readers in the throwaway platform database: an editor (Editors group)
+// WP19 on a throwaway test host: throwaway readers in the throwaway platform database: an editor (Editors group)
 // and a member (Members group). Passwords come from the environment, never from a file in a repo.
 use App\Kernel;
-require '/srv/mkb/wp0/dxp6/vendor/autoload_runtime.php';
+require getenv('MKB_TEST_PROJECT') . '/vendor/autoload_runtime.php';
 return function (array $context) {
     $kernel = new Kernel($context['APP_ENV'], (bool) $context['APP_DEBUG']);
     $kernel->boot();

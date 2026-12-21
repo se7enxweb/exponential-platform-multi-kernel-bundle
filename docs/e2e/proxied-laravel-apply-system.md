@@ -5,7 +5,7 @@ RHEL layout `/etc/php-fpm.d`, service `php-fpm`) on the build host; never on a s
 The platform is a DXP 6.x project (Synergy 8.2.5) with the bundle and the Laravel bridge (6.x).
 
 ```bash
-podman run -d --name mkb-e2e --systemd=always --security-opt label=disable -v /srv/mkb:/srv/mkb almalinux:9 /sbin/init
+podman run -d --name mkb-e2e --systemd=always --security-opt label=disable -v <workdir>:<workdir> almalinux:9 /sbin/init
 # in the container: remi-release-9, dnf module enable php:remi-8.4, php-fpm php-cli php-pgsql ...; systemctl enable --now php-fpm
 
 bin/console exponential:kernel:add laravel --kernel-version=13 --name=shop --path=/shop \
