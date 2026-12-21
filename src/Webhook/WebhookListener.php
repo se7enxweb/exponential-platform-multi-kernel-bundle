@@ -64,7 +64,7 @@ final class WebhookListener implements EventSubscriberInterface
         }
         $correlationId = ProxyKernel::newCorrelationId();
         try {
-            $verified = $this->verifier->verify($this->secrets[$instance] ?? '', (string) $request->getContent(), $request->headers->get('x-exp-mkb-signature'));
+            $verified = $this->verifier->verify($this->secrets[$instance] ?? '', (string) $request->getContent(), \is_string($sig = $request->headers->get('x-exp-mkb-signature')) ? $sig : null);
         } catch (WebhookRefusedException $e) {
             $event->setResponse(new JsonResponse(['error' => $e->getMessage(), 'correlation_id' => $correlationId], $e->status));
 
