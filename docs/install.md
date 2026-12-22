@@ -1,5 +1,7 @@
 # Installing the Multi-Kernel Bridge
 
+> **Migrating an existing site or installing a new one?** Start with [Which path are you on?](../README.md#which-path-are-you-on) in the README: Path A (an existing site: behind the MKB, then its content imported into Exponential with SQLi Import, then optionally pure Exponential) and Path B (a new site installation).
+
 > On Packagist: each line branch has its own release series (`1.2.0.0` here, released 2026-12-21;
 > later fixes count the last position). The branch head stays available as `4.x-dev`.
 
@@ -7,11 +9,11 @@
 
 | Platform line | Bundle and bridges | PHP | Registration |
 |---|---|---|---|
-| DXP 6.x | `^6.0` (branch `6.x`) | 8.4+ | Symfony Flex: `config/bundles.php` |
-| DXP 5.x | `^5.0` (branch `5.x`) | 8.3+ | Flex |
-| DXP 4.6 | `^4.0` (branch `4.x`) | 7.4 to 8.5 | Flex |
-| DXP 3.3 | `^3.0` (branch `3.x`) | 8.0+ | Flex |
-| DXP 2.5 | `^2.0` (branch `2.x`) | 7.4+ | no Flex: `bin/mkb-install` (see the `2.x` branch's `docs/no-flex.md`) |
+| DXP 6.x | `~1.4.0.0` (branch `6.x`) | 8.4+ | Symfony Flex: `config/bundles.php` |
+| DXP 5.x | `~1.3.0.0` (branch `5.x`) | 8.3+ | Flex |
+| DXP 4.6 | `~1.2.0.0` (branch `4.x`) | 7.4 to 8.5 | Flex |
+| DXP 3.3 | `~1.1.0.0` (branch `3.x`) | 8.0+ | Flex |
+| DXP 2.5 | `~1.0.0.0` (branch `2.x`) | 7.4+ | no Flex: `bin/mkb-install` (see the `2.x` branch's `docs/no-flex.md`) |
 
 ## 2. Packagist
 
