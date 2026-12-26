@@ -56,8 +56,11 @@ final class PurgeTest extends TestCase
     public function testOnePurgeEveryLayer(): void
     {
         $index = new TagUrlIndex($this->dir);
-        $index->record(['blog.post-1'], 'https://www.example.com/blog/hello');
-        $index->record(['blog.post-1', 'blog.term-2'], 'https://www.example.com/blog/?page=2');
+        // Fixed timestamps: the index lists the newest URL first, so two records that fall into
+        // different seconds would otherwise swap the expected order below.
+        $now = time();
+        $index->record(['blog.post-1'], 'https://www.example.com/blog/hello', $now);
+        $index->record(['blog.post-1', 'blog.term-2'], 'https://www.example.com/blog/?page=2', $now - 1);
         $platform = new class {
             /** @var list<string> */
             public array $purged = [];
